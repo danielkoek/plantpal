@@ -1,0 +1,19 @@
+main = "./build/index.js"
+name = "plantpal"
+account_id = "9acd6fded49e7cb72488fdfab702bcfb"
+routes = [
+	{ pattern = "plantpal.ie",custom_domain = true  },
+]
+
+# https://developers.cloudflare.com/workers/platform/compatibility-dates
+compatibility_date = "2023-04-20"
+workers_dev = false
+
+[dev]
+ip = "127.0.0.1"
+port = 8443
+local_protocol = "https"
+upstream_protocol = "https"
+
+[site]
+bucket = "./public"

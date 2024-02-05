@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "module": "ESNext",
+    "target": "ESNext",
+    "checkJs": true,
+    "lib": ["ESNext", "DOM", "WebWorker"],
+    "moduleResolution": "node"
+  },
+  "include": ["src/**/*", "typings/*.d.ts", "worker-site/**/*"],
+  "exclude": ["node_modules"]
+}

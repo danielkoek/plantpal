@@ -1,0 +1,11 @@
+// See https://go.microsoft.com/fwlink/?LinkId=827846
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "heybourn.headwind",
+    "bierner.lit-html",
+    "runem.lit-plugin",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss"
+  ]
+}
