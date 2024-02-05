@@ -8,14 +8,20 @@ export default class Minify {
     const files = this.getAllFiles("./build");
     this.minifyFiles(files);
   }
+  /**
+   * @param {number} bytes
+   */
   convertBytes(bytes) {
     const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
     if (bytes == 0) return "n/a";
-    const i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)));
+    const i = Math.floor(Math.log(bytes) / Math.log(1024));
     if (i == 0) return bytes + " " + sizes[i];
     return (bytes / Math.pow(1024, i)).toFixed(1) + "" + sizes[i];
   }
 
+  /**
+   * @param {string[]} arrayOfFiles
+   */
   getTotalSize(arrayOfFiles) {
     let totalSize = 0;
     arrayOfFiles.forEach(filePath => {
@@ -23,6 +29,10 @@ export default class Minify {
     });
     return totalSize;
   }
+  /**
+   * @param {string} dirPath
+   * @param {string[]} [arrayOfFiles]
+   */
   getAllFiles(dirPath, arrayOfFiles) {
     let files = fs.readdirSync(dirPath);
     arrayOfFiles = arrayOfFiles || [];
@@ -36,6 +46,9 @@ export default class Minify {
 
     return arrayOfFiles.filter(path => path.match(/\.js$/));
   }
+  /**
+   * @param {string[]} filePaths
+   */
   async minifyFiles(filePaths) {
     console.log("Minifying");
     const current = await getFolderSize.strict("./build");

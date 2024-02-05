@@ -4,9 +4,8 @@ import path from "path";
 import process from "process";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
-import autoprefixer from "autoprefixer";
 import cssnano from "cssnano";
-const cssResultModule = cssText =>
+const cssResultModule = (/** @type {string} */ cssText) =>
   `import { css } from "https://cdn.jsdelivr.net/npm/lit/+esm"; \n
 export default css\` \r
 ${cssText.replace(/\\/g, "")} \r
@@ -14,7 +13,6 @@ ${cssText.replace(/\\/g, "")} \r
 const processCSS = (css, from) =>
   postcss([
     tailwindcss,
-    autoprefixer,
     cssnano({
       preset: [
         "default",
@@ -29,7 +27,11 @@ const processCSS = (css, from) =>
 export default class Build {
   constructor() {
     this.tailwindFile = path.relative(process.cwd(), "src/css/tailwind.tail");
-    fse.copySync("src", "build");
+    fse.copySync("src", "build", {
+      filter: src => {
+        return !src.includes(".tail");
+      },
+    });
     console.info("Done copying main files");
     // build it once, then see setup watcher if needed
     this.rebuildTailwindIfNecessary().then(() => this.setup());
@@ -40,6 +42,9 @@ export default class Build {
       this.tailwindFile
     );
     try {
+      // create file if doesn't exist
+      if (!fs.existsSync("build/css/tailwind.css"))
+        fs.writeFileSync("build/css/tailwind.css", css);
       const oldContent = fs.readFileSync("build/css/tailwind.css", "utf-8");
       if (oldContent.toString() !== css.toString()) {
         fs.writeFileSync("build/css/tailwind.css", css);
@@ -67,7 +72,11 @@ export default class Build {
       if (lastTimeFileChanged?.get(file) === fileTimeNow) return;
       lastTimeFileChanged?.set(file, fileTimeNow);
       // copy new file over
-      fse.copySync(file, file.replace("src", "build"));
+      fse.copySync(file, file.replace("src", "build"), {
+        filter: src => {
+          return !src.includes(".tail");
+        },
+      });
       console.log(`${path.basename(fileName)} updated`);
       // only when a JS file is changed, do we want to check if tailwind needs to be rebuild
       if (path.basename(fileName).endsWith(".js"))

@@ -1,0 +1,30 @@
+name: Main branch
+
+# This flow will re-run tests on the main branch after a PR has been merged.
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: "build"
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+      - name: Use Node.js 21.6
+        uses: actions/setup-node@v3
+        with:
+          node-version: 21.6
+          cache: "npm" # cache ~/.npm in case 'npm ci' needs to run
+      - name: Install NPM Dependencies
+        run: npm ci
+      - name: Run builds
+        run: npm run build
+        env:
+          NODE_ENV: "production"
