@@ -1,6 +1,5 @@
 import { LitElement, html } from "https://cdn.jsdelivr.net/npm/lit/+esm";
-// @ts-ignore
-import tailwind from "../../../../build/css/tailwind.js";
+import tailwind from "/css/tailwind.js";
 
 export default class SimpleMenu extends LitElement {
   constructor() {
