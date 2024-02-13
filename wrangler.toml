@@ -16,4 +16,4 @@ local_protocol = "https"
 upstream_protocol = "https"
 
 [site]
-bucket = "./public"
+bucket = "./build"

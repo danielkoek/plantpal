@@ -12,7 +12,7 @@
     <meta name="viewport" content="width=device-width" />
     <meta name="referrer" content="origin" />
     <meta name="Description" content="Homepage" />
-    <title>Welcome</title>
+    <title>Welcome to plantpal</title>
     <link rel="preload" href="/css/tailwind.css" as="style" />
     <link rel="stylesheet" type="text/css" href="/css/tailwind.css" />
     <!-- All pages need these so preload-->
@@ -20,9 +20,9 @@
     <!-- almost all pages need this, so lets preload this too-->
   </head>
   <body class="flex flex-col min-h-full bg-gray-300 print_bg-white-1000">
-    <custom-notification></custom-notification>
     <simple-menu></simple-menu>
     <router-outlet class="flex-grow"></router-outlet>
     <custom-footer class="flex-shrink-0"></custom-footer>
   </body>
 </html>
+<script async type="module" src="./js/Base/SimpleMenu.js"></script>

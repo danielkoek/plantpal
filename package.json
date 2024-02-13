@@ -12,11 +12,11 @@
     "minify": " node ./build-scripts/minify.mjs",
     "build:fe": "node ./build-scripts/tailwind-to-lit.mjs",
     "build": "run-s build:fe minify",
-    "start:miniflare": " wrangler dev ./build/server.mjs",
+    "start:miniflare": " wrangler dev ./worker/server.mjs",
     "start:watch": "node ./build-scripts/tailwind-to-lit.mjs --watch",
     "lint": "run-p lint:**",
     "lint:front-end": "prettier -w src/  && eslint src/**/*.js",
-    "lint:worker": "prettier -w worker-site/  && eslint worker-site/**/*.mjs",
+    "lint:worker": "prettier -w worker/  && eslint worker/**/*.mjs",
     "lint:build": "prettier -w build-scripts/  && eslint build-scripts/**/*.mjs",
     "deploy-dev": "npm run build && wrangler deploy"
   },
@@ -33,12 +33,12 @@
     "get-folder-size": "^4.0.0",
     "lit": "^3.1.2",
     "npm-run-all": "^4.1.5",
-    "postcss": "^8.4.33",
+    "postcss": "^8.4.35",
     "postcss-cli": "^11.0.0",
     "prettier": "^3.2.5",
     "prettier-plugin-tailwindcss": "^0.5.11",
     "tailwindcss": "^3.4.1",
     "terser": "^5.27.0",
-    "wrangler": "^3.26.0"
+    "wrangler": "^3.28.1"
   }
 }

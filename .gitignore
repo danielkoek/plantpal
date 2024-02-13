@@ -1,12 +1,6 @@
 ### development artifacts ###
-**/node_modules/
-**/build/
-**/dist/
-**/.mf/
+node_modules/
+build/
+.mf/
+.wrangler/
 
-
-#tailwind and web-modules
-**/tailwind.js
-
-# worker building scripts
-**/script.js

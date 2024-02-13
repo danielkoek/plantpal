@@ -5,6 +5,7 @@ import process from "process";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 import cssnano from "cssnano";
+const format = "\u001b[1m[tailwind-to-lit]\u001b[0m \u001b[32m%s\u001b[0m";
 const cssResultModule = (/** @type {string} */ cssText) =>
   `import { css } from "https://cdn.jsdelivr.net/npm/lit/+esm"; \n
 export default css\` \r
@@ -32,11 +33,12 @@ export default class Build {
         return !src.includes(".tail");
       },
     });
-    console.info("Done copying main files");
+    console.log(format, "Files moved");
     // build it once, then see setup watcher if needed
     this.rebuildTailwindIfNecessary().then(() => this.setup());
   }
   async rebuildTailwindIfNecessary() {
+    // get the css
     const { css } = await processCSS(
       fs.readFileSync(this.tailwindFile, "utf-8"),
       this.tailwindFile
@@ -45,11 +47,15 @@ export default class Build {
       // create file if doesn't exist
       if (!fs.existsSync("build/css/tailwind.css"))
         fs.writeFileSync("build/css/tailwind.css", css);
+      // get the old content
       const oldContent = fs.readFileSync("build/css/tailwind.css", "utf-8");
-      if (oldContent.toString() !== css.toString()) {
+      if (
+        (oldContent.toString() !== css.toString()) |
+        !fs.existsSync("build/css/tailwind.js")
+      ) {
         fs.writeFileSync("build/css/tailwind.css", css);
         fs.writeFileSync("build/css/tailwind.js", cssResultModule(css));
-        console.log("\x1b[42m New tailwind file build \x1b[0m");
+        console.log(format, "New tailwind file build");
       }
       //file written successfully
     } catch (err) {
@@ -60,7 +66,7 @@ export default class Build {
     if (process.argv.slice(2).indexOf("--watch") !== -1) this.setupWatcher();
   }
   setupWatcher() {
-    console.log("\x1b[32m Watching for file changes \x1b[0m");
+    console.log(format, "Watching for file changes");
     let lastTimeFileChanged = new Map();
     let relativePath = path.relative(process.cwd(), "src");
     fs.watch(relativePath, { recursive: true }, (_eventType, fileName) => {
@@ -77,7 +83,7 @@ export default class Build {
           return !src.includes(".tail");
         },
       });
-      console.log(`${path.basename(fileName)} updated`);
+      console.log(`[tailwind-to-lit] ${path.basename(fileName)} updated`);
       // only when a JS file is changed, do we want to check if tailwind needs to be rebuild
       if (path.basename(fileName).endsWith(".js"))
         this.rebuildTailwindIfNecessary();

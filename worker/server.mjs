@@ -1,7 +1,7 @@
 import __STATIC_CONTENT_MANIFEST from "__STATIC_CONTENT_MANIFEST";
 
-import { AssetManager } from "./assetManager";
-import { ProxyManager } from "./proxyManager";
+import { AssetManager } from "./assetManager.mjs";
+import { ProxyManager } from "./proxyManager.mjs";
 
 const MANIFEST = JSON.parse(__STATIC_CONTENT_MANIFEST);
 const assetManager = new AssetManager();
