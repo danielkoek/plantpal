@@ -18,7 +18,7 @@
     "lint:front-end": "prettier -w src/  && eslint src/**/*.js",
     "lint:worker": "prettier -w worker/  && eslint worker/**/*.mjs",
     "lint:build": "prettier -w build-scripts/  && eslint build-scripts/**/*.mjs",
-    "deploy-dev": "npm run build && wrangler deploy"
+    "deploy-dev": "npm run build && wrangler deploy ./worker/server.mjs"
   },
   "devDependencies": {
     "@dtsgenerator/replace-namespace": "^1.6.0",
