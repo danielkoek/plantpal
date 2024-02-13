@@ -2,7 +2,7 @@ import { minify } from "terser";
 import fs from "fs";
 import path from "path";
 import getFolderSize from "get-folder-size";
-
+const format = "\u001b[1m[minify]\u001b[0m \u001b[32m%s\u001b[0m";
 export default class Minify {
   constructor() {
     const files = this.getAllFiles("./build");
@@ -50,9 +50,12 @@ export default class Minify {
    * @param {string[]} filePaths
    */
   async minifyFiles(filePaths) {
-    console.log("Minifying");
+    console.log(format, "Starting");
     const current = await getFolderSize.strict("./build");
-    console.log(`From:${this.convertBytes(current)}`);
+    console.log(
+      format,
+      `\u001b[1mFrom: \u001b[22m${this.convertBytes(current)}`
+    );
 
     filePaths.forEach(async filePath => {
       let content = fs.readFileSync(filePath, "utf8");
@@ -65,7 +68,10 @@ export default class Minify {
       fs.writeFileSync(filePath, minifyOutput.code);
     });
     const newFileSize = await getFolderSize.strict("./build");
-    console.log(`To:${this.convertBytes(newFileSize)}`);
+    console.log(
+      format,
+      `\u001b[1mTo: \u001b[22m${this.convertBytes(newFileSize)}`
+    );
   }
 }
 new Minify();
