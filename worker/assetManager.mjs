@@ -3,8 +3,9 @@ import {
   InternalError,
   NotFoundError,
 } from "./error.mjs";
+import { Manager } from "./manager.mjs";
 
-export class AssetManager {
+export class AssetManager extends Manager {
   /**
    * @param {Request} request
    * @param {Fetcher} staticContent
@@ -12,7 +13,7 @@ export class AssetManager {
    * @param {AssetManifestType} manifest
    * @returns {Promise<Response>} - Response object
    */
-  async handleAsset(request, staticContent, ctx, manifest) {
+  async handle(request, staticContent, ctx, manifest) {
     try {
       /**
        * @type {Options}
@@ -183,6 +184,7 @@ export class AssetManager {
 
     let cacheKey = new Request(`${parsedUrl.origin}/${pathKey}`, request);
     // always null for items that aren't cached, but maybe null for cacheable items.
+
     var response = shouldEdgeCache
       ? await this.getResponseFromCache(cacheKey)
       : null;
@@ -272,8 +274,8 @@ export class AssetManager {
     /**
      * @type {Response | null}
      */
-    let response = await caches.default.match(cacheKey);
-
+    let cache = caches.default;
+    let response = await cache.match(cacheKey);
     if (response) {
       if (response.status > 300 && response.status < 400) {
         if (response.body && "cancel" in Object.getPrototypeOf(response.body)) {

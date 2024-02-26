@@ -1,12 +1,14 @@
 import __STATIC_CONTENT_MANIFEST from "__STATIC_CONTENT_MANIFEST";
 
 import { AssetManager } from "./assetManager.mjs";
-import { ProxyManager } from "./proxyManager.mjs";
+import { RouteManager } from "./routeManager.mjs";
+import { OrderedManager } from "./orderedManagers.mjs";
 
 const MANIFEST = JSON.parse(__STATIC_CONTENT_MANIFEST);
-const assetManager = new AssetManager();
-const proxyManager = new ProxyManager();
 
+const routeManager = new RouteManager(new RegExp("routes.json", "g"));
+const assetManager = new AssetManager(null);
+const orderedManager = new OrderedManager([routeManager, assetManager]);
 export default {
   /**
    * @param {Request} request
@@ -16,39 +18,12 @@ export default {
    */
   async fetch(request, env, ctx) {
     try {
-      const url = new URL(request.url);
-
-      // if it needs to be proxied, do so
-      if (proxyManager.needsProxy(url)) {
-        return await proxyManager.handleProxy(
-          request,
-          env.API_HOSTNAME,
-          env.ORIGIN,
-          ctx.waitUntil.bind(ctx)
-        );
-      }
-
-      // let's always do a check to the backend whenever somebody is hitting
-      if (url.pathname.startsWith("/neuron")) {
-        const response = await proxyManager.handleProxy(
-          request,
-          env.API_HOSTNAME,
-          env.ORIGIN,
-          ctx.waitUntil.bind(ctx)
-        );
-
-        if (response.status !== 200) {
-          return response;
-        }
-      }
-
-      const response = await assetManager.handleAsset(
+      let response = await orderedManager.getResponse(
         request,
         env.__STATIC_CONTENT,
         ctx,
         MANIFEST
       );
-
       return response;
     } catch (e) {
       const stackTrace =
