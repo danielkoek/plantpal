@@ -1,0 +1,12 @@
+/**
+ * little trick for getting typings to work in lit
+ * "https://cdn.jsdelivr.net/npm/lit/+esm" is declared and "lit" is exported, be aware, "lit" should never be imported on its own so:
+ *
+ * ❌ import { LitElement, html } from "lit";
+ * ✅ import { LitElement, html } from "https://cdn.jsdelivr.net/npm/lit/+esm";
+ */
+
+declare module "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js" {
+  export { LitElement, html } from "lit";
+  export { css } from "lit"; //css stuff
+}
