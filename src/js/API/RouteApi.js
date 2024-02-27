@@ -18,6 +18,10 @@ export default class RouteApi extends AuthenticatedApiBase {
     const routes = this.authManager.isLoggedIn()
       ? await this.Get(url)
       : await this.GetWithHeaders(url, {});
+    if (!routes) {
+      console.error("Error getting routes");
+      return [];
+    }
     if (propagate) {
       window.dispatchEvent(
         new CustomEvent("new-routes", {

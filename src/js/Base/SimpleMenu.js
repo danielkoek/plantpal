@@ -3,276 +3,257 @@ import {
   html,
 } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
 // @ts-ignore
-import tailwind from "/css/tailwind.js";
+import tailwind from "../../css/tailwind.js";
+import RouteApi from "../API/RouteApi.js";
+import "./BurgerIcon.js";
 import LogoSvg from "../SVG/Logo.js";
+import AuthManager from "../API/AuthManager.js";
+
+import {
+  currentRoutes,
+  filterNonEmptyName,
+  route,
+} from "../Service/RouteHelper.js";
+import GoogleAuthentication from "../API/GoogleAuthentication.js";
+
 export default class SimpleMenu extends LitElement {
-  static styles = tailwind;
   constructor() {
     super();
+    this.routeApi = new RouteApi();
+    this.collapse = false;
+    this.authManager = new AuthManager();
+    this.googleAuth = new GoogleAuthentication();
+    this.menu = [];
+    this.breadCrumbs = [];
+  }
+  async connectedCallback() {
+    this.loading = true;
+    this.requestUpdate();
+    console.log("came here");
+    this.allRoutes = await this.routeApi.GetRoutes(false);
+    super.connectedCallback();
+    await this.buildMenu();
+    window.addEventListener(
+      "new-routes",
+      async (/** @type {CustomEvent} */ e) => {
+        this.allRoutes = e.detail.routes;
+        await this.buildMenu();
+      }
+    );
+    // when we know we are going to get new routes, lets trigger this
+    window.addEventListener("getting-new-routes", async () => {
+      this.loading = true;
+      this.requestUpdate();
+    });
+    window.addEventListener("route", async () => {
+      await this.buildMenu();
+    });
+  }
+
+  async buildMenu() {
+    this.loading = true;
+    this.requestUpdate();
+    this.menu = [];
+    this.breadCrumbs = [];
+
+    this.breadCrumbs.push(this.getBreadcrumbTemplate("/home", "Home"));
+
+    let routes = this.allRoutes;
+    routes = filterNonEmptyName(routes);
+    routes.map(route => {
+      this.menu.push(this.getMenuItems(route));
+    });
+    this.loading = false;
+    this.requestUpdate();
+  }
+  /**
+   * @param {string} link - link to the place to route to
+   * @param {string} name - name to display
+   */
+  getBreadcrumbTemplate(link, name) {
+    return html`<span>
+      <span
+        id="Navbar_Breadcrumbs_${name.replace(/ /g, "_")}"
+        class="cursor-pointer text-sm font-medium"
+        @click=${e => this.route(e, link, name)}
+      >
+        ${name}
+      </span>
+    </span>`;
+  }
+
+  static get styles() {
+    return [tailwind];
+  }
+  /**
+   * @param {Route} route
+   */
+  getSubmenuItem(route) {
+    let active = currentRoutes([route]).length === 1;
+    if (active)
+      this.breadCrumbs.push(this.getBreadcrumbTemplate(route.link, route.name));
+    let submenu;
+    if (route.routes != null)
+      submenu = route.routes.map(r => this.getSubmenuItem(r));
+    if (route.link == null) return;
+    return html`<a
+        class="group bg-white text-blue-500"
+        @click=${e => {
+          e.preventDefault();
+          if (route.link) this.route(e, route.link, route.name);
+        }}
+        href="${route.link}"
+        ><div
+          id="Navbar_${route.name.replace(/ /g, "_")}"
+          class="${active
+            ? "font-bold underline"
+            : "font-medium"} cursor-pointer rounded-sm bg-white p-2  hover_bg-blue-200"
+        >
+          ${route.name}
+        </div>
+      </a>
+      ${submenu ? html`<div class="pl-4">${submenu}</div>` : ""}`;
+  }
+
+  /**
+   * @param {Route} route
+   */
+  getMenuItems(route) {
+    let active = currentRoutes([route]).length === 1;
+    //check that within this route or sub routes 1 is active
+    //home is already done by default
+    if (active && route.name !== "Home")
+      this.breadCrumbs.push(this.getBreadcrumbTemplate(route.link, route.name));
+    let submenu;
+    if (route.routes != null) {
+      var items = route.routes
+        .map(r => this.getSubmenuItem(r))
+        .filter(x => x != null); // remove nulls or undefined
+      if (items.length > 0)
+        submenu = html`
+          <div
+            class="bg-white pl-8 group-hover_block md_absolute md_hidden md_rounded md_border md_pl-0"
+          >
+            ${items.map(item => html`<div>${item}</div>`)}
+          </div>
+        `;
+    } else {
+      if (route.link === null) return;
+    }
+
+    return html`<a
+      class="group bg-white text-blue-700"
+      @click=${e => {
+        e.preventDefault();
+        if (route.link) this.route(e, route.link, route.name);
+      }}
+      href="${route.link}"
+      ><div
+        id="Navbar_${route.name.replace(/ /g, "_")}"
+        class="${active
+          ? "font-bold underline"
+          : "font-medium"} cursor-pointer rounded bg-white p-3 hover_bg-blue-200 md_p-4 lg_mt-0  lg_inline-block"
+      >
+        ${route.name}
+      </div>
+      ${submenu}
+    </a>`;
+  }
+  /**
+   * @param {string} href
+   * @param {Event} e
+   * @param {string} title
+   */
+  route(e, href, title) {
+    e.preventDefault();
+    this.collapse = false;
+    document.title = title;
+    route(href);
+  }
+  login() {
+    this.googleAuth.login();
   }
   burgerClicked() {
-    this.open = !this.open;
-    this.requestUpdate("open", !this.open);
+    this.collapse = !this.collapse;
+    this.requestUpdate("collapse", !this.collapse);
   }
   render() {
     return html`
       <!--NAV-->
-      <nav class="bg-white shadow">
-        <div class="mx-auto max-w-7xl px-4 sm_px-6 lg:px-8">
-          <div class="flex h-16 justify-between">
-            <div class="flex">
-              <div class="flex flex-shrink-0 items-center">
-                <div class="h-8 w-8">${LogoSvg()}</div>
-              </div>
-              <div class="hidden sm_ml-6 sm_flex sm_space-x-8">
-                <!-- Current: "border-indigo-500 text-gray-900", Default: "border-transparent text-gray-500 hover_border-gray-300 hover_text-gray-700" -->
-                <a
-                  href="#"
-                  class="inline-flex items-center border-b-2 border-indigo-500 px-1 pt-1 text-sm font-medium text-gray-900"
-                  >Dashboard</a
-                >
-                <a
-                  href="#"
-                  class="inline-flex items-center border-b-2 border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover_border-gray-300 hover_text-gray-700"
-                  >Team</a
-                >
-                <a
-                  href="#"
-                  class="inline-flex items-center border-b-2 border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover_border-gray-300 hover_text-gray-700"
-                  >Projects</a
-                >
-                <a
-                  href="#"
-                  class="inline-flex items-center border-b-2 border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover_border-gray-300 hover_text-gray-700"
-                  >Calendar</a
-                >
-              </div>
-            </div>
-            <div class="hidden sm_ml-6 sm_flex sm_items-center">
-              <button
-                type="button"
-                class="relative rounded-full bg-white p-1 text-gray-400 hover_text-gray-500 focus_outline-none focus_ring-2 focus_ring-indigo-500 focus_ring-offset-2"
-              >
-                <span class="absolute -inset-1.5"></span>
-                <span class="sr-only">View notifications</span>
-                <svg
-                  class="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke-width="1.5"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"
-                  />
-                </svg>
-              </button>
-
-              <!-- Profile dropdown -->
-              <div class="relative ml-3">
-                <div>
-                  <button
-                    type="button"
-                    class="relative flex rounded-full bg-white text-sm focus_outline-none focus_ring-2 focus_ring-indigo-500 focus_ring-offset-2"
-                    id="user-menu-button"
-                    aria-expanded="false"
-                    aria-haspopup="true"
-                  >
-                    <span class="absolute -inset-1.5"></span>
-                    <span class="sr-only">Open user menu</span>
-                    <img
-                      class="h-8 w-8 rounded-full"
-                      src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80"
-                      alt=""
-                    />
-                  </button>
-                </div>
-
-                <!--
-            Dropdown menu, show/hide based on menu state.
-
-            Entering: "transition ease-out duration-200"
-              From: "transform opacity-0 scale-95"
-              To: "transform opacity-100 scale-100"
-            Leaving: "transition ease-in duration-75"
-              From: "transform opacity-100 scale-100"
-              To: "transform opacity-0 scale-95"
-          -->
-                <div
-                  class="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus_outline-none"
-                  role="menu"
-                  aria-orientation="vertical"
-                  aria-labelledby="user-menu-button"
-                  tabindex="-1"
-                >
-                  <!-- Active: "bg-gray-100", Not Active: "" -->
-                  <a
-                    href="#"
-                    class="block px-4 py-2 text-sm text-gray-700"
-                    role="menuitem"
-                    tabindex="-1"
-                    id="user-menu-item-0"
-                    >Your Profile</a
-                  >
-                  <a
-                    href="#"
-                    class="block px-4 py-2 text-sm text-gray-700"
-                    role="menuitem"
-                    tabindex="-1"
-                    id="user-menu-item-1"
-                    >Settings</a
-                  >
-                  <a
-                    href="#"
-                    class="block px-4 py-2 text-sm text-gray-700"
-                    role="menuitem"
-                    tabindex="-1"
-                    id="user-menu-item-2"
-                    >Sign out</a
-                  >
-                </div>
-              </div>
-            </div>
-            <div class="-mr-2 flex items-center sm_hidden">
-              <!-- Mobile menu button -->
-              <button
-                type="button"
-                class="relative inline-flex items-center justify-center rounded-md p-2 text-gray-400 hover_bg-gray-100 hover_text-gray-500 focus_outline-none focus_ring-2 focus_ring-inset focus_ring-indigo-500"
-                aria-controls="mobile-menu"
-                aria-expanded="false"
-                @click=${() => this.burgerClicked()}
-              >
-                <span class="absolute -inset-0.5"></span>
-                <span class="sr-only">Open main menu</span>
-                <!--
-            Icon when menu is closed.
-
-            Menu open: "hidden", Menu closed: "block"
-          -->
-                <svg
-                  class="${this.open ? "hidden" : "block"} h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke-width="1.5"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-                  />
-                </svg>
-                <!--
-            Icon when menu is open.
-
-            Menu open: "block", Menu closed: "hidden"
-          -->
-                <svg
-                  class="${this.open ? "block" : "hidden"} h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke-width="1.5"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-          </div>
+      <nav
+        class="relative mx-auto flex flex-wrap items-center justify-between bg-white font-barlow shadow-xl print_hidden"
+      >
+        <div
+          id="Navbar_LogoMM"
+          @click=${e => this.route(e, "/", "Home")}
+          class="mr-12 flex w-8 flex-shrink-0 items-center p-2"
+        >
+          <a href="/">
+            <div class="w-8">${LogoSvg()}</div>
+          </a>
         </div>
 
-        <!-- Mobile menu, show/hide based on menu state. -->
-        <div class="sm_hidden" id="mobile-menu">
-          <div class="space-y-1 pb-3 pt-2">
-            <!-- Current: "bg-indigo-50 border-indigo-500 text-indigo-700", Default: "border-transparent text-gray-500 hover_bg-gray-50 hover_border-gray-300 hover_text-gray-700" -->
-            <a
-              href="#"
-              class="block border-l-4 border-indigo-500 bg-indigo-50 py-2 pl-3 pr-4 text-base font-medium text-indigo-700"
-              >Dashboard</a
-            >
-            <a
-              href="#"
-              class="block border-l-4 border-transparent py-2 pl-3 pr-4 text-base font-medium text-gray-500 hover_border-gray-300 hover_bg-gray-50 hover_text-gray-700"
-              >Team</a
-            >
-            <a
-              href="#"
-              class="block border-l-4 border-transparent py-2 pl-3 pr-4 text-base font-medium text-gray-500 hover_border-gray-300 hover_bg-gray-50 hover_text-gray-700"
-              >Projects</a
-            >
-            <a
-              href="#"
-              class="block border-l-4 border-transparent py-2 pl-3 pr-4 text-base font-medium text-gray-500 hover_border-gray-300 hover_bg-gray-50 hover_text-gray-700"
-              >Calendar</a
-            >
-          </div>
-          <div class="border-t border-gray-200 pb-3 pt-4">
-            <div class="flex items-center px-4">
-              <div class="flex-shrink-0">
-                <img
-                  class="h-10 w-10 rounded-full"
-                  src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80"
-                  alt=""
-                />
+        <div class="block lg_hidden">
+          <burger-icon
+            @click=${() => this.burgerClicked()}
+            .open=${this.collapse}
+          ></burger-icon>
+        </div>
+        <div
+          class="${this.collapse
+            ? ""
+            : "hidden"} block w-full flex-grow lg_flex lg_w-auto lg_items-center"
+        >
+          ${this.loading ? this.loadingTemplate() : this.menu}
+          <div class="text-sm lg_flex-grow"></div>
+          <div class="flex min-w-1-4 items-center bg-gray-100 p-6">
+            <div class="flex-grow pr-4">
+              <div
+                class="${this.authManager.getLoginName()
+                  ? ""
+                  : "hidden"} text-xs"
+              >
+                Logged in as:
               </div>
-              <div class="ml-3">
-                <div class="text-base font-medium text-gray-800">Tom Cook</div>
-                <div class="text-sm font-medium text-gray-500">
-                  tom@example.com
-                </div>
+              <div class="font-medium" id="Navbar_Gebruiker">
+                ${this.authManager.getLoginName()}
               </div>
-              <button
-                type="button"
-                class="relative ml-auto flex-shrink-0 rounded-full bg-white p-1 text-gray-400 hover_text-gray-500 focus_outline-none focus_ring-2 focus_ring-indigo-500 focus_ring-offset-2"
-              >
-                <span class="absolute -inset-1.5"></span>
-                <span class="sr-only">View notifications</span>
-                <svg
-                  class="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke-width="1.5"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"
-                  />
-                </svg>
-              </button>
             </div>
-            <div class="mt-3 space-y-1">
-              <a
-                href="#"
-                class="block px-4 py-2 text-base font-medium text-gray-500 hover_bg-gray-100 hover_text-gray-800"
-                >Your Profile</a
-              >
-              <a
-                href="#"
-                class="block px-4 py-2 text-base font-medium text-gray-500 hover_bg-gray-100 hover_text-gray-800"
-                >Settings</a
-              >
-              <a
-                href="#"
-                class="block px-4 py-2 text-base font-medium text-gray-500 hover_bg-gray-100 hover_text-gray-800"
-                >Sign out</a
-              >
-            </div>
+            ${this.authManager.isLoggedIn()
+              ? html` <custom-button
+                  id="Navbar_Logout"
+                  @click=${() => this.authManager.logout()}
+                  textOfButton="Logout"
+                ></custom-button>`
+              : html`<custom-button
+                  id="Navbar_Login"
+                  @click=${() => this.login()}
+                  textOfButton="Login"
+                ></custom-button>`}
           </div>
         </div>
       </nav>
+      <div
+        class="mb-4 bg-gray-100 p-3 pl-8 font-barlow print_hidden"
+        id="Navbar_Breadcrumbs"
+      >
+        ${this.breadCrumbs.map(
+          (b, i) => html`${b}${i !== this.breadCrumbs.length - 1 ? "/" : ""}`
+        )}
+      </div>
     `;
+  }
+  loadingTemplate() {
+    var loadingMenuItem = html` <div class="animate-pulse">
+      <div class="cursor-pointer rounded p-4 lg_mt-0 lg_inline-block">
+        <div class="h-4 w-24 bg-gray-300"></div>
+      </div>
+    </div>`;
+    let template;
+    for (let index = 0; index < 5; index++) {
+      template = html`${template}${loadingMenuItem}`;
+    }
+    return template;
   }
 }
 
