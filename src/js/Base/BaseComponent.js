@@ -27,14 +27,13 @@ export default class BaseComponent extends LitElement {
   render() {
     return html` <!--Component-->
       <div
-        class="shadow mb-8 overflow-hidden bg-white-1000 font-barlow sm_rounded-md"
+        class="divide-y divide-gray-200 shadow-lg ring-1 ring-black ring-opacity-5 mt-2 mb-8 overflow-hidden bg-white font-barlow sm_rounded"
       >
         ${this.header
-          ? html`<div class="m-1 rounded-lg bg-gray-100 p-2 text-center">
+          ? html`<div class="m-1 p-2 text-center">
               <span class="font-bold text-gray-500">${this.header}</span>
             </div>`
           : ""}
-
         <div class="p-4">
           <slot></slot>
         </div>
