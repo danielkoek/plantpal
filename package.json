@@ -21,6 +21,7 @@
     "deploy-dev": "npm run build && wrangler deploy ./worker/server.mjs"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240222.0",
     "@dtsgenerator/replace-namespace": "^1.6.0",
     "autoprefixer": "^10.4.17",
     "cssnano": "^6.0.5",

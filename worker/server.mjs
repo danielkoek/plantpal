@@ -7,7 +7,7 @@ import { OrderedManager } from "./orderedManagers.mjs";
 const MANIFEST = JSON.parse(__STATIC_CONTENT_MANIFEST);
 
 const routeManager = new RouteManager(new RegExp("routes.json", "g"));
-const assetManager = new AssetManager(null);
+const assetManager = new AssetManager();
 const orderedManager = new OrderedManager([routeManager, assetManager]);
 export default {
   /**

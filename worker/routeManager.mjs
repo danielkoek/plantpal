@@ -12,7 +12,7 @@ export class RouteManager extends Manager {
    * @param {Request} _request
    * @param {Fetcher} _staticContent
    * @param {ExecutionContext} _ctx
-   * @param {AssetManifestType} manifest
+   * @param {AssetManifestType} _manifest
    * @returns {Promise<Response>} - Response object
    */
   // eslint-disable-next-line no-unused-vars

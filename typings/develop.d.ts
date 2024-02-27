@@ -10,3 +10,6 @@ declare module "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js" {
   export { LitElement, html } from "lit";
   export { css } from "lit"; //css stuff
 }
+declare module "https://cdn.jsdelivr.net/npm/lit-html/static.js" {
+  export { html, unsafeStatic } from "lit-html/static";
+}

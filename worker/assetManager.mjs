@@ -274,8 +274,8 @@ export class AssetManager extends Manager {
     /**
      * @type {Response | null}
      */
-    let cache = caches.default;
-    let response = await cache.match(cacheKey);
+    // @ts-ignore
+    let response = await caches.default.match(cacheKey);
     if (response) {
       if (response.status > 300 && response.status < 400) {
         if (response.body && "cancel" in Object.getPrototypeOf(response.body)) {

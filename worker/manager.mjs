@@ -17,7 +17,9 @@ export class Manager {
    * @returns {Promise<Response>} - Response object
    */
   // eslint-disable-next-line no-unused-vars
-  async handle(_request, _staticContent, _ctx, _manifest) {}
+  async handle(_request, _staticContent, _ctx, _manifest) {
+    return new Response("Base manager used", { status: 500 });
+  }
   /**
    * check if the url is needed for this manager.
    * @param {URL} url url to check

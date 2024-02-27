@@ -3,9 +3,10 @@
     "module": "ESNext",
     "target": "ESNext",
     "checkJs": true,
-    "lib": ["ESNext", "DOM", "WebWorker"],
-    "moduleResolution": "node"
+    "lib": ["ESNext", "DOM"],
+    "moduleResolution": "node",
+    "types": ["@cloudflare/workers-types"]
   },
-  "include": ["src/**/*", "typings/*.d.ts", "worker-site/**/*"],
+  "include": ["src/**/*", "typings/*.d.ts", "worker/**/*"],
   "exclude": ["node_modules"]
 }
