@@ -22,7 +22,6 @@ export class OrderedManager {
     if (manager) {
       return await manager.handle(request, staticContent, ctx, manifest);
     }
-    console.log(url.pathname);
     return new Response("No handler found", { status: 404 });
   }
 }

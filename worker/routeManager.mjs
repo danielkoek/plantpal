@@ -1,3 +1,4 @@
+import Routes from "./Routes.mjs";
 import { MethodNotAllowedError, NotFoundError } from "./error.mjs";
 import { Manager } from "./manager.mjs";
 
@@ -18,7 +19,12 @@ export class RouteManager extends Manager {
   // eslint-disable-next-line no-unused-vars
   async handle(_request, _staticContent, _ctx, _manifest) {
     try {
-      return new Response("Route.json", { status: 200 });
+      let routes = Routes.getRoutes;
+      return new Response(JSON.stringify(routes), {
+        headers: {
+          "content-type": "application/json;charset=UTF-8",
+        },
+      });
     } catch (error) {
       if (
         error instanceof MethodNotAllowedError ||

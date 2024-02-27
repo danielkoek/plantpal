@@ -11,11 +11,21 @@
     <!-- All pages need these so preload-->
     <link rel="modulepreload" href="../css/tailwind.js" as="script" />
     <!-- almost all pages need this, so lets preload this too-->
+    <link rel="modulepreload" href="/js/Base/RouterOutlet.js" as="script" />
+    <link rel="modulepreload" href="/js/Base/SimpleMenu.js" as="script" />
+    <link
+      rel="modulepreload"
+      href="/js/Base/CustomNotification.js"
+      as="script"
+    />
+    <link rel="modulepreload" href="/js/Base/BaseComponent.js" as="script" />
+    <link rel="modulepreload" href="/js/Base/Loading.js" as="script" />
   </head>
   <body class="flex flex-col min-h-full bg-gray-300 print_bg-white-1000">
     <simple-menu></simple-menu>
     <router-outlet class="flex-grow"></router-outlet>
-    <custom-footer class="flex-shrink-0"></custom-footer>
   </body>
 </html>
-<script async type="module" src="./js/Base/SimpleMenu.js"></script>
+<script async type="module" src="/js/Base/CustomNotification.js"></script>
+<script async type="module" src="/js/Base/SimpleMenu.js"></script>
+<script async type="module" src="/js/Base/RouterOutlet.js"></script>

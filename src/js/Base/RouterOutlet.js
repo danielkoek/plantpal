@@ -5,12 +5,9 @@ import {
 } from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
 // @ts-ignore
 import tailwind from "../../css/tailwind.js";
-import "./CustomButton.js";
 import AuthManager from "../API/AuthManager.js";
 import { currentRoutes } from "../Service/RouteHelper.js";
 import RouteApi from "../API/RouteApi.js";
-import "../Components/AlgemeneVoorwaarden.js";
-import { getSessionData, setSessionData } from "../Service/StorageManager.js";
 
 import Loading from "./Loading.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
@@ -29,11 +26,7 @@ export default class RouterOutlet extends LitElement {
   constructor() {
     super();
     this.routeApi = new RouteApi();
-    this.profileService = new ProfileService();
     this.authManager = new AuthManager();
-    this.rvoTokenService = new RvoTokenService();
-    this.msAuth = new MicrosoftAuthentication();
-    this.liAuth = new LinkedInAuthentication();
     this.googleAuth = new GoogleAuthentication();
     this.showExpireWarning = false;
     this.loading = true;
@@ -87,29 +80,6 @@ export default class RouterOutlet extends LitElement {
    * @returns {Promise<Route|any>} Routes - all the routes, that you want to show in the menu
    */
   async getRoute() {
-    // if the user has info
-    if (this.authManager.isLoggedIn()) {
-      if (this.authManager.getBedrijfStatus() === BedrijfStatus.Afgekeurd)
-        return html`<!-- restricted page-->
-          <base-component header="Geen toegang">
-            <div class="p-8 text-center text-lg">
-              U bent afgekeurd en mag deze pagina niet bekijken.
-            </div>
-            <div class="p-8 text-center text-lg">
-              Denkt u dat dit niet correct is, neem dan contact op met de
-              helpdesk (088 56 226 90)
-            </div>
-          </base-component>`;
-      // and has not signed the AV
-      if (this.authManager.getHasSignedLatestAlgemeneVoorwaarden() === false)
-        return html` <!-- restricted page-->
-          <base-component header="Geen toegang">
-            <div class="p-8 text-center text-lg">
-              U dient eerst de algemene voorwaarden te accepteren.
-            </div>
-          </base-component>`;
-    }
-
     const routes = currentRoutes(this.allRoutes);
     if (routes.length > 1) console.warn("More then one route", routes);
     // page was not found
@@ -133,12 +103,6 @@ export default class RouterOutlet extends LitElement {
       <div
         class="min-w-screen container mx-auto pb-8 font-barlow print_w-full print_max-w-full"
       >
-        <!-- Checking if the user is logged in or not-->
-        ${this.authManager.isLoggedIn()
-          ? html`<algemene-voorwaarden
-              id="algemenevoorwaarden"
-            ></algemene-voorwaarden>`
-          : null}
         ${this.loading || this.template == null
           ? html`<base-component class="min-h-screen">
               ${Loading()}

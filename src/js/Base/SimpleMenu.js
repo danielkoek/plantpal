@@ -4,6 +4,7 @@ import {
 } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
 // @ts-ignore
 import tailwind from "/css/tailwind.js";
+import LogoSvg from "../SVG/Logo.js";
 export default class SimpleMenu extends LitElement {
   static styles = tailwind;
   constructor() {
@@ -21,11 +22,7 @@ export default class SimpleMenu extends LitElement {
           <div class="flex h-16 justify-between">
             <div class="flex">
               <div class="flex flex-shrink-0 items-center">
-                <img
-                  class="h-8 w-auto"
-                  src="https://tailwindui.com/img/logos/mark.svg?color=indigo&shade=600"
-                  alt="Your Company"
-                />
+                <div class="h-8 w-8">${LogoSvg()}</div>
               </div>
               <div class="hidden sm_ml-6 sm_flex sm_space-x-8">
                 <!-- Current: "border-indigo-500 text-gray-900", Default: "border-transparent text-gray-500 hover_border-gray-300 hover_text-gray-700" -->
