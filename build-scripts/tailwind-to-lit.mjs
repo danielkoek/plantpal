@@ -5,7 +5,8 @@ import process from "process";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 import cssnano from "cssnano";
-const format = "\u001b[1m[tailwind-to-lit]\u001b[0m \u001b[32m%s\u001b[0m";
+// 1m means bold, 0m reset whatever was previous, 32m is green %s next string
+const format = "\x1b[1m[tailwind-to-lit]\x1b[0m \x1b[32m%s\x1b[0m";
 const cssResultModule = (/** @type {string} */ cssText) =>
   `import { css } from "https://cdn.jsdelivr.net/npm/lit/+esm"; \n
 export default css\` \r
