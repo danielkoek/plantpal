@@ -33,7 +33,7 @@ export default class Build {
         return !src.includes(".tail");
       },
     });
-    console.log(format, "Files moved");
+    console.info(format, "Files moved");
     // build it once, then see setup watcher if needed
     this.rebuildTailwindIfNecessary().then(() => this.setup());
   }
@@ -55,7 +55,7 @@ export default class Build {
       ) {
         fs.writeFileSync("build/css/tailwind.css", css);
         fs.writeFileSync("build/css/tailwind.js", cssResultModule(css));
-        console.log(format, "New tailwind file build");
+        console.info(format, "New tailwind file build");
       }
       //file written successfully
     } catch (err) {
@@ -66,7 +66,7 @@ export default class Build {
     if (process.argv.slice(2).indexOf("--watch") !== -1) this.setupWatcher();
   }
   setupWatcher() {
-    console.log(format, "Watching for file changes");
+    console.info(format, "Watching for file changes");
     let lastTimeFileChanged = new Map();
     let relativePath = path.relative(process.cwd(), "src");
     fs.watch(relativePath, { recursive: true }, (_eventType, fileName) => {
@@ -83,7 +83,7 @@ export default class Build {
           return !src.includes(".tail");
         },
       });
-      console.log(`[tailwind-to-lit] ${path.basename(fileName)} updated`);
+      console.info(`[tailwind-to-lit] ${path.basename(fileName)} updated`);
       // only when a JS file is changed, do we want to check if tailwind needs to be rebuild
       if (path.basename(fileName).endsWith(".js"))
         this.rebuildTailwindIfNecessary();

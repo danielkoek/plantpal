@@ -117,7 +117,6 @@ export default class AuthManager {
       CodeVerifier: null,
     };
     setLocalStorage(AuthManager.loginKey, loginDetails);
-    console.debug(loginDetails);
   }
   /**
    * also sets the last login date\

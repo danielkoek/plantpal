@@ -4,7 +4,6 @@ import {
 } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
 // @ts-ignore
 import tailwind from "../../css/tailwind.js";
-import RouteApi from "../API/RouteApi.js";
 import "./BurgerIcon.js";
 import LogoSvg from "../SVG/Logo.js";
 import AuthManager from "../API/AuthManager.js";
@@ -15,11 +14,12 @@ import {
   route,
 } from "../Service/RouteHelper.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
+import RouteManager from "../API/RouteManger.js";
 
 export default class SimpleMenu extends LitElement {
   constructor() {
     super();
-    this.routeApi = new RouteApi();
+    this.routeManager = new RouteManager();
     this.collapse = false;
     this.authManager = new AuthManager();
     this.googleAuth = new GoogleAuthentication();
@@ -29,8 +29,7 @@ export default class SimpleMenu extends LitElement {
   async connectedCallback() {
     this.loading = true;
     this.requestUpdate();
-    console.log("came here");
-    this.allRoutes = await this.routeApi.GetRoutes(false);
+    this.allRoutes = await this.routeManager.getRoutes();
     super.connectedCallback();
     await this.buildMenu();
     window.addEventListener(

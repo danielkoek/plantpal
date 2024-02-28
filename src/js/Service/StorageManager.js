@@ -8,7 +8,8 @@ export const getSessionData = key => {
   let data = sessionStorage.getItem(key);
   if (data == null) return null;
   try {
-    return JSON.parse(data);
+    let jsonObject = JSON.parse(data);
+    return jsonObject;
   } catch (e) {
     console.warn(key);
     console.warn(data);
@@ -31,7 +32,7 @@ export const removeSessionData = key => {
  * @param { object} toSet - the object you want to save
  */
 export const setSessionData = (key, toSet) => {
-  if (!sessionStorage) return;
+  if (!sessionStorage || toSet == null) return;
   sessionStorage.setItem(key, JSON.stringify(toSet));
 };
 /**

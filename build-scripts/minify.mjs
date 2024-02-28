@@ -50,9 +50,9 @@ export default class Minify {
    * @param {string[]} filePaths
    */
   async minifyFiles(filePaths) {
-    console.log(format, "Starting");
+    console.info(format, "Starting");
     const current = await getFolderSize.strict("./build");
-    console.log(
+    console.info(
       format,
       `\u001b[1mFrom: \u001b[22m${this.convertBytes(current)}`
     );
@@ -68,7 +68,7 @@ export default class Minify {
       fs.writeFileSync(filePath, minifyOutput.code);
     });
     const newFileSize = await getFolderSize.strict("./build");
-    console.log(
+    console.info(
       format,
       `\u001b[1mTo: \u001b[22m${this.convertBytes(newFileSize)}`
     );

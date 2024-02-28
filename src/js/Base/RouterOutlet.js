@@ -7,8 +7,7 @@ import {
 import tailwind from "../../css/tailwind.js";
 import AuthManager from "../API/AuthManager.js";
 import { currentRoutes } from "../Service/RouteHelper.js";
-import RouteApi from "../API/RouteApi.js";
-
+import RouteManager from "../API/RouteManger.js";
 import Loading from "./Loading.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
 
@@ -25,7 +24,7 @@ export default class RouterOutlet extends LitElement {
   }
   constructor() {
     super();
-    this.routeApi = new RouteApi();
+    this.routeManager = new RouteManager();
     this.authManager = new AuthManager();
     this.googleAuth = new GoogleAuthentication();
     this.showExpireWarning = false;
@@ -34,7 +33,7 @@ export default class RouterOutlet extends LitElement {
   }
   async connectedCallback() {
     super.connectedCallback();
-    this.allRoutes = await this.routeApi.GetRoutes(false);
+    this.allRoutes = await this.routeManager.getRoutes();
     await this.renderRoute();
     this.loading = false;
     this.requestUpdate();

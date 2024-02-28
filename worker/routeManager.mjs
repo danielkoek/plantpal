@@ -20,11 +20,13 @@ export class RouteManager extends Manager {
   async handle(_request, _staticContent, _ctx, _manifest) {
     try {
       let routes = Routes.getRoutes;
-      return new Response(JSON.stringify(routes), {
-        headers: {
-          "content-type": "application/json;charset=UTF-8",
-        },
-      });
+      var body = JSON.stringify(routes);
+      var response = new Response(body);
+      response.headers.set("Content-Type", "application/json;charset=UTF-8");
+      response.headers.set("Accept-Ranges", "bytes");
+      response.headers.set("Content-Length", body.length.toString());
+      response.headers.set("Cache-Control", `private, max-age=10`);
+      return response;
     } catch (error) {
       if (
         error instanceof MethodNotAllowedError ||
