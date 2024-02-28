@@ -66,7 +66,7 @@ export default class Minify {
       } catch (error) {
         console.warn(
           format,
-          "\x1b[31mNot going to html literal minify: \x1b[22m",
+          "\x1b[33mSomething went wrong trying to html literal minify:\x1b[22m",
           filePath
         );
       }

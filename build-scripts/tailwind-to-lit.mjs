@@ -8,7 +8,7 @@ import cssnano from "cssnano";
 // 1m means bold, 0m reset whatever was previous, 32m is green %s next string
 const format = "\x1b[1m[tailwind-to-lit]\x1b[0m \x1b[32m%s\x1b[0m";
 const cssResultModule = (/** @type {string} */ cssText) =>
-  `import { css } from "https://cdn.jsdelivr.net/npm/lit/+esm"; \n
+  `import { css } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js"; \n
 export default css\` \r
 ${cssText.replace(/\\/g, "")} \r
 \`; `;
