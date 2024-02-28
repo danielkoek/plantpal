@@ -1,10 +1,9 @@
 {
   "compilerOptions": {
-    "module": "ESNext",
-    "target": "ESNext",
     "checkJs": true,
     "lib": ["ESNext", "DOM"],
-    "moduleResolution": "node",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "types": ["@cloudflare/workers-types"]
   },
   "include": ["src/**/*", "typings/*.d.ts", "worker/**/*"],

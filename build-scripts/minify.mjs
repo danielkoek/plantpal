@@ -60,7 +60,7 @@ export default class Minify {
     filePaths.forEach(async filePath => {
       let content = fs.readFileSync(filePath, "utf8");
       const minifyOutput = await minify(content, {
-        ecma: 2020,
+        ecma: 2024,
         compress: true,
         module: true,
         mangle: true,

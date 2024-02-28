@@ -1,5 +1,7 @@
 {
   "files.associations": {
     "*.tail": "css"
-  }
+  },
+  "javascript.preferences.importModuleSpecifierEnding": "js",
+  "typescript.preferences.importModuleSpecifierEnding": "js"
 }
