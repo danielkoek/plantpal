@@ -11,13 +11,10 @@ export class RouteManager extends Manager {
   }
   /**
    * @param {Request} _request
-   * @param {Fetcher} _staticContent
-   * @param {ExecutionContext} _ctx
-   * @param {AssetManifestType} _manifest
    * @returns {Promise<Response>} - Response object
    */
   // eslint-disable-next-line no-unused-vars
-  async handle(_request, _staticContent, _ctx, _manifest) {
+  async handle(_request) {
     try {
       let routes = Routes.getRoutes;
       var body = JSON.stringify(routes);

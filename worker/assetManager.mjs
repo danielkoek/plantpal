@@ -1,3 +1,4 @@
+import __STATIC_CONTENT_MANIFEST from "__STATIC_CONTENT_MANIFEST";
 import {
   MethodNotAllowedError,
   InternalError,
@@ -6,29 +7,31 @@ import {
 import { Manager } from "./manager.mjs";
 
 export class AssetManager extends Manager {
+  constructor() {
+    super(null);
+    /**
+     * someProperty is an example property that is set to `true`
+     * @type {AssetManifestType}
+     * @public
+     */
+    this.manifest = JSON.parse(__STATIC_CONTENT_MANIFEST);
+    /**
+     * @type {Options}
+     * @public
+     */
+    this.options = {
+      defaultMimeType: "text/plain",
+      defaultDocument: "index.html",
+    };
+  }
   /**
    * @param {Request} request
-   * @param {Fetcher} staticContent
-   * @param {ExecutionContext} ctx
-   * @param {AssetManifestType} manifest
+   * @param {Env} env
    * @returns {Promise<Response>} - Response object
    */
-  async handle(request, staticContent, ctx, manifest) {
+  async handle(request, env) {
     try {
-      /**
-       * @type {Options}
-       */
-      let options = {
-        assetNamespace: staticContent,
-        assetManifest: manifest,
-        defaultMimeType: "text/plain",
-        defaultDocument: "index.html",
-      };
-      return await this.getAssetFromKV(
-        request,
-        ctx.waitUntil.bind(ctx),
-        options
-      );
+      return await this.getAssetFromKV(request, env);
     } catch (error) {
       if (
         error instanceof MethodNotAllowedError ||
@@ -105,15 +108,11 @@ export class AssetManager extends Manager {
   /**
    * Gets a response by going to the KeyValue store OR cache by using the Request
    * @param {Request} request
-   * @param {(promise: Promise<any>) => void} waitUntil the
-   * @param {Options} options indicates what kind of caching you want to apply to this file, what the default document is etc.
+   * @param {Env} env
    * @returns {Promise<Response>} Response to give back to the user
    */
-  async getAssetFromKV(request, waitUntil, options) {
-    const assetNamespace = options.assetNamespace;
-    const assetManifest = options.assetManifest;
-
-    if (typeof assetNamespace === "undefined") {
+  async getAssetFromKV(request, env) {
+    if (typeof env.__STATIC_CONTENT === "undefined") {
       throw new InternalError(`There is no KV namespace bound to the script`);
     }
 
@@ -121,27 +120,30 @@ export class AssetManager extends Manager {
     let pathIsEncoded = false;
     let requestKey;
 
-    if (assetManifest[rawPathKey]) {
+    if (this.manifest[rawPathKey]) {
       requestKey = request;
-    } else if (assetManifest[decodeURIComponent(rawPathKey)]) {
+    } else if (this.manifest[decodeURIComponent(rawPathKey)]) {
       pathIsEncoded = true;
       requestKey = request;
     } else {
       const mappedRequest = this.mapRequestToAsset(
         request,
-        options.defaultDocument
+        this.options.defaultDocument
       );
       const mappedRawPathKey = new URL(mappedRequest.url).pathname.replace(
         /^\/+/,
         ""
       );
 
-      if (assetManifest[decodeURIComponent(mappedRawPathKey)]) {
+      if (this.manifest[decodeURIComponent(mappedRawPathKey)]) {
         pathIsEncoded = true;
         requestKey = mappedRequest;
       } else {
         // use default mapRequestToAsset
-        requestKey = this.mapRequestToAsset(request, options.defaultDocument);
+        requestKey = this.mapRequestToAsset(
+          request,
+          this.options.defaultDocument
+        );
       }
     }
 
@@ -161,7 +163,8 @@ export class AssetManager extends Manager {
     // pathKey is the file path to look up in the manifest
     let pathKey = pathname.replace(/^\/+/, ""); // remove prepended /
 
-    let mimeType = AssetManager.getMimeType(pathKey) || options.defaultMimeType;
+    let mimeType =
+      AssetManager.getMimeType(pathKey) || this.options.defaultMimeType;
 
     if (mimeType.startsWith("text") || mimeType === "application/javascript") {
       mimeType += "; charset=utf-8";
@@ -171,8 +174,8 @@ export class AssetManager extends Manager {
     let shouldEdgeCache = false;
 
     // check manifest for map from file path to hash
-    if (typeof assetManifest !== "undefined" && assetManifest[pathKey]) {
-      pathKey = assetManifest[pathKey];
+    if (typeof this.manifest !== "undefined" && this.manifest[pathKey]) {
+      pathKey = this.manifest[pathKey];
       // if path key is in asset manifest, we can assume it contains a content hash and can be cached
       shouldEdgeCache = true;
     }
@@ -190,7 +193,7 @@ export class AssetManager extends Manager {
       : null;
 
     if (!response) {
-      const body = await assetNamespace.get(pathKey, "arrayBuffer");
+      const body = await env.__STATIC_CONTENT.get(pathKey, "arrayBuffer");
 
       if (body === null) {
         throw new NotFoundError(
@@ -200,16 +203,10 @@ export class AssetManager extends Manager {
 
       response = new Response(body);
       response.headers.set("Accept-Ranges", "bytes");
-      response.headers.set("Content-Length", body.length);
+      response.headers.set("Content-Length", body.byteLength.toString());
 
       if (shouldEdgeCache) {
-        response = this.setCache(
-          request,
-          response,
-          pathKey,
-          31536000,
-          waitUntil
-        );
+        response = await this.setCache(request, response, pathKey, 31536000);
       }
     }
 
@@ -223,10 +220,9 @@ export class AssetManager extends Manager {
    * @param {Response} response
    * @param {string} eTag
    * @param {number} cacheTime
-   * @param {(promise: Promise<any>) => void} waitUntil
    * @returns
    */
-  setCache(request, response, eTag, cacheTime, waitUntil) {
+  async setCache(request, response, eTag, cacheTime) {
     // set etag before cache insertion
     if (!response.headers.has("ETag")) {
       response.headers.set("ETag", AssetManager.getEntityTag(eTag, "strong"));
@@ -236,7 +232,7 @@ export class AssetManager extends Manager {
     response.headers.delete("Cache-Control");
     response.headers.set("Cache-Control", `public, max-age=${cacheTime}`);
     //@ts-ignore type default is not defined but it is right
-    waitUntil(caches.default.put(request, response.clone()));
+    await caches.default.put(request, response.clone());
     response.headers.set("CF-Cache-Status", "MISS");
 
     if (response.status === 304) {

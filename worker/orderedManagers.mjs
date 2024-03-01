@@ -11,16 +11,14 @@ export class OrderedManager {
   }
   /**
    * @param {Request} request
-   * @param {Fetcher} staticContent
-   * @param {ExecutionContext} ctx
-   * @param {AssetManifestType} manifest
+   * @param {Env} env
    * @returns {Promise<Response>} - Response object
    */
-  async getResponse(request, staticContent, ctx, manifest) {
+  async getResponse(request, env) {
     const url = new URL(request.url);
     const manager = this.managers.find(x => x.test(url));
     if (manager) {
-      return await manager.handle(request, staticContent, ctx, manifest);
+      return await manager.handle(request, env);
     }
     return new Response("No handler found", { status: 404 });
   }

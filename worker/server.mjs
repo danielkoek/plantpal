@@ -1,29 +1,19 @@
-import __STATIC_CONTENT_MANIFEST from "__STATIC_CONTENT_MANIFEST";
-
 import { AssetManager } from "./assetManager.mjs";
 import { RouteManager } from "./routeManager.mjs";
 import { OrderedManager } from "./orderedManagers.mjs";
 
-const MANIFEST = JSON.parse(__STATIC_CONTENT_MANIFEST);
-
 const routeManager = new RouteManager(new RegExp("routes.json", "g"));
-const assetManager = new AssetManager(null);
+const assetManager = new AssetManager();
 const orderedManager = new OrderedManager([routeManager, assetManager]);
 export default {
   /**
    * @param {Request} request
    * @param {Env} env
-   * @param {ExecutionContext} ctx
    * @returns {Promise<Response>} - Response object
    */
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     try {
-      let response = await orderedManager.getResponse(
-        request,
-        env.__STATIC_CONTENT,
-        ctx,
-        MANIFEST
-      );
+      let response = await orderedManager.getResponse(request, env);
       return response;
     } catch (e) {
       const stackTrace =

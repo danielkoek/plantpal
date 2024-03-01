@@ -5,19 +5,16 @@ declare module "__STATIC_CONTENT_MANIFEST" {
   const manifest: string;
   export default manifest;
 }
-
 interface Env {
   API_HOSTNAME: string;
   ORIGIN: string;
   // Required by the worker adapter
-  __STATIC_CONTENT: Fetcher;
+  __STATIC_CONTENT: KVNamespace;
 }
 
 type AssetManifestType = Record<string, string>;
 
 type Options = {
-  assetNamespace: any;
-  assetManifest: AssetManifestType;
   defaultMimeType: string;
   defaultDocument: string;
 };

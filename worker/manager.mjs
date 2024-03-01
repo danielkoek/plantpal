@@ -11,13 +11,11 @@ export class Manager {
   }
   /**
    * @param {Request} _request
-   * @param {Fetcher} _staticContent
-   * @param {ExecutionContext} _ctx
-   * @param {AssetManifestType} _manifest
+   * @param {Env} _env
    * @returns {Promise<Response>} - Response object
    */
   // eslint-disable-next-line no-unused-vars
-  async handle(_request, _staticContent, _ctx, _manifest) {
+  async handle(_request, _env) {
     return new Response("Base manager used", { status: 500 });
   }
   /**
