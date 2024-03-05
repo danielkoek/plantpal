@@ -4,7 +4,6 @@ import {
 } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
 // @ts-ignore
 import tailwind from "../../css/tailwind.js";
-import "../Base/BaseComponent.js";
 
 /**
  * HomePage, very basic welcome home controller

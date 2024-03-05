@@ -15,6 +15,5 @@ interface Env {
 type AssetManifestType = Record<string, string>;
 
 type Options = {
-  defaultMimeType: string;
   defaultDocument: string;
 };

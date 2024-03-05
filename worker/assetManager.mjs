@@ -20,7 +20,6 @@ export class AssetManager extends Manager {
      * @public
      */
     this.options = {
-      defaultMimeType: "text/plain",
       defaultDocument: "index.html",
     };
   }
@@ -83,27 +82,6 @@ export class AssetManager extends Manager {
 
     return null;
   }
-  /**
-   * If we can't figure out the file we will add the defaultDocument to the url (eg / will get /index.html, or /bla.bal will get /bla.bal/index.html)
-   * @param {Request} request request from the user that needs to be checked
-   * @param {string} defaultDocument /index.html for example
-   * @returns {Request} request that can be looked up in key value store or cache
-   */
-  mapRequestToAsset(request, defaultDocument) {
-    const parsedUrl = new URL(request.url);
-    let pathname = parsedUrl.pathname;
-
-    if (pathname.endsWith("/")) {
-      pathname = pathname.concat(defaultDocument);
-    }
-
-    if (!AssetManager.getMimeType(pathname)) {
-      pathname = pathname.concat("/" + defaultDocument);
-    }
-
-    parsedUrl.pathname = pathname;
-    return new Request(parsedUrl.toString(), request);
-  }
 
   /**
    * Gets a response by going to the KeyValue store OR cache by using the Request
@@ -115,56 +93,29 @@ export class AssetManager extends Manager {
     if (typeof env.__STATIC_CONTENT === "undefined") {
       throw new InternalError(`There is no KV namespace bound to the script`);
     }
-
     const rawPathKey = new URL(request.url).pathname.replace(/^\/+/, ""); // strip any preceding /'s
-    let pathIsEncoded = false;
-    let requestKey;
 
-    if (this.manifest[rawPathKey]) {
-      requestKey = request;
-    } else if (this.manifest[decodeURIComponent(rawPathKey)]) {
-      pathIsEncoded = true;
-      requestKey = request;
-    } else {
-      const mappedRequest = this.mapRequestToAsset(
-        request,
-        this.options.defaultDocument
-      );
-      const mappedRawPathKey = new URL(mappedRequest.url).pathname.replace(
-        /^\/+/,
-        ""
-      );
-
-      if (this.manifest[decodeURIComponent(mappedRawPathKey)]) {
-        pathIsEncoded = true;
-        requestKey = mappedRequest;
-      } else {
-        // use default mapRequestToAsset
-        requestKey = this.mapRequestToAsset(
-          request,
-          this.options.defaultDocument
-        );
-      }
+    let manifestKey = this.manifest[decodeURIComponent(rawPathKey)];
+    if (!manifestKey) {
+      // fall back to default document (index.html)
+      let url = new URL(request.url);
+      url.pathname = this.options.defaultDocument;
+      request = new Request(url, request);
+      manifestKey = this.manifest[this.options.defaultDocument];
     }
-
     const supportedMethods = ["GET", "HEAD"];
 
-    if (!supportedMethods.includes(requestKey.method)) {
+    if (!supportedMethods.includes(request.method)) {
       throw new MethodNotAllowedError(
-        `${requestKey.method} is not a valid request method`
+        `${request.method} is not a valid request method`
       );
     }
 
-    const parsedUrl = new URL(requestKey.url);
-    const pathname = pathIsEncoded
-      ? decodeURIComponent(parsedUrl.pathname)
-      : parsedUrl.pathname; // decode percentage encoded path only when necessary
-
+    const parsedUrl = new URL(request.url);
+    const pathname = parsedUrl.pathname;
     // pathKey is the file path to look up in the manifest
     let pathKey = pathname.replace(/^\/+/, ""); // remove prepended /
-
-    let mimeType =
-      AssetManager.getMimeType(pathKey) || this.options.defaultMimeType;
+    let mimeType = AssetManager.getMimeType(pathKey);
 
     if (mimeType.startsWith("text") || mimeType === "application/javascript") {
       mimeType += "; charset=utf-8";
@@ -214,6 +165,7 @@ export class AssetManager extends Manager {
 
     return response;
   }
+
   /**
    *
    * @param {Request} request

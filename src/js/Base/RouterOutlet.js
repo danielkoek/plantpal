@@ -83,9 +83,9 @@ export default class RouterOutlet extends LitElement {
     if (routes.length > 1) console.warn("More then one route", routes);
     // page was not found
     if (routes.length === 0)
-      return html` <base-component header="Fout"
-        ><div class="p-8 text-center text-lg">
-          Opgegeven pagina kon niet worden gevonden
+      return html` <base-component header="Error">
+        <div class="p-8 text-center text-lg">
+          Can't find the page: ${new URL(location.href).pathname}
         </div>
       </base-component>`;
 
