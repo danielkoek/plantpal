@@ -10,6 +10,13 @@ export default class Routes {
         uriPattern: "^/$|home",
         roles: null,
       },
+      {
+        name: "Plant tag",
+        link: null,
+        js: "../Pages/PlantTagPage.js",
+        uriPattern: `/\\w+/tag/\\d+$`,
+        roles: null,
+      },
     ];
   }
 }

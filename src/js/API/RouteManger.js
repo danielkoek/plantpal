@@ -10,6 +10,12 @@ export default class RouteManager {
     this.key = "routes";
     this.routeApi = new RouteApi();
   }
+
+  /**
+   * Gets the current routes available
+   * @async
+   * @returns {Promise<Array<Route>>}
+   */
   async getRoutes() {
     let routes = getSessionData(this.key);
     if (routes == null || routes == []) {

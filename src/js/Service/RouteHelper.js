@@ -13,8 +13,8 @@ export const currentRoutes = routesToCheck => {
   let routes = [];
   routesToCheck = routesToCheck ?? [];
   flatten(routesToCheck, routes);
-  const url = decodeURI(window.location.pathname);
-  return routes.filter(r => routeMatch(r, url));
+  const path = decodeURI(window.location.pathname);
+  return routes.filter(r => routeMatch(r, path));
 };
 /**
  * @param {Array<Route>} routesToCheck
@@ -31,10 +31,11 @@ export const flatten = (routesToCheck, routes) => {
 /**
  * @returns {Boolean} - route match
  * @param {Route} route - route to check
+ * @param {string} path - path to check against
  */
-export const routeMatch = (route, url) => {
+export const routeMatch = (route, path) => {
   var regexp = new RegExp(route.uriPattern, "gm");
-  return regexp.test(url);
+  return regexp.test(path);
 };
 
 /**
