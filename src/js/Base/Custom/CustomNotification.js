@@ -1,19 +1,14 @@
-import {
-  LitElement,
-  html,
-} from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
-// @ts-ignore
-import tailwind from "../../css/tailwind.js";
+import { SuperElement, html } from "../../Base/SuperElement.js";
+
 /**
  * CustomNotification, for popping up a notification
  */
-export default class CustomNotification extends LitElement {
+export default class CustomNotification extends SuperElement {
+  static getTagName = "custom-notification";
   /**
    * Default styling with Tailwind
    */
-  static get styles() {
-    return [tailwind];
-  }
+
   constructor() {
     super();
     this.textToShow = [];
@@ -79,4 +74,4 @@ export default class CustomNotification extends LitElement {
   }
 }
 
-customElements.define("custom-notification", CustomNotification);
+customElements.define(CustomNotification.getTagName, CustomNotification);

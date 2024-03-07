@@ -1,28 +1,22 @@
-import {
-  LitElement,
-  html,
-} from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
-// @ts-ignore
-import tailwind from "../../css/tailwind.js";
 import "../Base/BaseComponent.js";
-import "../Base/CustomNotification.js";
-import "../Base/CustomButton.js";
-import "../Base/CustomInput.js";
+import "../Base/Custom/CustomNotification.js";
+import "../Base/Custom/CustomButton.js";
+import "../Base/Custom/CustomInput.js";
 import {
   showInfo,
   showWarning,
   showError,
 } from "../Service/NotificationService.js";
-export default class NotificationsShowcase extends LitElement {
+import { SuperElement, html } from "../Base/SuperElement.js";
+export default class NotificationsShowcase extends SuperElement {
+  static getTagName = "notifications-showcase";
   /**
    * Default styling with Tailwind
    */
-  static get styles() {
-    return [tailwind];
-  }
+
   constructor() {
     super();
-    this.text = "Dit is een notificatie";
+    this.text = "This is a notification";
   }
 
   render() {
@@ -64,4 +58,4 @@ export default class NotificationsShowcase extends LitElement {
   }
 }
 
-customElements.define("notifications-showcase", NotificationsShowcase);
+customElements.define(NotificationsShowcase.getTagName, NotificationsShowcase);

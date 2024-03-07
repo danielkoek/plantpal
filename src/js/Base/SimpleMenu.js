@@ -1,12 +1,7 @@
-import {
-  LitElement,
-  html,
-} from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
-// @ts-ignore
-import tailwind from "../../css/tailwind.js";
 import "./BurgerIcon.js";
 import LogoSvg from "../SVG/Logo.js";
 import AuthManager from "../API/AuthManager.js";
+import "./Custom/CustomButton.js";
 
 import {
   currentRoutes,
@@ -15,8 +10,10 @@ import {
 } from "../Service/RouteHelper.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
 import RouteManager from "../API/RouteManger.js";
+import { SuperElement, html } from "../Base/SuperElement.js";
 
-export default class SimpleMenu extends LitElement {
+export default class SimpleMenu extends SuperElement {
+  static getTagName = "simple-menu";
   constructor() {
     super();
     this.routeManager = new RouteManager();
@@ -79,10 +76,6 @@ export default class SimpleMenu extends LitElement {
         ${name}
       </span>
     </span>`;
-  }
-
-  static get styles() {
-    return [tailwind];
   }
   /**
    * @param {Route} route
@@ -256,4 +249,4 @@ export default class SimpleMenu extends LitElement {
   }
 }
 
-customElements.define("simple-menu", SimpleMenu);
+customElements.define(SimpleMenu.getTagName, SimpleMenu);

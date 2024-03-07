@@ -1,27 +1,25 @@
-import { LitElement } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
 import {
   html,
   unsafeStatic,
 } from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
-// @ts-ignore
-import tailwind from "../../css/tailwind.js";
+
 import AuthManager from "../API/AuthManager.js";
 import { currentRoutes } from "../Service/RouteHelper.js";
 import RouteManager from "../API/RouteManger.js";
 import Loading from "./Loading.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
+import { SuperElement } from "../Base/SuperElement.js";
 
 /**
  * RouteOutlet, used to display the main content blocks for the user
  * It also blocks users from pages that they can't see because they aren't logged in
  */
-export default class RouterOutlet extends LitElement {
+export default class RouterOutlet extends SuperElement {
+  static getTagName = "router-outlet";
   /**
    * Default styling with Tailwind
    */
-  static get styles() {
-    return [tailwind];
-  }
+
   constructor() {
     super();
     this.routeManager = new RouteManager();
@@ -112,4 +110,4 @@ export default class RouterOutlet extends LitElement {
   }
 }
 
-customElements.define("router-outlet", RouterOutlet);
+customElements.define(RouterOutlet.getTagName, RouterOutlet);

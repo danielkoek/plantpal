@@ -8,10 +8,8 @@ import cssnano from "cssnano";
 // 1m means bold, 0m reset whatever was previous, 32m is green %s next string
 const format = "\x1b[1m[tailwind-to-lit]\x1b[0m \x1b[32m%s\x1b[0m";
 const cssResultModule = (/** @type {string} */ cssText) =>
-  `import { css } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js"; \n
-export default css\` \r
-${cssText.replace(/\\/g, "")} \r
-\`; `;
+  `import { css } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js"; 
+export default css\`${cssText.replace(/\\/g, "")}\`; `;
 const processCSS = (css, from) =>
   postcss([
     tailwindcss,
@@ -49,10 +47,11 @@ export default class Build {
       if (!fs.existsSync("build/css/tailwind.css"))
         fs.writeFileSync("build/css/tailwind.css", css);
       // get the old content
-      const oldContent = fs.readFileSync("build/css/tailwind.css", "utf-8");
+      const oldContentCss = fs.readFileSync("build/css/tailwind.css", "utf-8");
+      const oldContentJs = fs.readFileSync("build/css/tailwind.js", "utf-8");
       if (
-        (oldContent.toString() !== css.toString()) |
-        !fs.existsSync("build/css/tailwind.js")
+        (oldContentCss.toString() !== css.toString()) |
+        (oldContentJs.toString() !== cssResultModule(css).toString())
       ) {
         fs.writeFileSync("build/css/tailwind.css", css);
         fs.writeFileSync("build/css/tailwind.js", cssResultModule(css));
@@ -84,7 +83,7 @@ export default class Build {
           return !src.includes(".tail");
         },
       });
-      console.info(`[tailwind-to-lit] ${path.basename(fileName)} updated`);
+      console.info(format, `${path.basename(fileName)} updated`);
       // only when a JS file is changed, do we want to check if tailwind needs to be rebuild
       if (path.basename(fileName).endsWith(".js"))
         this.rebuildTailwindIfNecessary();

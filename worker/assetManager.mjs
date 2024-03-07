@@ -222,7 +222,7 @@ export class AssetManager extends Manager {
     /**
      * @type {Response | null}
      */
-    // @ts-ignore
+
     let response = await caches.default.match(cacheKey);
     if (response) {
       if (response.status > 300 && response.status < 400) {

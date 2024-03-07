@@ -3,11 +3,10 @@ declare type Link = { name: string; link?: string };
 /**
  * @typedef {Route}
  * @property {string} name - name to display
- * @property {boolean} hasPower - Indicates whether the Power component is present.
+ * @property {boolean} hasPower - link to the page, if not filled, don't show it in any menu
  * @property {boolean} hasWisdom - Indicates whether the Wisdom component is present.
  */
 declare type Route = {
-  // name to display
   name?: string;
   // link to the page, if not filled, don't show it in any menu
 

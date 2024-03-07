@@ -1,13 +1,8 @@
-import {
-  LitElement,
-  html,
-} from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
-// @ts-ignore
-import tailwind from "../../css/tailwind.js";
-export default class BurgerIcon extends LitElement {
-  static get styles() {
-    return [tailwind];
-  }
+import { SuperElement, html } from "../Base/SuperElement.js";
+
+export default class BurgerIcon extends SuperElement {
+  static getTagName = "burger-icon";
+
   static get properties() {
     return {
       open: { type: Boolean },
@@ -40,4 +35,4 @@ export default class BurgerIcon extends LitElement {
   }
 }
 
-customElements.define("burger-icon", BurgerIcon);
+customElements.define(BurgerIcon.getTagName, BurgerIcon);

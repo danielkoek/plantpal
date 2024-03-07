@@ -1,14 +1,9 @@
-import {
-  LitElement,
-  html,
-} from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
-// @ts-ignore
-import tailwind from "../../css/tailwind.js";
+import { SuperElement, html } from "../Base/SuperElement.js";
 
 /**
  * HomePage, very basic welcome home controller
  */
-export default class HomePage extends LitElement {
+export default class HomePage extends SuperElement {
   static getTagName = "home-page";
   constructor() {
     super();
@@ -16,9 +11,6 @@ export default class HomePage extends LitElement {
   /**
    * Default styling with Tailwind
    */
-  static get styles() {
-    return [tailwind];
-  }
 
   render() {
     return html`

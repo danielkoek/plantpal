@@ -1,14 +1,10 @@
-import {
-  LitElement,
-  html,
-} from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
+import { SuperElement, html } from "../Base/SuperElement.js";
 
-// @ts-ignore
-import tailwind from "../../css/tailwind.js";
 /**
  * Renders a base component, this includes a header and a box to put stuff into
  */
-export default class BaseComponent extends LitElement {
+export default class BaseComponent extends SuperElement {
+  static getTagName = "base-component";
   constructor() {
     super();
     this.header = this.header || "";
@@ -16,9 +12,7 @@ export default class BaseComponent extends LitElement {
   /**
    * Default styling with Tailwind
    */
-  static get styles() {
-    return [tailwind];
-  }
+
   static get properties() {
     return {
       header: { type: String },
@@ -40,4 +34,4 @@ export default class BaseComponent extends LitElement {
       </div>`;
   }
 }
-customElements.define("base-component", BaseComponent);
+customElements.define(BaseComponent.getTagName, BaseComponent);
