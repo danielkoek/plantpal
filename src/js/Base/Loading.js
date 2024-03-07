@@ -1,4 +1,4 @@
-import { html } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
+import { html } from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
 import LoadingIcon from "../SVG/LoadingIcon.js";
 export default () =>
   html`<div class="flex justify-center">

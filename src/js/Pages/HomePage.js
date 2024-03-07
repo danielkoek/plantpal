@@ -8,10 +8,6 @@ export default class HomePage extends SuperElement {
   constructor() {
     super();
   }
-  /**
-   * Default styling with Tailwind
-   */
-
   render() {
     return html`
       <base-component header="Home page">
