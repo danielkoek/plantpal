@@ -10,10 +10,6 @@ import {
 import { SuperElement, html } from "../Base/SuperElement.js";
 export default class NotificationsShowcase extends SuperElement {
   static getTagName = "notifications-showcase";
-  /**
-   * Default styling with Tailwind
-   */
-
   constructor() {
     super();
     this.text = "This is a notification";

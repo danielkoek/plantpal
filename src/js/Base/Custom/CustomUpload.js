@@ -2,7 +2,6 @@ import { SuperElement, html } from "../../Base/SuperElement.js";
 
 export default class CustomUpload extends SuperElement {
   static getTagName = "custom-upload";
-
   render() {
     return html`<div
       class="${this.draggedOver

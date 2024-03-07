@@ -9,10 +9,6 @@ export default class BaseComponent extends SuperElement {
     super();
     this.header = this.header || "";
   }
-  /**
-   * Default styling with Tailwind
-   */
-
   static get properties() {
     return {
       header: { type: String },

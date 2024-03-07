@@ -1,4 +1,5 @@
-import { html } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
+import { html } from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
+
 export default () => html`
   <svg
     class="stroke-gray-500"

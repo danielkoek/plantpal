@@ -7,7 +7,6 @@ import Loading from "../Base/Loading.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
 export default class ThirdPartySignInPage extends SuperElement {
   static getTagName = "third-party-sign-in-page";
-
   constructor() {
     super();
     this.loading = true;

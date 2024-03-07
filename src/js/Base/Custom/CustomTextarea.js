@@ -1,8 +1,7 @@
-import { SuperElement, html } from "../SuperElement.js";
+import { SuperElement, html } from "../../Base/SuperElement.js";
 
 export default class CustomTextarea extends SuperElement {
   static getTagName = "custom-textarea";
-
   static get properties() {
     return {
       /**

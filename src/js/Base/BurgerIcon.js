@@ -2,7 +2,6 @@ import { SuperElement, html } from "../Base/SuperElement.js";
 
 export default class BurgerIcon extends SuperElement {
   static getTagName = "burger-icon";
-
   static get properties() {
     return {
       open: { type: Boolean },

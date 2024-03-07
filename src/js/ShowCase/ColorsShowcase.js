@@ -7,10 +7,6 @@ import { SuperElement, html } from "../Base/SuperElement.js";
  */
 export default class ColorsShowcase extends SuperElement {
   static getTagName = "colors-showcase";
-  /**
-   * Default styling with Tailwind
-   */
-
   render() {
     let values = [];
     for (let i = 0; i < tailwind.styleSheet.cssRules.length; i++) {

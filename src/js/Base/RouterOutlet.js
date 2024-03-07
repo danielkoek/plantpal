@@ -16,10 +16,6 @@ import { SuperElement } from "../Base/SuperElement.js";
  */
 export default class RouterOutlet extends SuperElement {
   static getTagName = "router-outlet";
-  /**
-   * Default styling with Tailwind
-   */
-
   constructor() {
     super();
     this.routeManager = new RouteManager();

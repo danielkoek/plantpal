@@ -2,7 +2,6 @@ import { SuperElement, html } from "../../Base/SuperElement.js";
 
 export default class CustomInput extends SuperElement {
   static getTagName = "custom-input";
-
   static get properties() {
     return {
       /**

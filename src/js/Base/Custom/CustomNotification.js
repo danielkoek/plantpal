@@ -5,10 +5,6 @@ import { SuperElement, html } from "../../Base/SuperElement.js";
  */
 export default class CustomNotification extends SuperElement {
   static getTagName = "custom-notification";
-  /**
-   * Default styling with Tailwind
-   */
-
   constructor() {
     super();
     this.textToShow = [];
