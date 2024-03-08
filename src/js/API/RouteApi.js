@@ -14,7 +14,7 @@ export default class RouteApi extends AuthenticatedApiBase {
    * @returns {Promise<Array<Route>>}
    */
   async GetRoutes(propagate = true) {
-    const url = `${window.location.href}routes.json`;
+    const url = `/routes.json`;
     const routes = this.authManager.isLoggedIn()
       ? await this.Get(url)
       : await this.GetWithHeaders(url, {});

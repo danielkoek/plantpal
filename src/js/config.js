@@ -1,5 +1,5 @@
 function getBaseUrl() {
-  return window.location.href;
+  return window.location.origin;
 }
 export const BaseUrl = getBaseUrl();
 export const GoogleClientId =
