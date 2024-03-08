@@ -1,4 +1,5 @@
 import PlantTagService from "../API/PlantTagApi.js";
+import Loading from "../Base/Loading.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
 
 /**
@@ -8,6 +9,12 @@ export default class PlantTagPage extends SuperElement {
   static getTagName = "plant-tag-page";
   constructor() {
     super();
+    const regex = new RegExp("(?<user>\\w+)\\/tag\\/(?<tag>\\d+)$", "g");
+    const found = regex.exec(
+      new URL(window.location.toString()).pathname
+    ).groups;
+    this.tag = found.tag;
+    this.user = found.user;
     this.searching = true;
     this.error = false;
     this.plantTagService = new PlantTagService();
@@ -15,16 +22,11 @@ export default class PlantTagPage extends SuperElement {
 
   async connectedCallback() {
     super.connectedCallback();
-    let path = new URL(window.location.toString()).pathname;
+
     this.searching = false;
     this.requestUpdate("searching", true);
     try {
-      const regex = new RegExp("(?<user>\\w+)\\/tag\\/(?<tag>\\d+)$", "g");
-      const found = regex.exec(path).groups;
-      var details = await this.plantTagService.getPlantTagDetail(
-        found.user,
-        found.tag
-      );
+      var details = await this.plantTagService.getDetail(this.user, this.tag);
       if (details) {
         this.details = details;
       }
@@ -36,11 +38,8 @@ export default class PlantTagPage extends SuperElement {
   }
   render() {
     return html`
-      <base-component header="Plant tag">
-        <div class="p-8 text-left">
-          <h1>Welcome</h1>
-          <div class="pt-4">Looking up your tag</div>
-        </div>
+      <base-component header="Plant tag #${this.tag}">
+        ${this.searching ? Loading() : html`Found the following: `}
       </base-component>
     `;
   }
