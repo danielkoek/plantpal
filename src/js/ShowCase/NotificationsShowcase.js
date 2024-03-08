@@ -1,5 +1,4 @@
 import "../Base/BaseComponent.js";
-import "../Base/Custom/CustomNotification.js";
 import "../Base/Custom/CustomButton.js";
 import "../Base/Custom/CustomInput.js";
 import {
@@ -14,11 +13,9 @@ export default class NotificationsShowcase extends SuperElement {
     super();
     this.text = "This is a notification";
   }
-
   render() {
     return html`
-      <custom-notification></custom-notification>
-      <base-component header="Notifications:">
+      <base-component header="Notifications try out:">
         <div class="w-80 pb-4">
           <custom-input
             label="To Show"

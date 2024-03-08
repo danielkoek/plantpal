@@ -1,10 +1,5 @@
-import { AssetManager } from "./assetManager.mjs";
-import { RouteManager } from "./routeManager.mjs";
-import { OrderedManager } from "./orderedManagers.mjs";
-
-const routeManager = new RouteManager(new RegExp("routes.json", "g"));
-const assetManager = new AssetManager();
-const orderedManager = new OrderedManager([routeManager, assetManager]);
+import { RouteManager } from "./routeManagers.mjs";
+const routeManager = new RouteManager();
 export default {
   /**
    * @param {Request} request
@@ -13,7 +8,7 @@ export default {
    */
   async fetch(request, env) {
     try {
-      let response = await orderedManager.getResponse(request, env);
+      let response = await routeManager.getResponse(request, env);
       return response;
     } catch (e) {
       const stackTrace =

@@ -3,7 +3,9 @@ export default {
   separator: "_",
   content: ["./src/js/**/*.js", "./src/index.html"],
   theme: {
-    extend: {},
+    extend: {
+      fontFamily: { barlow: ["'Barlow'", "sans-serif"] },
+    },
   },
   plugins: [],
 };

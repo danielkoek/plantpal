@@ -1,13 +1,14 @@
 import Routes from "./Routes.mjs";
 import { MethodNotAllowedError, NotFoundError } from "./error.mjs";
-import { Manager } from "./manager.mjs";
 
-export class RouteManager extends Manager {
+export class FrontendRouteManager {
   /**
-   * @param {RegExp} regexToTest url to check
-   * */
-  constructor(regexToTest) {
-    super(regexToTest);
+   * Very simple test, if routes.json then true
+   * @param {URL} url url to check
+   * @returns {boolean} It does need to be proxied
+   */
+  static test(url) {
+    return url.pathname.endsWith("routes.json");
   }
   /**
    * @param {Request} _request

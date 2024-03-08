@@ -17,6 +17,13 @@ export default class Routes {
         uriPattern: `/\\w+/tag/\\d+$`,
         roles: null,
       },
+      {
+        name: "Design",
+        link: null,
+        js: "../Pages/DesignPage.js",
+        uriPattern: "^/design$",
+        roles: null,
+      },
     ];
   }
 }

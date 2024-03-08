@@ -4,11 +4,9 @@ import {
   InternalError,
   NotFoundError,
 } from "./error.mjs";
-import { Manager } from "./manager.mjs";
 
-export class AssetManager extends Manager {
+export class AssetManager {
   constructor() {
-    super(null);
     /**
      * someProperty is an example property that is set to `true`
      * @type {AssetManifestType}
@@ -22,6 +20,25 @@ export class AssetManager extends Manager {
     this.options = {
       defaultDocument: "index.html",
     };
+  }
+  /**
+   * Very basic list of items, that we know no API will request,
+   * we might be able to supply more, but this COULD be done by api so we will say no
+   * knowing that it will come back to us as the last handle
+   * @param {URL} url url to check
+   * @returns {boolean} It does need to be proxied
+   */
+  static test(url) {
+    return (
+      url.pathname.endsWith("html") ||
+      url.pathname.endsWith("css") ||
+      url.pathname.endsWith("js") ||
+      url.pathname.endsWith("ico") ||
+      url.pathname.endsWith("png") ||
+      url.pathname.endsWith("svg") ||
+      url.pathname.endsWith("webmanifest") ||
+      url.pathname.endsWith("txt")
+    );
   }
   /**
    * @param {Request} request
@@ -44,10 +61,11 @@ export class AssetManager extends Manager {
   }
   /**
    * Gets the mime type based on the extension given
-   * @param {string} extension
+   * @param {string| null} extension
    * @returns {string | null} mime definition found
    */
   static getMimeType(extension) {
+    if (!extension) return null;
     if (extension.endsWith("ico")) {
       return "image/x-icon";
     }
@@ -75,9 +93,15 @@ export class AssetManager extends Manager {
     if (extension.endsWith("pdf")) {
       return "application/pdf";
     }
+    if (extension.endsWith("txt")) {
+      return "text/plain";
+    }
 
     if (extension.endsWith("webmanifest")) {
       return "application/manifest+json";
+    }
+    if (extension.endsWith("json")) {
+      return "application/json";
     }
 
     return null;
@@ -94,14 +118,13 @@ export class AssetManager extends Manager {
       throw new InternalError(`There is no KV namespace bound to the script`);
     }
     const rawPathKey = new URL(request.url).pathname.replace(/^\/+/, ""); // strip any preceding /'s
-
-    let manifestKey = this.manifest[decodeURIComponent(rawPathKey)];
-    if (!manifestKey) {
+    let pathKey = decodeURIComponent(rawPathKey);
+    // if the manifest key is not found AND it is not a valid mime type (eg /page1 but not Logo.js)
+    if (!this.manifest[pathKey] && !AssetManager.getMimeType(pathKey)) {
       // fall back to default document (index.html)
       let url = new URL(request.url);
       url.pathname = this.options.defaultDocument;
       request = new Request(url, request);
-      manifestKey = this.manifest[this.options.defaultDocument];
     }
     const supportedMethods = ["GET", "HEAD"];
 
@@ -114,7 +137,7 @@ export class AssetManager extends Manager {
     const parsedUrl = new URL(request.url);
     const pathname = parsedUrl.pathname;
     // pathKey is the file path to look up in the manifest
-    let pathKey = pathname.replace(/^\/+/, ""); // remove prepended /
+    pathKey = pathname.replace(/^\/+/, ""); // remove prepended /
     let mimeType = AssetManager.getMimeType(pathKey);
 
     if (mimeType.startsWith("text") || mimeType === "application/javascript") {

@@ -37,7 +37,7 @@ export default class ColorsShowcase extends SuperElement {
     }
 
     return html`
-      <base-component header="Colors:">
+      <base-component header="Current colors used:">
         <div class="flex">
           ${values.map(c => {
             return html` <!-- color-->

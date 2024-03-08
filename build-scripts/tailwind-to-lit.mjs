@@ -37,12 +37,12 @@ export default class Build {
     this.rebuildTailwindIfNecessary().then(() => this.setup());
   }
   async rebuildTailwindIfNecessary() {
-    // get the css
-    const { css } = await processCSS(
-      fs.readFileSync(this.tailwindFile, "utf-8"),
-      this.tailwindFile
-    );
     try {
+      // get the css
+      const { css } = await processCSS(
+        fs.readFileSync(this.tailwindFile, "utf-8"),
+        this.tailwindFile
+      );
       // create file if doesn't exist
       if (!fs.existsSync("build/css/tailwind.css"))
         fs.writeFileSync("build/css/tailwind.css", css);
@@ -60,6 +60,7 @@ export default class Build {
       //file written successfully
     } catch (err) {
       console.error(err);
+      console.error(format, "\x1b[31mNo new tailwind file was build\x1b[22m");
     }
   }
   setup() {
@@ -85,8 +86,7 @@ export default class Build {
       });
       console.info(format, `${path.basename(fileName)} updated`);
       // only when a JS file is changed, do we want to check if tailwind needs to be rebuild
-      if (path.basename(fileName).endsWith(".js"))
-        this.rebuildTailwindIfNecessary();
+      this.rebuildTailwindIfNecessary();
     });
   }
 }
