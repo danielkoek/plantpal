@@ -140,7 +140,7 @@ export class AssetManager {
     pathKey = pathname.replace(/^\/+/, ""); // remove prepended /
     let mimeType = AssetManager.getMimeType(pathKey);
 
-    if (mimeType.startsWith("text") || mimeType === "application/javascript") {
+    if (mimeType?.startsWith("text") || mimeType === "application/javascript") {
       mimeType += "; charset=utf-8";
     }
 
@@ -184,7 +184,7 @@ export class AssetManager {
       }
     }
 
-    response.headers.set("Content-Type", mimeType);
+    response.headers.set("Content-Type", mimeType ?? "");
 
     return response;
   }

@@ -10,7 +10,7 @@ export default {
     try {
       let response = await routeManager.getResponse(request, env);
       return response;
-    } catch (e) {
+    } catch (/**@type {any} */ e) {
       const stackTrace =
         e.stack && e.message != e.stack
           ? `<b>StackTrace:</b> ${e.stack} <br><br>`

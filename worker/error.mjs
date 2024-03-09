@@ -1,4 +1,7 @@
 export class KeyValueError extends Error {
+  /**
+   * @param {string | undefined} message
+   */
   constructor(message, status = 500) {
     super(message);
     // see: typescriptlang.org/docs/handbook/release-notes/typescript-2-2.html
