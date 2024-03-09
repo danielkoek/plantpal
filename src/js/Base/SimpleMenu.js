@@ -19,8 +19,18 @@ export default class SimpleMenu extends SuperElement {
     this.collapse = false;
     this.authManager = new AuthManager();
     this.googleAuth = new GoogleAuthentication();
+    /**
+     * @type {string[]}
+     */
     this.menu = [];
+    /**
+     * @type {string[]}
+     */
     this.breadCrumbs = [];
+    /**
+     * @type {Route[]}
+     */
+    this.allRoutes = [];
   }
   async connectedCallback() {
     this.loading = true;
@@ -28,6 +38,7 @@ export default class SimpleMenu extends SuperElement {
     this.allRoutes = await this.routeManager.getRoutes();
     super.connectedCallback();
     await this.buildMenu();
+    // @ts-ignore its okay custom event expected
     window.addEventListener(
       "new-routes",
       async (/** @type {CustomEvent} */ e) => {
@@ -70,7 +81,7 @@ export default class SimpleMenu extends SuperElement {
       <span
         id="Navbar_Breadcrumbs_${name.replace(/ /g, "_")}"
         class="cursor-pointer text-sm font-medium"
-        @click=${e => this.route(e, link, name)}
+        @click=${(/** @type {Event} */ e) => this.route(e, link, name)}
       >
         ${name}
       </span>
@@ -78,24 +89,27 @@ export default class SimpleMenu extends SuperElement {
   }
   /**
    * @param {Route} route
+   * @returns {html}
    */
   getSubmenuItem(route) {
     let active = currentRoutes([route]).length === 1;
     if (active)
-      this.breadCrumbs.push(this.getBreadcrumbTemplate(route.link, route.name));
+      this.breadCrumbs.push(
+        this.getBreadcrumbTemplate(route.link ?? "", route.name ?? "")
+      );
     let submenu;
     if (route.routes != null)
       submenu = route.routes.map(r => this.getSubmenuItem(r));
     if (route.link == null) return;
     return html`<a
         class="group bg-white text-blue-500"
-        @click=${e => {
+        @click=${(/** @type {Event} */ e) => {
           e.preventDefault();
-          if (route.link) this.route(e, route.link, route.name);
+          if (route.link) this.route(e, route.link, route.name ?? "");
         }}
         href="${route.link}"
         ><div
-          id="Navbar_${route.name.replace(/ /g, "_")}"
+          id="Navbar_${route?.name?.replace(/ /g, "_")}"
           class="${active
             ? "font-bold underline"
             : "font-medium"} cursor-pointer rounded-sm bg-white p-2  hover_bg-blue-200"
@@ -114,7 +128,9 @@ export default class SimpleMenu extends SuperElement {
     //check that within this route or sub routes 1 is active
     //home is already done by default
     if (active && route.name !== "Home")
-      this.breadCrumbs.push(this.getBreadcrumbTemplate(route.link, route.name));
+      this.breadCrumbs.push(
+        this.getBreadcrumbTemplate(route.link ?? "", route.name ?? "")
+      );
     let submenu;
     if (route.routes != null) {
       var items = route.routes
@@ -134,13 +150,13 @@ export default class SimpleMenu extends SuperElement {
 
     return html`<a
       class="group bg-white text-blue-700"
-      @click=${e => {
+      @click=${(/** @type {Event} */ e) => {
         e.preventDefault();
-        if (route.link) this.route(e, route.link, route.name);
+        if (route.link) this.route(e, route.link, route.name ?? "");
       }}
-      href="${route.link}"
+      href="${route.link ?? ""}"
       ><div
-        id="Navbar_${route.name.replace(/ /g, "_")}"
+        id="Navbar_${route?.name?.replace(/ /g, "_")}"
         class="${active
           ? "font-bold underline"
           : "font-medium"} cursor-pointer rounded bg-white p-3 hover_bg-blue-200 md_p-4 lg_mt-0  lg_inline-block"
@@ -176,7 +192,7 @@ export default class SimpleMenu extends SuperElement {
       >
         <div
           id="Navbar_LogoMM"
-          @click=${e => this.route(e, "/", "Home")}
+          @click=${(/** @type {Event} */ e) => this.route(e, "/", "Home")}
           class="mr-12 flex w-8 flex-shrink-0 items-center p-2"
         >
           <a href="/">

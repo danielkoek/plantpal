@@ -1,4 +1,4 @@
 declare interface SelectValue {
-  Label?: string | null;
-  Value?: string | null;
+  Label: string;
+  Value: string;
 }

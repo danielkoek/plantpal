@@ -1,6 +1,7 @@
 import PlantTagService from "../API/PlantTagApi.js";
 import Loading from "../Base/Loading.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
+import "../Base/BaseComponent";
 
 /**
  * HomePage, very basic welcome home controller
@@ -9,12 +10,11 @@ export default class PlantTagPage extends SuperElement {
   static getTagName = "plant-tag-page";
   constructor() {
     super();
-    const regex = new RegExp("(?<user>\\w+)\\/tag\\/(?<tag>\\d+)$", "g");
-    const found = regex.exec(
+    const found = new RegExp("(?<user>\\w+)\\/tag\\/(?<tag>\\d+)$", "g").exec(
       new URL(window.location.toString()).pathname
-    ).groups;
-    this.tag = found.tag;
-    this.user = found.user;
+    )?.groups;
+    this.tag = found?.tag ?? "";
+    this.user = found?.user ?? "";
     this.searching = true;
     this.error = false;
     this.plantTagService = new PlantTagService();

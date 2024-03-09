@@ -10,7 +10,7 @@ export default class PlantTagService extends AuthenticatedApiBase {
   }
   /**
    * @async Gets the plant tag details
-   * @returns {Promise<string>} info
+   * @returns {Promise<object | undefined>} info
    * @param {string} user User that is currently signed in
    * @param {string} tag Yhe tag, number
    */

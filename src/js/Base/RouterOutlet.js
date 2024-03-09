@@ -9,6 +9,7 @@ import RouteManager from "../API/RouteManger.js";
 import Loading from "./Loading.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
 import { SuperElement } from "../Base/SuperElement.js";
+import "./BaseComponent";
 
 /**
  * RouteOutlet, used to display the main content blocks for the user
@@ -30,6 +31,7 @@ export default class RouterOutlet extends SuperElement {
     await this.renderRoute();
     this.loading = false;
     this.requestUpdate();
+    // @ts-ignore its okay custom event expected
     window.addEventListener(
       "new-routes",
       async (/** @type {CustomEvent} */ e) => {
