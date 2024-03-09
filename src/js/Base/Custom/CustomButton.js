@@ -2,7 +2,6 @@ import LoadingIcon from "../../SVG/LoadingIcon.js";
 import { SuperElement, html } from "../../Base/SuperElement.js";
 
 export default class CustomButton extends SuperElement {
-  static getTagName = "custom-button";
   static get properties() {
     return {
       /**
@@ -79,4 +78,4 @@ export default class CustomButton extends SuperElement {
   }
 }
 
-customElements.define(CustomButton.getTagName, CustomButton);
+customElements.define("custom-button", CustomButton);

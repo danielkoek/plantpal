@@ -15,7 +15,6 @@ import { SuperElement } from "../Base/SuperElement.js";
  * It also blocks users from pages that they can't see because they aren't logged in
  */
 export default class RouterOutlet extends SuperElement {
-  static getTagName = "router-outlet";
   constructor() {
     super();
     this.routeManager = new RouteManager();
@@ -106,4 +105,4 @@ export default class RouterOutlet extends SuperElement {
   }
 }
 
-customElements.define(RouterOutlet.getTagName, RouterOutlet);
+customElements.define("router-outlet", RouterOutlet);

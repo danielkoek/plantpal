@@ -6,7 +6,6 @@ import { SuperElement, html } from "../Base/SuperElement.js";
  * HomePage, very basic welcome home controller
  */
 export default class ColorsShowcase extends SuperElement {
-  static getTagName = "colors-showcase";
   render() {
     let values = [];
     for (let i = 0; i < tailwind.styleSheet.cssRules.length; i++) {
@@ -62,4 +61,4 @@ export default class ColorsShowcase extends SuperElement {
   }
 }
 
-customElements.define(ColorsShowcase.getTagName, ColorsShowcase);
+customElements.define("colors-showcase", ColorsShowcase);

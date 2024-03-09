@@ -4,7 +4,6 @@ import { SuperElement, html } from "../../Base/SuperElement.js";
  * CustomNotification, for popping up a notification
  */
 export default class CustomNotification extends SuperElement {
-  static getTagName = "custom-notification";
   constructor() {
     super();
     this.textToShow = [];
@@ -70,4 +69,4 @@ export default class CustomNotification extends SuperElement {
   }
 }
 
-customElements.define(CustomNotification.getTagName, CustomNotification);
+customElements.define("custom-notification", CustomNotification);

@@ -8,7 +8,6 @@ import {
 } from "../Service/NotificationService.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
 export default class NotificationsShowcase extends SuperElement {
-  static getTagName = "notifications-showcase";
   constructor() {
     super();
     this.text = "This is a notification";
@@ -51,4 +50,4 @@ export default class NotificationsShowcase extends SuperElement {
   }
 }
 
-customElements.define(NotificationsShowcase.getTagName, NotificationsShowcase);
+customElements.define("notifications-showcase", NotificationsShowcase);

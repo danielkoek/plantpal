@@ -13,7 +13,6 @@ import RouteManager from "../API/RouteManger.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
 
 export default class SimpleMenu extends SuperElement {
-  static getTagName = "simple-menu";
   constructor() {
     super();
     this.routeManager = new RouteManager();
@@ -249,4 +248,4 @@ export default class SimpleMenu extends SuperElement {
   }
 }
 
-customElements.define(SimpleMenu.getTagName, SimpleMenu);
+customElements.define("simple-menu", SimpleMenu);

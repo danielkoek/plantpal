@@ -2,7 +2,6 @@ import { SuperElement, html } from "../../Base/SuperElement.js";
 
 import LoadingIcon from "../../SVG/LoadingIcon.js";
 export default class CustomMultipleSelect extends SuperElement {
-  static getTagName = "custom-multiple-select";
   static get properties() {
     return {
       /**
@@ -161,4 +160,4 @@ export default class CustomMultipleSelect extends SuperElement {
   }
 }
 
-customElements.define(CustomMultipleSelect.getTagName, CustomMultipleSelect);
+customElements.define("custom-multiple-select", CustomMultipleSelect);

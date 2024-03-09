@@ -4,7 +4,6 @@ import { SuperElement, html } from "../Base/SuperElement.js";
  * Renders a base component, this includes a header and a box to put stuff into
  */
 export default class BaseComponent extends SuperElement {
-  static getTagName = "base-component";
   constructor() {
     super();
     this.header = this.header || "";
@@ -30,4 +29,4 @@ export default class BaseComponent extends SuperElement {
       </div>`;
   }
 }
-customElements.define(BaseComponent.getTagName, BaseComponent);
+customElements.define("base-component", BaseComponent);
