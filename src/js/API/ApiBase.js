@@ -29,7 +29,7 @@ export default class ApiBase {
    * @async Get call
    * @protected
    * @param {string} url - The last part of the url you want to set
-   * @returns {Promise<object>} Json result
+   * @returns {Promise<any>} Json result
    * @param {HeadersInit} extraHeaders
    */
   async GetWithHeaders(url, extraHeaders) {
@@ -53,13 +53,14 @@ export default class ApiBase {
       showError(`Netwerkfout!`);
       console.error(e);
     }
+    return null;
   }
   /**
    * @async post call
    * @protected
    * @param {string} url - The last part of the url you want to set
-   * @param {object} body - Json post you want to do
-   * @returns {Promise<object>} Json result
+   * @param {BodyInit} body - Json post you want to do
+   * @returns {Promise<any>} Json result
    * @param {HeadersInit} extraHeaders
    */
   async PostFormWithHeaders(url, body, extraHeaders) {
@@ -84,13 +85,14 @@ export default class ApiBase {
       showError(`Netwerkfout!`);
       console.error(e);
     }
+    return null;
   }
   /**
    * @async post call
    * @protected
    * @param {string} url - The last part of the url you want to set
    * @param {object} json - Json post you want to do
-   * @returns {Promise<object>} Json result
+   * @returns {Promise<any>} Json result
    * @param {HeadersInit} extraHeaders
    */
   async PostWithHeaders(url, json, extraHeaders) {
@@ -116,6 +118,7 @@ export default class ApiBase {
       showError(`Netwerkfout!`);
       console.error(e);
     }
+    return null;
   }
   /**
    * @param {string} url
@@ -142,7 +145,7 @@ export default class ApiBase {
    * @async post call
    * @protected
    * @param {string} url - The last part of the url you want to set
-   * @returns {Promise<object>} Json result
+   * @returns {Promise<any>} Json result
    * @param {string | Blob} file
    * @param {HeadersInit} extraHeaders
    */
@@ -172,13 +175,15 @@ export default class ApiBase {
       console.error(e);
       showError(`NetwerkFout!`);
     }
+    return null;
   }
   /**
    * @async post call
-   * @protected
+   *
    * @param {string} url - The last part of the url you want to set
-   * @returns {Promise<Blob>} Blob result
+   * @returns {Promise<Blob | null>} Blob result
    * @param {HeadersInit} extraHeaders
+   * @param {string} type
    */
   async GetFile(url, type, extraHeaders) {
     let headers = new Headers(extraHeaders);
@@ -198,10 +203,11 @@ export default class ApiBase {
       console.error(e);
       showError(`NetwerkFout!`);
     }
+    return null;
   }
   /**
    * @private
-   * @param {Object} response
+   * @param {Response} response
    */
   async HandleApiErrors(response) {
     try {

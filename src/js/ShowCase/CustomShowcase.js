@@ -15,7 +15,8 @@ export default class CustomShowcase extends SuperElement {
           <custom-input
             label="Example of input"
             .value=${this.text}
-            @change=${e => (this.text = e.target.value)}
+            @change=${(/** @type {CustomChangeEvent<HTMLInputElement>} */ e) =>
+              (this.text = e.target.value)}
           ></custom-input>
         </div>
         <div class="w-80 pb-4">

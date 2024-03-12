@@ -20,7 +20,7 @@ export default class GoogleAuthentication extends ApiBase {
         `/googletoken/token?grant_type=authorization_code` +
           `&redirect_uri=https://${location.hostname}/google-signin` +
           `&code=${params.get("code")}`,
-        null,
+        {},
         {}
       );
       if (token.error) {

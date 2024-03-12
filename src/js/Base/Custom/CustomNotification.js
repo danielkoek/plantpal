@@ -6,10 +6,14 @@ import { SuperElement, html } from "../../Base/SuperElement.js";
 export default class CustomNotification extends SuperElement {
   constructor() {
     super();
+    /**
+     * @type {string | string[]}
+     */
     this.textToShow = [];
   }
   connectedCallback() {
     super.connectedCallback();
+    // @ts-ignore
     window.addEventListener(
       "notification",
       /**
@@ -48,7 +52,7 @@ export default class CustomNotification extends SuperElement {
     }
 
     return html`<div
-      class="${show} fixed left-1-2 top-8 z-30 w-1-2 -translate-x-1-2  transform rounded-lg border-2 font-barlow"
+      class="${show} fixed left-1-2 top-8 z-30 w-1-2 -translate-x-1-2  transform ease-out duration-300 transition rounded-lg border-2 font-barlow"
     >
       <div
         @click="${() => {

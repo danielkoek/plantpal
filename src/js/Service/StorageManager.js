@@ -1,7 +1,7 @@
 /**
  * Gets the item given the key
  * @param {string} key - Under what name is the item stored
- * @returns {object | null} Item found
+ * @returns {any | null} Item found
  */
 export const getSessionData = key => {
   if (!sessionStorage) return null;
@@ -17,6 +17,7 @@ export const getSessionData = key => {
     console.warn("Removing data");
     removeSessionData(key);
   }
+  return null;
 };
 /**
  * Removes the item given the key
@@ -38,7 +39,7 @@ export const setSessionData = (key, toSet) => {
 /**
  * Gets the item given the key
  * @param {string} key - Under what name is the item stored
- * @returns {object | null} Item found
+ * @returns {any | null} Item found
  */
 export const getLocalStorage = key => {
   if (!localStorage) return null;
@@ -53,6 +54,7 @@ export const getLocalStorage = key => {
     console.warn("Removing data");
     removeLocalStorage(key);
   }
+  return null;
 };
 /**
  * Removes the item given the key

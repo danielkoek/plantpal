@@ -33,6 +33,7 @@ export default class CustomTextarea extends SuperElement {
   // make sure if you aren't focused that the internal is set to null
   // this makes sure that if a user deletes all text it comes out allright
   set focused(focus) {
+    /** @type {boolean} */
     this.internalFocus = focus;
   }
   // make sure that if there is value set to set is as not focused

@@ -42,7 +42,10 @@ export default class CustomButton extends SuperElement {
     this.invert = false;
     this.textOfButton = "";
     this.disabled = false;
-    this.searching = null;
+    /**
+     * @type {Boolean}
+     */
+    this.searching = false;
     this.id = this.id || "";
   }
 

@@ -21,7 +21,7 @@ export default class AuthenticatedApiBase extends ApiBase {
   }
   /**
    * @private
-   * @return {HeadersInit} auth header
+   * @return {HeadersInit | null} auth header
    */
   getAuthHeader() {
     if (this.authManager.isLoggedIn()) {
@@ -42,9 +42,9 @@ export default class AuthenticatedApiBase extends ApiBase {
   }
 
   /**
-   * @protected
    * @param {string} url
-   * @param {object} [json]
+   * @param {Object} json
+   * @returns {Promise<any>}
    */
   async Post(url, json) {
     const header = this.getAuthHeader();
@@ -54,7 +54,7 @@ export default class AuthenticatedApiBase extends ApiBase {
   /**
    * @protected
    * @param {string} url
-   * @param {object} [form]
+   * @param {BodyInit} form
    */
   async PostForm(url, form) {
     const header = this.getAuthHeader();
@@ -72,12 +72,14 @@ export default class AuthenticatedApiBase extends ApiBase {
       return await super.PostFileWithHeaders(url, file, header);
   }
   /**
-   * @protected
+   * @async
    * @param {string} url
    * @param {string} type - for example 'application/pdf'
+   * @returns {Promise<Blob | null>} Blob result
    */
   async GetFile(url, type) {
     const header = this.getAuthHeader();
     if (header != null) return await super.GetFile(url, type, header);
+    return null;
   }
 }

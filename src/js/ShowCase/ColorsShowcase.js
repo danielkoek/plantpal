@@ -8,32 +8,33 @@ import { SuperElement, html } from "../Base/SuperElement.js";
 export default class ColorsShowcase extends SuperElement {
   render() {
     let values = [];
-    for (let i = 0; i < tailwind.styleSheet.cssRules.length; i++) {
-      let value = tailwind.styleSheet.cssRules.item(i);
-      // @ts-ignore
-      let match = value?.selectorText?.match(/(\.bg)-(.*)-(\d.*)/);
-      if (match) {
-        // eg .bg-red-300 becomes bg-red-300
+    if (tailwind.styleSheet)
+      for (let i = 0; i < tailwind.styleSheet.cssRules.length; i++) {
+        let value = tailwind.styleSheet.cssRules.item(i);
         // @ts-ignore
-        const cssProp = value.selectorText.substring(1);
-        //300
-        const number = match[3];
-        //red
-        const color = match[2];
-        let alreadyExists = values.find(i => i.color === color);
-        if (alreadyExists) {
-          alreadyExists.props.push({
-            number: match[3],
-            value: cssProp,
-          });
-        } else {
-          values.push({
-            color: color,
-            props: [{ number: number, value: cssProp }],
-          });
+        let match = value?.selectorText?.match(/(\.bg)-(.*)-(\d.*)/);
+        if (match) {
+          // eg .bg-red-300 becomes bg-red-300
+          // @ts-ignore
+          const cssProp = value.selectorText.substring(1);
+          //300
+          const number = match[3];
+          //red
+          const color = match[2];
+          let alreadyExists = values.find(i => i.color === color);
+          if (alreadyExists) {
+            alreadyExists.props.push({
+              number: match[3],
+              value: cssProp,
+            });
+          } else {
+            values.push({
+              color: color,
+              props: [{ number: number, value: cssProp }],
+            });
+          }
         }
       }
-    }
 
     return html`
       <base-component header="Current colors used:">

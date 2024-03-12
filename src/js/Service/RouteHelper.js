@@ -2,7 +2,7 @@
  * @param {string} href
  */
 export const route = href => {
-  window.history.pushState({}, null, href);
+  window.history.pushState({}, "", href);
   window.dispatchEvent(new CustomEvent("route"));
 };
 /**
@@ -10,6 +10,9 @@ export const route = href => {
  * @param {Array<Route>} routesToCheck -- routes to check
  */
 export const currentRoutes = routesToCheck => {
+  /**
+   * @type {Route[]}
+   */
   let routes = [];
   routesToCheck = routesToCheck ?? [];
   flatten(routesToCheck, routes);
@@ -34,6 +37,7 @@ export const flatten = (routesToCheck, routes) => {
  * @param {string} path - path to check against
  */
 export const routeMatch = (route, path) => {
+  if (!route.uriPattern) return false;
   var regexp = new RegExp(route.uriPattern, "gm");
   return regexp.test(path);
 };

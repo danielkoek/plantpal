@@ -24,7 +24,7 @@ export default class ThirdPartySignInPage extends SuperElement {
       this.error = true;
     }
     if (this.authManager.isLoggedIn() && this.authManager.getRedirectUrl())
-      redirect = this.authManager.getRedirectUrl();
+      redirect = this.authManager.getRedirectUrl() ?? "/home";
     redirect = /^\/google-signin|$/.test(redirect) ? "/home" : redirect;
 
     this.loading = false;

@@ -28,8 +28,8 @@ export default class AuthManager {
    */
   async refreshToken() {
     const apiBase = new AuthenticatedApiBase();
-    // @ts-ignore ignored since this is needed
-    const token = await apiBase.Post(`/authentication/refresh`);
+    /** @type {AccessToken} */
+    const token = await apiBase.Post(`/authentication/refresh`, {});
     // if we can't get a new token, we should just let the user log in again.
     token ? await this.processToken(token) : this.logout();
   }
@@ -37,6 +37,7 @@ export default class AuthManager {
   setupRefresh() {
     let timeoutId = setTimeout(async () => {
       let details = this.getLoginDetails();
+      if (details == null || details.Expires == null) return;
       let difference = details.Expires - new Date().getTime() / 1000;
       let mins = Math.floor(difference / 60);
       // less then 5 min left so lets refresh
@@ -121,52 +122,52 @@ export default class AuthManager {
   /**
    * also sets the last login date\
    * @private
-   * @return {LoginDetails} access_token
+   * @return {LoginDetails | null} access_token
    */
   getLoginDetails() {
     return getLocalStorage(AuthManager.loginKey);
   }
   /**
    * Roles the user is associated with
-   * @return {Array<string>} roles
+   * @return {Array<string> | null} roles
    */
   getRoles() {
-    return this.getLoginDetails()?.Roles;
+    return this.getLoginDetails()?.Roles ?? null;
   }
   /**
    * Login name of the user
-   * @return {string} Login name
+   * @return {string | null} Login name
    */
   getLoginName() {
-    return this.getLoginDetails()?.LoginName;
+    return this.getLoginDetails()?.LoginName ?? null;
   }
   /**
    * The url where the user will end up at after login
-   * @return {string} redirect url
+   * @return {string| null} redirect url
    */
   getRedirectUrl() {
-    return this.getLoginDetails()?.RedirectUrl;
+    return this.getLoginDetails()?.RedirectUrl ?? null;
   }
   /**
    * the code used to verify login was not xxs
-   * @return {string} code verifier
+   * @return {string | null} code verifier
    */
   getCodeVerifier() {
-    return this.getLoginDetails()?.CodeVerifier;
+    return this.getLoginDetails()?.CodeVerifier ?? null;
   }
   /**
    * The token used to authenticate
-   * @return {string} access_token
+   * @return {string| null} access_token
    */
   getAccessToken() {
-    return this.getLoginDetails()?.AccessToken;
+    return this.getLoginDetails()?.AccessToken ?? null;
   }
   /**
    * When the user will expire
-   * @return {number} expire date
+   * @return {number| null} expire date
    */
   getExpireDate() {
-    return this.getLoginDetails()?.Expires;
+    return this.getLoginDetails()?.Expires ?? null;
   }
   /**
    * Returns if the user is logged in or not, automatically logs user out if not.
@@ -174,10 +175,10 @@ export default class AuthManager {
    */
   isLoggedIn() {
     if (this.getAccessToken() == null) return false;
-    if (this.getExpireDate() > Date.now() / 1000) return true;
-    console.error(
-      `User will be signed out since expires is:${this.getExpireDate()}`
-    );
+    const expired = this.getExpireDate();
+    if (expired == null) return false;
+    if (expired > Date.now() / 1000) return true;
+    console.error(`User will be signed out since expires is:${expired}`);
     this.logout();
     return false;
   }

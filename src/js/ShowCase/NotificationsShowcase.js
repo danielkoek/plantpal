@@ -19,7 +19,7 @@ export default class NotificationsShowcase extends SuperElement {
           <custom-input
             label="To Show"
             .value=${this.text}
-            @change=${(/** @type {{ target: { value: string; }; }} */ e) =>
+            @change=${(/** @type {CustomChangeEvent<HTMLInputElement>} */ e) =>
               (this.text = e.target.value)}
           ></custom-input>
         </div>
