@@ -3,12 +3,24 @@
     "browser": true,
     "es2024": true,
   },
-  "extends": ["eslint:recommended", "prettier", "plugin:lit/recommended"],
+  "extends": [
+    "eslint:recommended",
+    "plugin:import/recommended",
+    "prettier",
+    "plugin:lit/recommended",
+  ],
   "parserOptions": {
     "ecmaVersion": "latest",
     "sourceType": "module",
   },
   "rules": {
+    "import/extensions": [
+      "error",
+      {
+        "js": "always",
+        "mjs": "always",
+      },
+    ],
     "no-console": ["error", { "allow": ["warn", "error", "info"] }],
   },
 }

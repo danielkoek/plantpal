@@ -1,6 +1,7 @@
 import {
   html,
   unsafeStatic,
+  // eslint-disable-next-line import/no-unresolved
 } from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
 
 import AuthManager from "../API/AuthManager.js";
@@ -9,7 +10,7 @@ import RouteManager from "../API/RouteManger.js";
 import Loading from "./Loading.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
 import { SuperElement } from "../Base/SuperElement.js";
-import "./BaseComponent";
+import "./BaseComponent.js";
 
 /**
  * RouteOutlet, used to display the main content blocks for the user

@@ -1,7 +1,7 @@
 import PlantTagService from "../API/PlantTagApi.js";
 import Loading from "../Base/Loading.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
-import "../Base/BaseComponent";
+import "../Base/BaseComponent.js";
 
 /**
  * HomePage, very basic welcome home controller
