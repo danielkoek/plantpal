@@ -1,4 +1,3 @@
-// @ts-nocheck
 import "../Base/BaseComponent.js";
 import "../Base/Custom/CustomButton.js";
 import "../Base/Custom/CustomInput.js";
