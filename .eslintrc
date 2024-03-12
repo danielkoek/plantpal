@@ -1,26 +1,35 @@
 {
   "env": {
     "browser": true,
-    "es2024": true,
+    "es2024": true
   },
   "extends": [
     "eslint:recommended",
     "plugin:import/recommended",
-    "prettier",
     "plugin:lit/recommended",
+    "plugin:prettier/recommended"
   ],
   "parserOptions": {
     "ecmaVersion": "latest",
-    "sourceType": "module",
+    "sourceType": "module"
   },
   "rules": {
     "import/extensions": [
       "error",
       {
         "js": "always",
-        "mjs": "always",
-      },
+        "mjs": "always"
+      }
     ],
-    "no-console": ["error", { "allow": ["warn", "error", "info"] }],
-  },
+    "no-console": [
+      "error",
+      {
+        "allow": [
+          "warn",
+          "error",
+          "info"
+        ]
+      }
+    ]
+  }
 }

@@ -1,5 +1,3 @@
 # all generated sources
 dist
 build
-pnpm-lock.yaml
-tsconfig.sonarqube.json
