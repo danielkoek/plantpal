@@ -100,13 +100,13 @@ export default class CustomInput extends SuperElement {
       <div
         class="${this.error
           ? " text-red-900"
-          : ""} relative block mt-4 text-sm font-medium leading-6 font-barlow"
+          : ""} relative mt-4 block font-barlow text-sm font-medium leading-6"
       >
         <label
           for="${keyId}_Input"
           class="${this.focused
             ? "-top-8"
-            : "top-0 text-gray-400"} absolute block font-medium leading-6 duration-300  py-1-5 left-1 transition-moving-text"
+            : "top-0 text-gray-400"} transition-moving-text absolute left-1 block py-1-5  font-medium leading-6 duration-300"
         >
           ${this.label}
         </label>
@@ -117,7 +117,7 @@ export default class CustomInput extends SuperElement {
           .value=${this.value}
           class="${this.error
             ? " text-red-900 ring-red-300 focus_ring-2 focus_ring-inset focus_ring-red-500"
-            : ""} block w-full text-gray-900 border-0 rounded-md shadow-sm disabled_cursor-not-allowed disabled_bg-gray-50 disabled_text-gray-500 disabled_ring-gray-200 py-1-5 ring-1 ring-inset ring-gray-300  focus_ring-1 focus_ring-inset focus_ring-green-400 sm_text-sm sm_leading-6"
+            : ""} block w-full rounded-md border-0 py-1-5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus_ring-1 focus_ring-inset focus_ring-green-400 disabled_cursor-not-allowed  disabled_bg-gray-50 disabled_text-gray-500 disabled_ring-gray-200 sm_text-sm sm_leading-6"
           @change=${
             /**
              * @param {CustomChangeEvent<HTMLInputElement>} e

@@ -14,7 +14,7 @@ export default class CustomShowcase extends SuperElement {
   render() {
     return html`
       <base-component header="Inputs">
-        <div class="grid grid-cols-1 gap-4 pt-4 w-80">
+        <div class="grid w-80 grid-cols-1 gap-4 pt-4">
           <custom-input label="Example of input"> </custom-input>
           <custom-input
             label="Example of input with value"

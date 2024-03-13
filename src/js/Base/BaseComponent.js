@@ -16,7 +16,7 @@ export default class BaseComponent extends SuperElement {
   render() {
     return html` <!--Component-->
       <div
-        class="divide-y divide-gray-200 shadow-lg ring-1 ring-black ring-opacity-5 mt-2 mb-8 overflow-hidden bg-white font-barlow sm_rounded"
+        class="mb-8 mt-2 divide-y divide-gray-200 overflow-hidden bg-white font-barlow shadow-lg ring-1 ring-black ring-opacity-5 sm_rounded"
       >
         ${this.header
           ? html`<div class="m-1 p-2 text-center">

@@ -98,7 +98,7 @@ export default class CustomNotification extends SuperElement {
     }
     return html`<div
       aria-live="assertive"
-      class="pointer-events-none fixed inset-0 flex items-end px-4 py-6 sm_items-start sm_p-6 z-30"
+      class="pointer-events-none fixed inset-0 z-30 flex items-end px-4 py-6 sm_items-start sm_p-6"
     >
       <div class="flex w-full flex-col items-center space-y-4 sm_items-end">
         <!--

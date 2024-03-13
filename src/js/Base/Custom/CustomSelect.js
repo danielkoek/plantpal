@@ -107,7 +107,7 @@ export default class CustomSelect extends SuperElement {
                 ? "rounded bg-gray-200"
                 : this.doNotShowFocusOnValue
                   ? ""
-                  : "border-green-400 border-b-2"} w-full bg-white-1000 font-barlow font-semibold text-blue-700 focus_outline-none 
+                  : "border-green-400 border-b-2"} bg-white-1000 w-full font-barlow font-semibold text-blue-700 focus_outline-none 
           "
               @change=${
                 /**
@@ -133,7 +133,7 @@ export default class CustomSelect extends SuperElement {
             </select>`}
 
         <!-- end select-->
-        <span class="${this.loading ? "block" : "hidden"} mt-1 ml-1 h-7 w-7">
+        <span class="${this.loading ? "block" : "hidden"} ml-1 mt-1 h-7 w-7">
           ${LoadingIcon()}
         </span>
       </div>

@@ -213,7 +213,7 @@ export default class SimpleMenu extends SuperElement {
         >
           ${this.loading ? this.loadingTemplate() : this.menu}
           <div class="text-sm lg_flex-grow"></div>
-          <div class="flex min-w-1-4 items-center bg-gray-100 p-6">
+          <div class="min-w-1-4 flex items-center bg-gray-100 p-6">
             <div class="flex-grow pr-4">
               <div
                 class="${this.authManager.getLoginName()
