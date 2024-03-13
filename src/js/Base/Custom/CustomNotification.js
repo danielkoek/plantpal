@@ -10,6 +10,48 @@ export default class CustomNotification extends SuperElement {
      * @type {string | string[]}
      */
     this.textToShow = [];
+    this.infoIcon = html`<svg
+      class="h-6 w-6 text-green-400"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke-width="1.5"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+      />
+    </svg>`;
+    this.errorIcon = html`<svg
+      class="h-6 w-6 text-red-600"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke-width="1.5"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
+      />
+    </svg>`;
+    this.warningIcon = html`<svg
+      class="h-6 w-6 text-orange-400"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke-width="1.5"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
+      />
+    </svg>`;
   }
   connectedCallback() {
     super.connectedCallback();
@@ -30,44 +72,78 @@ export default class CustomNotification extends SuperElement {
 
   render() {
     if (this.textToShow.length == 0) return;
-    let show = "";
+    let iconToShow = this.infoIcon;
 
     const textItemsTemplate = [];
 
-    textItemsTemplate.push(html`<h4>${this.title}</h4>`);
+    textItemsTemplate.push(
+      html` <p class="text-sm font-medium text-gray-900">${this.title}</p>`
+    );
     for (const i of this.textToShow) {
-      textItemsTemplate.push(html`<li>${i}</li>`);
+      textItemsTemplate.push(
+        html` <p class="mt-1 text-sm text-gray-500">${i}</p>`
+      );
     }
 
     switch (this.type) {
-      case "good":
-        show = "bg-green-50 text-green-400  border-green-400 ";
+      case "info":
+        iconToShow = this.infoIcon;
         break;
       case "warning":
-        show = "bg-orange-100 text-orange-400 border-orange-400";
+        iconToShow = this.warningIcon;
         break;
       case "error":
-        show = "bg-red-100 text-red-500 border-red-500";
+        iconToShow = this.errorIcon;
         break;
     }
-
     return html`<div
-      class="${show} fixed left-1-2 top-8 z-30 w-1-2 -translate-x-1-2  transform ease-out duration-300 transition rounded-lg border-2 font-barlow"
+      aria-live="assertive"
+      class="pointer-events-none fixed inset-0 flex items-end px-4 py-6 sm_items-start sm_p-6 z-30"
     >
-      <div
-        @click="${() => {
-          const old = this.textToShow;
-          this.textToShow = [];
-          this.requestUpdate("textToShow", old);
-        }}"
-        class="absolute top-0 right-4 cursor-pointer text-2xl font-semibold"
-      >
-        x
-      </div>
-      <div class="p-4 text-center text-xl font-medium">
-        <ul>
-          ${textItemsTemplate}
-        </ul>
+      <div class="flex w-full flex-col items-center space-y-4 sm_items-end">
+        <!--
+        Notification panel, dynamically insert this into the live region when it needs to be displayed
+  
+        Entering: "transform ease-out duration-300 transition"
+          From: "translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-2"
+          To: "translate-y-0 opacity-100 sm:translate-x-0"
+        Leaving: "transition ease-in duration-100"
+          From: "opacity-100"
+          To: "opacity-0"
+      -->
+        <div
+          class="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-black ring-opacity-5"
+        >
+          <div class="p-4">
+            <div class="flex items-start">
+              <div class="flex-shrink-0">${iconToShow}</div>
+              <div class="ml-3 w-0 flex-1 pt-0.5">${textItemsTemplate}</div>
+              <div class="ml-4 flex flex-shrink-0">
+                <button
+                  @click="${() => {
+                    const old = this.textToShow;
+                    this.textToShow = [];
+                    this.requestUpdate("textToShow", old);
+                  }}"
+                  type="button"
+                  class="inline-flex rounded-md bg-white text-gray-400 hover_text-gray-500 focus_outline-none focus_ring-2 focus_ring-indigo-500 focus_ring-offset-2"
+                >
+                  <span class="sr-only">Close</span>
+                  <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>`;
   }

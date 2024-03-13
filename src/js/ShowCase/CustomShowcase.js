@@ -14,7 +14,7 @@ export default class CustomShowcase extends SuperElement {
   render() {
     return html`
       <base-component header="Inputs">
-        <div class="pt-4 w-80 grid grid-cols-1 gap-4">
+        <div class="grid grid-cols-1 gap-4 pt-4 w-80">
           <custom-input label="Example of input"> </custom-input>
           <custom-input
             label="Example of input with value"
@@ -29,9 +29,10 @@ export default class CustomShowcase extends SuperElement {
         </div>
       </base-component>
       <base-component header="Buttons">
-        <div class="pt-4 flex gap-4">
+        <div class="flex gap-4 pt-4">
           <custom-button textOfButton="Button"></custom-button>
           <custom-button invert textOfButton="Inverted button"> </custom-button>
+          <custom-button error textOfButton="Error Button"></custom-button>
           <custom-button searching textOfButton="Searching button">
           </custom-button>
           <custom-button disabled textOfButton="Disabled button">
@@ -39,22 +40,22 @@ export default class CustomShowcase extends SuperElement {
         </div>
       </base-component>
       <base-component header="Select">
-        <div class="pt-4 flex gap-4">
+        <div class="flex gap-4 pt-4">
           <custom-select></custom-select>
         </div>
       </base-component>
       <base-component header="Multi select">
-        <div class="pt-4 flex gap-4">
+        <div class="flex gap-4 pt-4">
           <custom-multiple-select></custom-multiple-select>
         </div>
       </base-component>
       <base-component header="Upload">
-        <div class="pt-4 flex gap-4">
+        <div class="flex gap-4 pt-4">
           <custom-upload></custom-upload>
         </div>
       </base-component>
       <base-component header="Text area">
-        <div class="pt-4 flex gap-4">
+        <div class="flex gap-4 pt-4">
           <custom-textarea></custom-textarea>
         </div>
       </base-component>

@@ -26,7 +26,7 @@ export const showWarning = (warning, title = null) => {
 export const showInfo = (info, title = null) => {
   const notification = [];
   notification.push(info);
-  sentNotification("good", notification, title);
+  sentNotification("info", notification, title);
 };
 /**
  * Show details

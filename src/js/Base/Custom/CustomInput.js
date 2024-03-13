@@ -97,18 +97,27 @@ export default class CustomInput extends SuperElement {
   render() {
     const keyId = this.id.replace(/( |\(|\))/g, "_");
     return html`
-      <div class="relative mt-4 font-barlow font-semibold text-blue-700">
+      <div
+        class="${this.error
+          ? " text-red-900"
+          : ""} relative block mt-4 text-sm font-medium leading-6 font-barlow"
+      >
+        <label
+          for="${keyId}_Input"
+          class="${this.focused
+            ? "-top-8"
+            : "top-0 text-gray-400"} absolute block font-medium leading-6 duration-300  py-1-5 left-1 transition-moving-text"
+        >
+          ${this.label}
+        </label>
         <input
           type="text"
           id="${keyId}_Input"
           ?disabled=${this.disabled}
           .value=${this.value}
-          class="${this.focused ? "border-green-400" : "border-gray-200"}${this
-            .error
-            ? "rounded bg-red-500"
-            : ""} ${this.disabled
-            ? "rounded bg-gray-200"
-            : ""} w-full border-b-2 p-1 font-semibold text-blue-700 focus_outline-none"
+          class="${this.error
+            ? " text-red-900 ring-red-300 focus_ring-2 focus_ring-inset focus_ring-red-500"
+            : ""} block w-full text-gray-900 border-0 rounded-md shadow-sm disabled_cursor-not-allowed disabled_bg-gray-50 disabled_text-gray-500 disabled_ring-gray-200 py-1-5 ring-1 ring-inset ring-gray-300  focus_ring-1 focus_ring-inset focus_ring-green-400 sm_text-sm sm_leading-6"
           @change=${
             /**
              * @param {CustomChangeEvent<HTMLInputElement>} e
@@ -126,14 +135,6 @@ export default class CustomInput extends SuperElement {
              */ e => this.keyUp(e)
           }
         />
-        <label
-          for="${keyId}_Input"
-          class="${this.focused
-            ? "-top-4 text-sm"
-            : "top-0 text-lg"} absolute left-1 font-medium transition-moving-text duration-300"
-        >
-          ${this.label}
-        </label>
       </div>
       <div class="text-sm italic text-gray-500">${this.hint}</div>
     `;

@@ -65,7 +65,7 @@ export default class CustomSelect extends SuperElement {
     this.loading = this.loading || false;
     this.doNotShowFocusOnValue = this.doNotShowFocusOnValue || false;
     this.doNotShowDefaultText = this.doNotShowDefaultText || false;
-    this.defaultText = this.defaultText || "Maak een selectie";
+    this.defaultText = this.defaultText || "Select an option";
     this.disabled = this.disabled || false;
     this.readonly = this.readonly || false;
     /**

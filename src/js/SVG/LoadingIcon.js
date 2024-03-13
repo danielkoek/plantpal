@@ -1,12 +1,8 @@
 // eslint-disable-next-line import/no-unresolved
 import { html } from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
 
-export default () => html`
-  <svg
-    class="stroke-gray-500"
-    preserveAspectRatio="xMidYMid"
-    viewBox="0 0 100 100"
-  >
+export default (color = "stroke-gray-500") => html`
+  <svg class="${color}" preserveAspectRatio="xMidYMid" viewBox="0 0 100 100">
     <circle
       cx="50"
       cy="50"

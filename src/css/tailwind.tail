@@ -3,7 +3,7 @@ body {
   @apply font-barlow;
 }
 p {
-  @apply pt-4 text-black;
+  @apply text-black;
 }
 /* colouring of the headers */
 h1,

@@ -59,23 +59,23 @@ export default class CustomButton extends SuperElement {
         : "bg-red-500 hover_bg-red-800 text-white";
     else
       buttonCss = this.invert
-        ? "bg-white hover_bg-green-200 border border-green-400 text-green-400"
-        : "bg-green-400 hover_bg-blue-700 text-white";
+        ? "bg-white hover_bg-emerald-200 border border-emerald-400 text-emerald-400"
+        : "bg-emerald-400 hover_bg-indigo-500 text-white";
     if (this.disabled)
       buttonCss = buttonCss.replace(/(hover_bg-|bg-)\w*-\w*/g, "bg-gray-300"); // remove the existing bg
     return html`
       <div class="flex font-barlow">
         <button
           id="${keyId}_Button"
-          class="${buttonCss} rounded p-2 text-sm no-underline focus_outline-none"
+          class="${buttonCss} rounded p-2 text-sm no-underline focus_outline-none flex"
           .disabled="${this.disabled}"
           aria-label="${this.textOfButton}"
         >
-          ${this.textOfButton}
+          <span></span>${this.textOfButton}</span>
+          <span class="${this.searching ? "block" : "hidden"} mt-1 ml-1 h-4 w-4">
+            ${LoadingIcon("stroke-white")}
+          </span>
         </button>
-        <span class="${this.searching ? "block" : "hidden"} mt-1 ml-1 h-7 w-7">
-          ${LoadingIcon()}
-        </span>
       </div>
     `;
   }
