@@ -12,11 +12,11 @@ export default class ColorsShowcase extends SuperElement {
       for (let i = 0; i < tailwind.styleSheet.cssRules.length; i++) {
         let value = tailwind.styleSheet.cssRules.item(i);
         // @ts-ignore
-        let match = value?.selectorText?.match(/(\.bg)-(.*)-(\d.*)/);
+        let match = value?.selectorText?.match(/(bg)-(.*)-(\d+)/);
         if (match) {
           // eg .bg-red-300 becomes bg-red-300
           // @ts-ignore
-          const cssProp = value.selectorText.substring(1);
+          const cssProp = value.selectorText.substring(1).split(":")[0];
           //300
           const number = match[3];
           //red
@@ -50,7 +50,11 @@ export default class ColorsShowcase extends SuperElement {
                   return html`
                     <div class="flex border border-gray-100" title=${css}>
                       <div class="${css} h-8 w-8"></div>
-                      <div class="p-1 pl-4">${i.number}</div>
+                      <div class="p-1 pl-4">
+                        ${css.includes("_")
+                          ? css.split("_")[0] + " "
+                          : ""}${i.number}
+                      </div>
                     </div>
                   `;
                 })}
