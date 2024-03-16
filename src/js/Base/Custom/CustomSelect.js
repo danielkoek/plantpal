@@ -104,10 +104,10 @@ export default class CustomSelect extends SuperElement {
               .value=${this.value}
               id="${keyId}_Select"
               class="${this.disabled
-                ? "rounded bg-gray-200"
+                ? " bg-gray-200"
                 : this.doNotShowFocusOnValue
                   ? ""
-                  : "border-green-400 border-b-2"} bg-white-1000 w-full font-barlow font-semibold text-blue-700 focus_outline-none 
+                  : "border-green-400 border-b-2"} w-full rounded-md bg-white font-barlow font-semibold text-blue-700 focus_outline-none 
           "
               @change=${
                 /**
