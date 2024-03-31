@@ -1,12 +1,12 @@
-import QRCode from "./QRCode.js";
-
+// eslint-disable-next-line no-unused-vars
+import QRCodeModel from "./QRCodeModel.js";
 export default class HtmlDrawer {
   /**
    * Drawing QRCode by using canvas
    *
    * @constructor
-   * @param {HTMLElement} el
-   * @param {Object} htOption QRCode Options
+   * @param {HTMLElement | null | undefined} el
+   * @param {vOption} htOption QRCode Options
    */
   constructor(el, htOption) {
     this._el = el;
@@ -16,7 +16,7 @@ export default class HtmlDrawer {
   /**
    * Draw the QRCode
    *
-   * @param {QRCode} oQRCode
+   * @param {QRCodeModel} oQRCode
    */
   draw(oQRCode) {
     var _htOption = this._htOption;
@@ -47,15 +47,21 @@ export default class HtmlDrawer {
     }
 
     aHTML.push("</table>");
-    _el.innerHTML = aHTML.join("");
+    if (_el) {
+      _el.innerHTML = aHTML.join("");
 
-    // Fix the margin values as real size.
-    var elTable = _el.childNodes[0];
-    var nLeftMarginTable = (_htOption.width - elTable.offsetWidth) / 2;
-    var nTopMarginTable = (_htOption.height - elTable.offsetHeight) / 2;
+      // Fix the margin values as real size.
+      var elTable = _el.childNodes[0];
+      // @ts-ignore
+      var nLeftMarginTable = (_htOption.width - elTable.offsetWidth) / 2;
+      // @ts-ignore
+      var nTopMarginTable = (_htOption.height - elTable.offsetHeight) / 2;
 
-    if (nLeftMarginTable > 0 && nTopMarginTable > 0) {
-      elTable.style.margin = nTopMarginTable + "px " + nLeftMarginTable + "px";
+      if (nLeftMarginTable > 0 && nTopMarginTable > 0) {
+        // @ts-ignore
+        elTable.style.margin =
+          nTopMarginTable + "px " + nLeftMarginTable + "px";
+      }
     }
   }
 
@@ -63,6 +69,6 @@ export default class HtmlDrawer {
    * Clear the QRCode
    */
   clear() {
-    this._el.innerHTML = "";
+    if (this._el != null) this._el.innerHTML = "";
   }
 }

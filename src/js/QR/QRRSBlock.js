@@ -1,6 +1,10 @@
 import { QRErrorCorrectLevel } from "./QRMaskPattern.js";
 
 export default class QRRSBlock {
+  /**
+   * @param {number} totalCount
+   * @param {number} dataCount
+   */
   constructor(totalCount, dataCount) {
     this.totalCount = totalCount;
     this.dataCount = dataCount;
@@ -167,7 +171,11 @@ export default class QRRSBlock {
     [34, 54, 24, 34, 55, 25],
     [20, 45, 15, 61, 46, 16],
   ];
-  getRSBlocks(typeNumber, errorCorrectLevel) {
+  /**
+   * @param { number} typeNumber
+   * @param { number} errorCorrectLevel
+   */
+  static getRSBlocks(typeNumber, errorCorrectLevel) {
     var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
     if (rsBlock == undefined) {
       throw new Error(
@@ -189,7 +197,11 @@ export default class QRRSBlock {
     }
     return list;
   }
-  getRsBlockTable(typeNumber, errorCorrectLevel) {
+  /**
+   * @param {number} typeNumber
+   * @param {number} errorCorrectLevel
+   */
+  static getRsBlockTable(typeNumber, errorCorrectLevel) {
     switch (errorCorrectLevel) {
       case QRErrorCorrectLevel.L:
         return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];

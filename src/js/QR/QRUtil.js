@@ -1,7 +1,12 @@
+// eslint-disable-next-line no-unused-vars
+import QRCodeModel from "./QRCodeModel.js";
+import { QRMaskPattern } from "./QRMaskPattern.js";
+import QRMath from "./QRMath.js";
 import { QRMode } from "./QRMode.js";
+import QRPolynomial from "./QRPolynomial.js";
 
-export default class QRUtil  {
-  PATTERN_POSITION_TABLE= [
+export default class QRUtil {
+  static PATTERN_POSITION_TABLE = [
     [],
     [6, 18],
     [6, 22],
@@ -42,10 +47,10 @@ export default class QRUtil  {
     [6, 32, 58, 84, 110, 136, 162],
     [6, 26, 54, 82, 110, 138, 166],
     [6, 30, 58, 86, 114, 142, 170],
-  ]
-  G15=
-    (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
-  G18=
+  ];
+  static G15 =
+    (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+  static G18 =
     (1 << 12) |
     (1 << 11) |
     (1 << 10) |
@@ -53,9 +58,12 @@ export default class QRUtil  {
     (1 << 8) |
     (1 << 5) |
     (1 << 2) |
-    (1 << 0)
-  G15_MASK= (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1)
-  getBCHTypeInfo(data) {
+    (1 << 0);
+  static G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+  /**
+   * @param {number} data
+   */
+  static getBCHTypeInfo(data) {
     var d = data << 10;
     while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
       d ^=
@@ -63,7 +71,10 @@ export default class QRUtil  {
     }
     return ((data << 10) | d) ^ QRUtil.G15_MASK;
   }
-  getBCHTypeNumber (data) {
+  /**
+   * @param {number} data
+   */
+  static getBCHTypeNumber(data) {
     var d = data << 12;
     while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
       d ^=
@@ -71,7 +82,10 @@ export default class QRUtil  {
     }
     return (data << 12) | d;
   }
-  getBCHDigit(data) {
+  /**
+   * @param {number} data
+   */
+  static getBCHDigit(data) {
     var digit = 0;
     while (data != 0) {
       digit++;
@@ -79,10 +93,18 @@ export default class QRUtil  {
     }
     return digit;
   }
-  getPatternPosition(typeNumber) {
+  /**
+   * @param {number} typeNumber
+   */
+  static getPatternPosition(typeNumber) {
     return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
   }
-  getMask(maskPattern, i, j) {
+  /**
+   * @param {number} maskPattern
+   * @param {number} i
+   * @param {number} j
+   */
+  static getMask(maskPattern, i, j) {
     switch (maskPattern) {
       case QRMaskPattern.PATTERN000:
         return (i + j) % 2 == 0;
@@ -104,14 +126,21 @@ export default class QRUtil  {
         throw new Error("bad maskPattern:" + maskPattern);
     }
   }
-  getErrorCorrectPolynomial(errorCorrectLength) {
+  /**
+   * @param {number} errorCorrectLength
+   */
+  static getErrorCorrectPolynomial(errorCorrectLength) {
     var a = new QRPolynomial([1], 0);
     for (var i = 0; i < errorCorrectLength; i++) {
       a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0));
     }
     return a;
   }
-  getLengthInBits(mode, type) {
+  /**
+   * @param {number} mode
+   * @param {number} type
+   */
+  static getLengthInBits(mode, type) {
     if (1 <= type && type < 10) {
       switch (mode) {
         case QRMode.MODE_NUMBER:
@@ -155,11 +184,14 @@ export default class QRUtil  {
       throw new Error("type:" + type);
     }
   }
-  getLostPoint(qrCode) {
+  /**
+   * @param {QRCodeModel} qrCode
+   */
+  static getLostPoint(qrCode) {
     var moduleCount = qrCode.getModuleCount();
     var lostPoint = 0;
-    for (var row = 0; row < moduleCount; row++) {
-      for (var col = 0; col < moduleCount; col++) {
+    for (let row = 0; row < moduleCount; row++) {
+      for (let col = 0; col < moduleCount; col++) {
         var sameCount = 0;
         var dark = qrCode.isDark(row, col);
         for (var r = -1; r <= 1; r++) {
@@ -183,8 +215,8 @@ export default class QRUtil  {
         }
       }
     }
-    for (var row = 0; row < moduleCount - 1; row++) {
-      for (var col = 0; col < moduleCount - 1; col++) {
+    for (let row = 0; row < moduleCount - 1; row++) {
+      for (let col = 0; col < moduleCount - 1; col++) {
         var count = 0;
         if (qrCode.isDark(row, col)) count++;
         if (qrCode.isDark(row + 1, col)) count++;
@@ -195,8 +227,8 @@ export default class QRUtil  {
         }
       }
     }
-    for (var row = 0; row < moduleCount; row++) {
-      for (var col = 0; col < moduleCount - 6; col++) {
+    for (let row = 0; row < moduleCount; row++) {
+      for (let col = 0; col < moduleCount - 6; col++) {
         if (
           qrCode.isDark(row, col) &&
           !qrCode.isDark(row, col + 1) &&
@@ -210,8 +242,8 @@ export default class QRUtil  {
         }
       }
     }
-    for (var col = 0; col < moduleCount; col++) {
-      for (var row = 0; row < moduleCount - 6; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      for (let row = 0; row < moduleCount - 6; row++) {
         if (
           qrCode.isDark(row, col) &&
           !qrCode.isDark(row + 1, col) &&
@@ -226,8 +258,8 @@ export default class QRUtil  {
       }
     }
     var darkCount = 0;
-    for (var col = 0; col < moduleCount; col++) {
-      for (var row = 0; row < moduleCount; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      for (let row = 0; row < moduleCount; row++) {
         if (qrCode.isDark(row, col)) {
           darkCount++;
         }
@@ -238,4 +270,4 @@ export default class QRUtil  {
     lostPoint += ratio * 10;
     return lostPoint;
   }
-};
+}

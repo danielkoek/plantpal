@@ -1,6 +1,10 @@
 import QRMath from "./QRMath.js";
 
 export default class QRPolynomial {
+  /**
+   * @param {number[]} num
+   * @param { number} shift
+   */
   constructor(num, shift) {
     if (num.length == undefined) {
       throw new Error(num.length + "/" + shift);
@@ -15,12 +19,18 @@ export default class QRPolynomial {
     }
   }
 
+  /**
+   * @param {number} index
+   */
   get(index) {
     return this.num[index];
   }
   getLength() {
     return this.num.length;
   }
+  /**
+   * @param {QRPolynomial} e
+   */
   multiply(e) {
     var num = new Array(this.getLength() + e.getLength() - 1);
     for (var i = 0; i < this.getLength(); i++) {
@@ -32,16 +42,20 @@ export default class QRPolynomial {
     }
     return new QRPolynomial(num, 0);
   }
+  /**
+   * @param {QRPolynomial} e
+   */
+  // @ts-ignore
   mod(e) {
     if (this.getLength() - e.getLength() < 0) {
       return this;
     }
     var ratio = QRMath.glog(this.get(0)) - QRMath.glog(e.get(0));
     var num = new Array(this.getLength());
-    for (var i = 0; i < this.getLength(); i++) {
+    for (let i = 0; i < this.getLength(); i++) {
       num[i] = this.get(i);
     }
-    for (var i = 0; i < e.getLength(); i++) {
+    for (let i = 0; i < e.getLength(); i++) {
       num[i] ^= QRMath.gexp(QRMath.glog(e.get(i)) + ratio);
     }
     return new QRPolynomial(num, 0).mod(e);

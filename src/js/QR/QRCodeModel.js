@@ -1,22 +1,40 @@
+import QR8bitByte from "./QR8bitByte.js";
 import QRBitBuffer from "./QRBitBuffer.js";
-import { QRUtil, QRPolynomial, QR8bitByte } from "./QRCode.js";
+import QRPolynomial from "./QRPolynomial.js";
+import QRRSBlock from "./QRRSBlock.js";
+import QRUtil from "./QRUtil.js";
 
 export default class QRCodeModel {
+  /**
+   * @param {number} typeNumber
+   * @param {number} errorCorrectLevel
+   */
   constructor(typeNumber, errorCorrectLevel) {
     this.typeNumber = typeNumber;
     this.errorCorrectLevel = errorCorrectLevel;
-    this.modules = null;
+    /**
+     * @type {string | any[]}
+     */
+    this.modules = [];
     this.moduleCount = 0;
     this.dataCache = null;
+    /**
+     * @type {any[]}
+     */
     this.dataList = [];
   }
-  PAD0 = 0xec;
-  PAD1 = 0x11;
-  createData(typeNumber, errorCorrectLevel, dataList) {
+  static PAD0 = 0xec;
+  static PAD1 = 0x11;
+  /**
+   * @param {number} typeNumber
+   * @param {any} errorCorrectLevel
+   * @param {string | any[]} dataList
+   */
+  static createData(typeNumber, errorCorrectLevel, dataList) {
     var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
     var buffer = new QRBitBuffer();
-    for (var i = 0; i < dataList.length; i++) {
-      var data = dataList[i];
+    for (let i = 0; i < dataList.length; i++) {
+      let data = dataList[i];
       buffer.put(data.mode, 4);
       buffer.put(
         data.getLength(),
@@ -25,7 +43,7 @@ export default class QRCodeModel {
       data.write(buffer);
     }
     var totalDataCount = 0;
-    for (var i = 0; i < rsBlocks.length; i++) {
+    for (let i = 0; i < rsBlocks.length; i++) {
       totalDataCount += rsBlocks[i].dataCount;
     }
     if (buffer.getLengthInBits() > totalDataCount * 8) {
@@ -43,6 +61,7 @@ export default class QRCodeModel {
     while (buffer.getLengthInBits() % 8 != 0) {
       buffer.putBit(false);
     }
+    // eslint-disable-next-line no-constant-condition
     while (true) {
       if (buffer.getLengthInBits() >= totalDataCount * 8) {
         break;
@@ -56,7 +75,11 @@ export default class QRCodeModel {
     return QRCodeModel.createBytes(buffer, rsBlocks);
   }
 
-  createBytes(buffer, rsBlocks) {
+  /**
+   * @param {QRBitBuffer} buffer
+   * @param {string | any[]} rsBlocks
+   */
+  static createBytes(buffer, rsBlocks) {
     var offset = 0;
     var maxDcCount = 0;
     var maxEcCount = 0;
@@ -76,26 +99,26 @@ export default class QRCodeModel {
       var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
       var modPoly = rawPoly.mod(rsPoly);
       ecdata[r] = new Array(rsPoly.getLength() - 1);
-      for (var i = 0; i < ecdata[r].length; i++) {
+      for (let i = 0; i < ecdata[r].length; i++) {
         var modIndex = i + modPoly.getLength() - ecdata[r].length;
         ecdata[r][i] = modIndex >= 0 ? modPoly.get(modIndex) : 0;
       }
     }
     var totalCodeCount = 0;
-    for (var i = 0; i < rsBlocks.length; i++) {
+    for (let i = 0; i < rsBlocks.length; i++) {
       totalCodeCount += rsBlocks[i].totalCount;
     }
     var data = new Array(totalCodeCount);
     var index = 0;
-    for (var i = 0; i < maxDcCount; i++) {
-      for (var r = 0; r < rsBlocks.length; r++) {
+    for (let i = 0; i < maxDcCount; i++) {
+      for (let r = 0; r < rsBlocks.length; r++) {
         if (i < dcdata[r].length) {
           data[index++] = dcdata[r][i];
         }
       }
     }
-    for (var i = 0; i < maxEcCount; i++) {
-      for (var r = 0; r < rsBlocks.length; r++) {
+    for (let i = 0; i < maxEcCount; i++) {
+      for (let r = 0; r < rsBlocks.length; r++) {
         if (i < ecdata[r].length) {
           data[index++] = ecdata[r][i];
         }
@@ -103,11 +126,18 @@ export default class QRCodeModel {
     }
     return data;
   }
+  /**
+   * @param {string} data
+   */
   addData(data) {
     var newData = new QR8bitByte(data);
     this.dataList.push(newData);
     this.dataCache = null;
   }
+  /**
+   * @param { number} row
+   * @param { number} col
+   */
   isDark(row, col) {
     if (
       row < 0 ||
@@ -125,6 +155,10 @@ export default class QRCodeModel {
   make() {
     this.makeImpl(false, this.getBestMaskPattern());
   }
+  /**
+   * @param {boolean} test
+   * @param {number} maskPattern
+   */
   makeImpl(test, maskPattern) {
     this.moduleCount = this.typeNumber * 4 + 17;
     this.modules = new Array(this.moduleCount);
@@ -152,6 +186,10 @@ export default class QRCodeModel {
     }
     this.mapData(this.dataCache, maskPattern);
   }
+  /**
+   * @param {number} row
+   * @param {number} col
+   */
   setupPositionProbePattern(row, col) {
     for (var r = -1; r <= 7; r++) {
       if (row + r <= -1 || this.moduleCount <= row + r) continue;
@@ -182,6 +220,11 @@ export default class QRCodeModel {
     }
     return pattern;
   }
+  /**
+   * @param {{ createEmptyMovieClip: (arg0: any, arg1: any) => any; }} target_mc
+   * @param {any} instance_name
+   * @param {any} depth
+   */
   createMovieClip(target_mc, instance_name, depth) {
     var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
     var cs = 1;
@@ -238,22 +281,29 @@ export default class QRCodeModel {
       }
     }
   }
+  /**
+   * @param {boolean} test
+   */
   setupTypeNumber(test) {
     var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
-    for (var i = 0; i < 18; i++) {
-      var mod = !test && ((bits >> i) & 1) == 1;
+    for (let i = 0; i < 18; i++) {
+      let mod = !test && ((bits >> i) & 1) == 1;
       this.modules[Math.floor(i / 3)][(i % 3) + this.moduleCount - 8 - 3] = mod;
     }
-    for (var i = 0; i < 18; i++) {
-      var mod = !test && ((bits >> i) & 1) == 1;
+    for (let i = 0; i < 18; i++) {
+      let mod = !test && ((bits >> i) & 1) == 1;
       this.modules[(i % 3) + this.moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
     }
   }
+  /**
+   * @param {boolean} test
+   * @param {number} maskPattern
+   */
   setupTypeInfo(test, maskPattern) {
     var data = (this.errorCorrectLevel << 3) | maskPattern;
     var bits = QRUtil.getBCHTypeInfo(data);
-    for (var i = 0; i < 15; i++) {
-      var mod = !test && ((bits >> i) & 1) == 1;
+    for (let i = 0; i < 15; i++) {
+      let mod = !test && ((bits >> i) & 1) == 1;
       if (i < 6) {
         this.modules[i][8] = mod;
       } else if (i < 8) {
@@ -262,8 +312,8 @@ export default class QRCodeModel {
         this.modules[this.moduleCount - 15 + i][8] = mod;
       }
     }
-    for (var i = 0; i < 15; i++) {
-      var mod = !test && ((bits >> i) & 1) == 1;
+    for (let i = 0; i < 15; i++) {
+      let mod = !test && ((bits >> i) & 1) == 1;
       if (i < 8) {
         this.modules[8][this.moduleCount - i - 1] = mod;
       } else if (i < 9) {
@@ -274,6 +324,10 @@ export default class QRCodeModel {
     }
     this.modules[this.moduleCount - 8][8] = !test;
   }
+  /**
+   * @param {string | any[]} data
+   * @param {number} maskPattern
+   */
   mapData(data, maskPattern) {
     var inc = -1;
     var row = this.moduleCount - 1;
@@ -281,6 +335,7 @@ export default class QRCodeModel {
     var byteIndex = 0;
     for (var col = this.moduleCount - 1; col > 0; col -= 2) {
       if (col == 6) col--;
+      // eslint-disable-next-line no-constant-condition
       while (true) {
         for (var c = 0; c < 2; c++) {
           if (this.modules[row][col - c] == null) {

@@ -1,34 +1,40 @@
-import QRCode from "./QRCode.js";
+// eslint-disable-next-line no-unused-vars
+import QRCodeModel from "./QRCodeModel.js";
 
 export default class SvgDrawer {
   /**
    * Drawing QRCode by using canvas
    *
    * @constructor
-   * @param {HTMLElement} el
-   * @param {Object} htOption QRCode Options
+   * @param {HTMLElement | null | undefined} el
+   * @param {vOption} htOption QRCode Options
    */
   constructor(el, htOption) {
     this._el = el;
     this._htOption = htOption;
   }
+  /**
+   * @param {string} tag
+   * @param {{ [x: string]: any; viewBox?: string; width?: string; height?: string; fill?: string; id?: string; x?: string; y?: string; hasOwnProperty?: any; }} attrs
+   */
   makeSVG(tag, attrs) {
     var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (var k in attrs)
-      if (attrs.hasOwnProperty(k)) el.setAttribute(k, attrs[k]);
+      if (Object.prototype.hasOwnProperty.call(attrs, k))
+        el.setAttribute(k, attrs[k]);
     return el;
   }
   /**
    * Draw the QRCode
    *
-   * @param {QRCode} oQRCode
+   * @param {QRCodeModel} oQRCode
    */
   draw(oQRCode) {
     var _htOption = this._htOption;
     var _el = this._el;
     var nCount = oQRCode.getModuleCount();
-    var nWidth = Math.floor(_htOption.width / nCount);
-    var nHeight = Math.floor(_htOption.height / nCount);
+    // var nWidth = Math.floor(_htOption.width / nCount);
+    // var nHeight = Math.floor(_htOption.height / nCount);
 
     this.clear();
 
@@ -43,7 +49,7 @@ export default class SvgDrawer {
       "xmlns:xlink",
       "http://www.w3.org/1999/xlink"
     );
-    _el.appendChild(svg);
+    _el?.appendChild(svg);
 
     svg.appendChild(
       this.makeSVG("rect", {
@@ -76,6 +82,7 @@ export default class SvgDrawer {
     }
   }
   clear() {
-    while (this._el.hasChildNodes()) this._el.removeChild(this._el.lastChild);
+    while (this._el?.hasChildNodes())
+      if (this._el.lastChild != null) this._el.removeChild(this._el.lastChild);
   }
 }

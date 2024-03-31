@@ -1,6 +1,9 @@
 import { QRMode } from "./QRMode.js";
 
 export default class QR8bitByte {
+  /**
+   * @param {any} data
+   */
   constructor(data) {
     this.mode = QRMode.MODE_8BIT_BYTE;
     this.data = data;
@@ -38,9 +41,12 @@ export default class QR8bitByte {
       this.parsedData.unshift(239);
     }
   }
-  getLength(buffer) {
+  getLength() {
     return this.parsedData.length;
   }
+  /**
+   * @param {{ put: (arg0: any, arg1: number) => void; }} buffer
+   */
   write(buffer) {
     for (var i = 0, l = this.parsedData.length; i < l; i++) {
       buffer.put(this.parsedData[i], 8);

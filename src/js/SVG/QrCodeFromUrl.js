@@ -1,6 +1,6 @@
 // eslint-disable-next-line import/no-unresolved
 import { html } from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
-export default url => html`
+export default (/** @type {URL} */ url) => html`
   <svg
     xmlns="http://www.w3.org/2000/svg"
     xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -14,6 +14,7 @@ export default url => html`
           var qrcode = new QRCode(elem, {
               width : 100,
               height : 100
+           text: ${url.href}
           });
 
           function makeCode () {

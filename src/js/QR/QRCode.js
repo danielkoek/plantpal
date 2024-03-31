@@ -1,17 +1,8 @@
 import HtmlDrawer from "./HtmlDrawer.js";
 import QRCodeModel from "./QRCodeModel.js";
-import { QRErrorCorrectLevel } from "./QRMaskPattern.js";
+import { QRCodeLimitLength, QRErrorCorrectLevel } from "./QRMaskPattern.js";
 import SvgDrawer from "./SvgDrawer.js";
-/**
- * @typedef {Object} vOption
- * @property {string} text - QRCode link data
- * @property {number} width - default 256
- * @property {number} height - default 256
- * @property {number} typeNumber
- * @property {string} colorDark - "#000000"
- * @property {string} colorLight - "#ffffff"
- * @property {number} correctLevel - [L|M|Q|H]
- */
+
 export default class QRCode {
   /**
    * @name QRCode.CorrectLevel
@@ -41,36 +32,31 @@ export default class QRCode {
      * @type {vOption} _htOption
      */
     this._htOption = {
-      width: 256,
+      text: vOption.text ?? "",
+      width: vOption.width ?? 256,
       height: 256,
-      typeNumber: 4,
+      useSVG: true,
       colorDark: "#000000",
       colorLight: "#ffffff",
       correctLevel: QRErrorCorrectLevel.H,
     };
-    // Overwrites options
-    if (vOption) {
-      for (var i in vOption) {
-        this._htOption[i] = vOption[i];
-      }
-    }
 
     if (typeof el == "string") {
-      el = document.getElementById(el);
+      this._el = document.getElementById(el);
     }
-
+    this._oQRCode = new QRCodeModel(
+      this._getTypeNumber(this._htOption.text, this._htOption.correctLevel),
+      this._htOption.correctLevel
+    );
+    this._oQRCode.addData(this._htOption.text);
+    this._oQRCode.make();
+    if (this._el != null) this._el.title = this._htOption.text;
     if (this._htOption.useSVG) {
-      this._oDrawing = SvgDrawer(this._el, this._htOption);
+      this._oDrawing = new SvgDrawer(this._el, this._htOption);
+      this._oDrawing.draw(this._oQRCode);
     } else {
       this._oDrawing = new HtmlDrawer(this._el, this._htOption);
-    }
-
-    this._android = QRCode._getAndroid();
-    this._el = el;
-    this._oQRCode = null;
-
-    if (this._htOption.text) {
-      this.makeCode(this._htOption.text);
+      this._oDrawing.draw(this._oQRCode);
     }
   }
 
@@ -78,29 +64,14 @@ export default class QRCode {
     return typeof CanvasRenderingContext2D != "undefined";
   }
 
-  // android 2.x doesn't support Data-URI spec
-
-  static _getAndroid() {
-    var android = false;
-    var sAgent = navigator.userAgent;
-
-    if (/android/i.test(sAgent)) {
-      // android
-      android = true;
-      var aMat = sAgent.toString().match(/android ([0-9]\.[0-9])/i);
-
-      if (aMat && aMat[1]) {
-        android = parseFloat(aMat[1]);
-      }
-    }
-
-    return android;
-  }
+  /**
+   * @param {string } sText
+   */
   _getUTF8Length(sText) {
     var replacedText = encodeURI(sText)
       .toString()
-      .replace(/\%[0-9a-fA-F]{2}/g, "a");
-    return replacedText.length + (replacedText.length != sText ? 3 : 0);
+      .replace(/%[0-9a-fA-F]{2}/g, "a");
+    return replacedText.length + (replacedText.length != sText.length ? 3 : 0);
   }
 
   /**
@@ -151,36 +122,5 @@ export default class QRCode {
    */
   clear() {
     this._oDrawing.clear();
-  }
-  /**
-   * Make the Image from Canvas element
-   * - It occurs automatically
-   * - Android below 3 doesn't support Data-URI spec.
-   *
-   * @private
-   */
-  makeImage() {
-    if (
-      typeof this._oDrawing.makeImage == "function" &&
-      (!this._android || this._android >= 3)
-    ) {
-      this._oDrawing.makeImage();
-    }
-  }
-  /**
-   * Make the QRCode
-   *
-   * @param {String} sText link data
-   */
-  makeCode(sText) {
-    this._oQRCode = new QRCodeModel(
-      this._getTypeNumber(sText, this._htOption.correctLevel),
-      this._htOption.correctLevel
-    );
-    this._oQRCode.addData(sText);
-    this._oQRCode.make();
-    this._el.title = sText;
-    this._oDrawing.draw(this._oQRCode);
-    this.makeImage();
   }
 }
