@@ -2,6 +2,7 @@ import PlantTagService from "../API/PlantTagApi.js";
 import Loading from "../Base/Loading.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
 import "../Base/BaseComponent.js";
+import "../SVG/QrCodeFromUrl.js";
 
 /**
  * HomePage, very basic welcome home controller
@@ -39,7 +40,8 @@ export default class PlantTagPage extends SuperElement {
   render() {
     return html`
       <base-component header="Plant tag #${this.tag}">
-        ${this.searching ? Loading() : html`Found the following: `}
+        <div class="flex"></div>
+        <div class="w-32"><qr-code></qr-code></div>
       </base-component>
     `;
   }

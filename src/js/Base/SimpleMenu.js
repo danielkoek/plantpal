@@ -191,7 +191,7 @@ export default class SimpleMenu extends SuperElement {
         class="relative mx-auto flex flex-wrap items-center justify-between bg-white font-barlow shadow-xl print_hidden"
       >
         <div
-          id="Navbar_LogoMM"
+          id="Navbar_Logo"
           @click=${(/** @type {Event} */ e) => this.route(e, "/", "Home")}
           class="mr-12 flex w-8 flex-shrink-0 items-center p-2"
         >

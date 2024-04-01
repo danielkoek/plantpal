@@ -13,7 +13,7 @@
     img-src     'self' data:;
     media-src   'self';
     connect-src 'self' https://*.plantpal.nl;
-    script-src-elem 'self' https://cdn.jsdelivr.net 'unsafe-inline' https://esm.run;"
+    script-src-elem 'self' https://cdn.jsdelivr.net 'self' https://cdnjs.cloudflare.com 'unsafe-inline' https://esm.run;"
     />
     <meta name="Description" content="Homepage" />
     <title>Welcome to plantpal</title>
@@ -21,6 +21,10 @@
     <link rel="stylesheet" type="text/css" href="/css/tailwind.css" />
     <!-- All pages need these so preload-->
     <link rel="modulepreload" href="/css/tailwind.js" as="script" />
+    <script
+      type="text/javascript"
+      src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.js"
+    ></script>
     <!-- almost all pages need this, so lets preload this too-->
     <link rel="modulepreload" href="/js/Base/RouterOutlet.js" as="script" />
     <link rel="modulepreload" href="/js/Base/SimpleMenu.js" as="script" />
