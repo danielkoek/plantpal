@@ -50,7 +50,7 @@ export default class ApiBase {
         this.HandleApiErrors(response.clone());
       }
     } catch (e) {
-      showError(`Netwerkfout!`);
+      showError(`Network error!`);
       console.error(e);
     }
     return null;
@@ -82,7 +82,7 @@ export default class ApiBase {
         this.HandleApiErrors(response.clone());
       }
     } catch (e) {
-      showError(`Netwerkfout!`);
+      showError(`Network error!`);
       console.error(e);
     }
     return null;
@@ -115,7 +115,7 @@ export default class ApiBase {
         this.HandleApiErrors(response.clone());
       }
     } catch (e) {
-      showError(`Netwerkfout!`);
+      showError(`Network error!`);
       console.error(e);
     }
     return null;
@@ -173,7 +173,7 @@ export default class ApiBase {
       }
     } catch (e) {
       console.error(e);
-      showError(`NetwerkFout!`);
+      showError(`Network error!`);
     }
     return null;
   }
@@ -201,7 +201,7 @@ export default class ApiBase {
       }
     } catch (e) {
       console.error(e);
-      showError(`NetwerkFout!`);
+      showError(`Network error!`);
     }
     return null;
   }
@@ -227,7 +227,7 @@ export default class ApiBase {
     } catch (e) {
       console.warn(e);
       //No details show only status
-      showError("API geeft status code " + response.status + " terug");
+      showError("API returned error code " + response.status);
     }
   }
 }

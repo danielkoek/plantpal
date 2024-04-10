@@ -24,6 +24,13 @@ export default class Routes {
         uriPattern: "^/design$",
         roles: null,
       },
+      {
+        name: "Temp Login redirect",
+        link: null,
+        js: "../Pages/ThirdPartySignInPage.js",
+        uriPattern: "^/google-signin|microsoft-signin|linkedin-signin$",
+        roles: null,
+      },
     ];
   }
 }

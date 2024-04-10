@@ -10,10 +10,9 @@ export default class GoogleAuthentication extends ApiBase {
   }
   static getUrl() {
     let fullUrl = new URL(location.href);
-    let url = `https://${fullUrl.hostname}`;
-    console.log(fullUrl);
+    let url = `https%3A//${fullUrl.hostname}`;
     if (fullUrl.port != "443") {
-      url += ":" + fullUrl.port;
+      url += "%3A" + fullUrl.port;
     }
     return url;
   }
@@ -25,7 +24,7 @@ export default class GoogleAuthentication extends ApiBase {
     if (params.get("code") && params.get("state") === this.state) {
       // found in url, lets find them
       const token = await this.PostWithHeaders(
-        `/googletoken/token?grant_type=authorization_code` +
+        `/auth/google/token?grant_type=authorization_code` +
           `&redirect_uri=${GoogleAuthentication.getUrl()}/google-signin` +
           `&code=${params.get("code")}`,
         {},
@@ -51,10 +50,10 @@ export default class GoogleAuthentication extends ApiBase {
     const url =
       `https://accounts.google.com/o/oauth2/v2/auth?` +
       `response_type=code` +
-      `&client_id=${GoogleClientId}` +
-      `&scope=openid%20profile%20email` +
       `&state=${this.state}` +
-      `&redirect_uri=${GoogleAuthentication.getUrl()}/google-signin`;
+      `&redirect_uri=${GoogleAuthentication.getUrl()}/google-signin` +
+      `&client_id=${GoogleClientId}` +
+      `&scope=openid%20profile%20email`;
     this.authManager.setRedirectUrl(window.location.href);
     window.location.href = url;
   }
