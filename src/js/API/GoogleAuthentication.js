@@ -8,7 +8,15 @@ export default class GoogleAuthentication extends ApiBase {
     this.state = "123456";
     this.authManager = new AuthManager();
   }
-
+  static getUrl() {
+    let fullUrl = new URL(location.href);
+    let url = `https://${fullUrl.hostname}`;
+    console.log(fullUrl);
+    if (fullUrl.port != "443") {
+      url += ":" + fullUrl.port;
+    }
+    return url;
+  }
   /**
    * @returns {Promise<boolean>}
    */
@@ -18,7 +26,7 @@ export default class GoogleAuthentication extends ApiBase {
       // found in url, lets find them
       const token = await this.PostWithHeaders(
         `/googletoken/token?grant_type=authorization_code` +
-          `&redirect_uri=https://${location.hostname}/google-signin` +
+          `&redirect_uri=${GoogleAuthentication.getUrl()}/google-signin` +
           `&code=${params.get("code")}`,
         {},
         {}
@@ -46,7 +54,7 @@ export default class GoogleAuthentication extends ApiBase {
       `&client_id=${GoogleClientId}` +
       `&scope=openid%20profile%20email` +
       `&state=${this.state}` +
-      `&redirect_uri=https://${location.hostname}/google-signin`;
+      `&redirect_uri=${GoogleAuthentication.getUrl()}/google-signin`;
     this.authManager.setRedirectUrl(window.location.href);
     window.location.href = url;
   }
