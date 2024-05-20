@@ -1,7 +1,7 @@
 name = "plantpal"
 account_id = "9acd6fded49e7cb72488fdfab702bcfb"
 
-main = "build/index.html"
+main = "worker/server.mjs"
 # https://developers.cloudflare.com/workers/platform/compatibility-dates
 compatibility_date = "2023-04-20"
 workers_dev = false
