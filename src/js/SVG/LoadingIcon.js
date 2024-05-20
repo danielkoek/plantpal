@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-unresolved
 import { html } from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
 
 export default (color = "stroke-gray-500") => html`

@@ -1,5 +1,4 @@
 // for typing
-// eslint-disable-next-line no-unused-vars
 import { AssetManager } from "./assetManager.mjs";
 import { FrontendRouteManager } from "./frontendRouteManager.mjs";
 import { ApiManager } from "./apiManager.mjs";

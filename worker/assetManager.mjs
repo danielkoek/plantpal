@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-unresolved
 import __STATIC_CONTENT_MANIFEST from "__STATIC_CONTENT_MANIFEST";
 import {
   MethodNotAllowedError,

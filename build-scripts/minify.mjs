@@ -63,7 +63,7 @@ export default class Minify {
         if (minifiedLiteral) {
           content = minifiedLiteral.code;
         }
-      } catch (error) {
+      } catch {
         console.warn(
           format,
           "\x1b[33mSomething went wrong trying to html literal minify:\x1b[22m",

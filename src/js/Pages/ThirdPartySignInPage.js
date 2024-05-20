@@ -20,7 +20,7 @@ export default class ThirdPartySignInPage extends SuperElement {
     try {
       if (window.location.pathname === "/google-signin")
         await this.googleAuth.checkToken();
-    } catch (e) {
+    } catch {
       this.error = true;
     }
     if (this.authManager.isLoggedIn() && this.authManager.getRedirectUrl())

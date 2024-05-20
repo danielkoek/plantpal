@@ -1,7 +1,6 @@
 import {
   html,
   unsafeStatic,
-  // eslint-disable-next-line import/no-unresolved
 } from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
 
 import AuthManager from "../API/AuthManager.js";
@@ -64,8 +63,6 @@ export default class RouterOutlet extends SuperElement {
       var pageClass = (await import(route.js)).default;
       const tag = pageClass.getTagName;
       if (!tag) console.error("Could not find tag");
-      /* eslint-disable lit/binding-positions */
-      /* eslint-disable lit/no-invalid-html */
       this.template = html`   
         <${unsafeStatic(tag)} >    
         </${unsafeStatic(tag)}>`;

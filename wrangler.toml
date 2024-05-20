@@ -1,14 +1,13 @@
-main = "./build/index.js"
 name = "plantpal"
 account_id = "9acd6fded49e7cb72488fdfab702bcfb"
-routes = [
-	{ pattern = "plantpal.ie",custom_domain = true  },
-]
 
+main = "build/index.html"
 # https://developers.cloudflare.com/workers/platform/compatibility-dates
 compatibility_date = "2023-04-20"
 workers_dev = false
 
+
+routes = [{ pattern = "plantpal.ie", custom_domain = true }]
 [dev]
 ip = "127.0.0.1"
 port = 8443
