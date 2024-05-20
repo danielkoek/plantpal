@@ -46,6 +46,9 @@ export default class Build {
       // create file if doesn't exist
       if (!fs.existsSync("build/css/tailwind.css"))
         fs.writeFileSync("build/css/tailwind.css", css);
+      if (!fs.existsSync("build/css/tailwind.js"))
+        fs.writeFileSync("build/css/tailwind.js", cssResultModule(css));
+
       // get the old content
       const oldContentCss = fs.readFileSync("build/css/tailwind.css", "utf-8");
       const oldContentJs = fs.readFileSync("build/css/tailwind.js", "utf-8");
