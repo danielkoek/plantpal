@@ -112,7 +112,7 @@ export default class SimpleMenu extends SuperElement {
           id="Navbar_${route?.name?.replace(/ /g, "_")}"
           class="${active
             ? "font-bold underline"
-            : "font-medium"} cursor-pointer rounded-sm bg-white p-2  hover_bg-blue-200"
+            : "font-medium"} cursor-pointer rounded-sm bg-white p-2 hover_bg-blue-200"
         >
           ${route.name}
         </div>
@@ -159,7 +159,7 @@ export default class SimpleMenu extends SuperElement {
         id="Navbar_${route?.name?.replace(/ /g, "_")}"
         class="${active
           ? "font-bold underline"
-          : "font-medium"} cursor-pointer rounded bg-white p-3 hover_bg-blue-200 md_p-4 lg_mt-0  lg_inline-block"
+          : "font-medium"} cursor-pointer rounded bg-white p-3 hover_bg-blue-200 md_p-4 lg_mt-0 lg_inline-block"
       >
         ${route.name}
       </div>

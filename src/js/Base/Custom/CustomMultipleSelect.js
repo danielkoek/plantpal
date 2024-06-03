@@ -125,8 +125,7 @@ export default class CustomMultipleSelect extends SuperElement {
             ? "rounded bg-gray-200"
             : this.doNotShowFocusOnValue
               ? ""
-              : "border-green-400 border-b-2"} bg-white-1000 w-full font-barlow font-semibold text-blue-700 focus_outline-none 
-          "
+              : "border-green-400 border-b-2"} bg-white-1000 w-full font-barlow font-semibold text-blue-700 focus_outline-none"
           @change=${
             /**
              * @param {CustomChangeEvent<HTMLSelectElement>} e
