@@ -17,7 +17,7 @@ export class RouteManager {
   async getResponse(request, env) {
     const url = new URL(request.url);
     if (AssetManager.test(url)) return assetManager.handle(request, env);
-    if (AuthManager.test(url)) return authManager.handle(request);
+    if (AuthManager.test(url)) return authManager.handle(request, env);
     if (ApiManager.test(url)) return apiManager.handle(request);
     if (FrontendRouteManager.test(url))
       return frontendRouteManager.handle(request);

@@ -5,7 +5,6 @@ import ApiBase from "./ApiBase.js";
 export default class GoogleAuthentication extends ApiBase {
   constructor() {
     super();
-    this.state = "123456";
     this.authManager = new AuthManager();
   }
   static getUrl() {
@@ -21,7 +20,7 @@ export default class GoogleAuthentication extends ApiBase {
    */
   async checkToken() {
     let params = new URLSearchParams(document.location.search.substring(1));
-    if (params.get("code") && params.get("state") === this.state) {
+    if (params.get("code")) {
       // found in url, lets find them
       const token = await this.PostWithHeaders(
         `/auth/google/token?grant_type=authorization_code` +
@@ -50,7 +49,7 @@ export default class GoogleAuthentication extends ApiBase {
     const url =
       `https://accounts.google.com/o/oauth2/v2/auth?` +
       `response_type=code` +
-      `&state=${this.state}` +
+      `&state=pass-through%20value` +
       `&redirect_uri=${GoogleAuthentication.getUrl()}/google-signin` +
       `&client_id=${GoogleClientId}` +
       `&scope=openid%20profile%20email`;

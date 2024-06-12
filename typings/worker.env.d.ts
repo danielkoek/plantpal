@@ -6,8 +6,8 @@ declare module "__STATIC_CONTENT_MANIFEST" {
   export default manifest;
 }
 interface Env {
-  API_HOSTNAME: string;
-  ORIGIN: string;
+  GOOGLE_CLIENT_ID: string;
+  GOOGLE_CLIENT_SECRET: string;
   // Required by the worker adapter
   __STATIC_CONTENT: KVNamespace;
 }

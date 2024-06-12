@@ -1,4 +1,5 @@
 import { SuperElement, html } from "../Base/SuperElement.js";
+import "../Base/BaseComponent.js";
 
 /**
  * HomePage, very basic welcome home controller

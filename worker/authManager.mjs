@@ -1,10 +1,27 @@
 import { encodeBase64Url } from "./encode.mjs";
 import { MethodNotAllowedError, NotFoundError } from "./error.mjs";
 const key = "BLA";
-
 export class AuthManager {
   /**
-   * @param {unknown} part
+   *@param {string} jwt
+
+   *@returns {googleJwt} - jwtToken
+   */
+  static decodeJWT(jwt) {
+    var base64Url = jwt.split(".")[1];
+    var base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    var jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split("")
+        .map(function (c) {
+          return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2);
+        })
+        .join("")
+    );
+    return JSON.parse(jsonPayload);
+  }
+  /**
+   * @param {jwt|jwtHeader} part
    * @returns {string}
    */
   static encodeJwtPart = part =>
@@ -28,11 +45,27 @@ export class AuthManager {
     return url.pathname.startsWith("/auth");
   }
   /**
-   * @param {Request} _request
+   * @param {Request} request
+   *   @param {Env} env
    * @returns {Promise<Response>} - Response object
    */
-  // eslint-disable-next-line no-unused-vars
-  async handle(_request) {
+
+  async handle(request, env) {
+    let params = new URL(request.url).searchParams;
+    let googleResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        client_id: env.GOOGLE_CLIENT_ID,
+        client_secret: env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: params.get("redirect_uri") ?? "",
+        code: params.get("code") ?? "",
+        grant_type: "authorization_code",
+      }),
+    });
+    const info = AuthManager.decodeJWT((await googleResponse.json()).id_token);
     try {
       let alg = {
         name: "HMAC",
@@ -48,10 +81,11 @@ export class AuthManager {
         ["sign"]
       );
       const encodedPayload = AuthManager.encodeJwtPart({
-        email: "bla@bla.com",
-        LoginName: "",
+        email: info.email,
+        LoginName: info.name,
         oid: "",
         exp: Math.round(Date.now() / 1000 + 3600),
+        "http://schemas.microsoft.com/ws/2008/06/identity/claims/role": [],
       });
       const encodedHeader = AuthManager.encodeJwtPart({
         alg: "HS256",
