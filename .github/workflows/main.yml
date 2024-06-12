@@ -14,10 +14,10 @@ jobs:
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
-      - name: Use Node.js 21.x
+      - name: Use Node.js 22.x
         uses: actions/setup-node@v3
         with:
-          node-version: 21.x
+          node-version: 22.x
           cache: "npm" # cache ~/.npm in case 'npm ci' needs to run
       - name: Install NPM Dependencies
         run: npm ci
