@@ -10,7 +10,7 @@ export default class GoogleAuthentication extends ApiBase {
   static getUrl() {
     let fullUrl = new URL(location.href);
     let url = `https%3A//${fullUrl.hostname}`;
-    if (fullUrl.port != "443") {
+    if (fullUrl.port != "") {
       url += "%3A" + fullUrl.port;
     }
     return url;
