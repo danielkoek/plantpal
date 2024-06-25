@@ -6,7 +6,6 @@ declare type AccessToken = {
 declare type googleJwt = {
   email: string;
   email_verified: boolean;
-
   name: string;
   picture: string;
   given_name: string;
@@ -15,9 +14,10 @@ declare type googleJwt = {
 declare type jwt = {
   email: string;
   LoginName: string;
+  username: string;
   oid: string;
   exp: number;
-  ["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]: Array<string>;
+  role: Array<string>;
 };
 declare type jwtHeader = { alg: string; typ: string };
 

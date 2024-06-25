@@ -5,7 +5,7 @@ export class AuthManager {
   /**
    *@param {string} jwt
 
-   *@returns {googleJwt} - jwtToken
+   *@returns {googleJwt|jwt} - jwtToken
    */
   static decodeJWT(jwt) {
     var base64Url = jwt.split(".")[1];
@@ -82,10 +82,12 @@ export class AuthManager {
       );
       const encodedPayload = AuthManager.encodeJwtPart({
         email: info.email,
+        // @ts-ignore
         LoginName: info.name,
+        username: "dkoek",
         oid: "",
         exp: Math.round(Date.now() / 1000 + 3600),
-        "http://schemas.microsoft.com/ws/2008/06/identity/claims/role": [],
+        role: [],
       });
       const encodedHeader = AuthManager.encodeJwtPart({
         alg: "HS256",
