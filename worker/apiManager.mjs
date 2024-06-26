@@ -16,20 +16,19 @@ export class ApiManager {
    * @returns {Promise<Response>} - Response object
    */
   async handle(request, env) {
-    const { pathname, searchParams } = new URL(request.url);
-    if (!pathname.startsWith("/api/plant-tag"))
-      return new Response("NAH", { status: 404 });
-    const authJwt = AuthManager.decodeJWT(
-      request.headers.get("Authorization") ?? ""
-    );
-    let result = null;
-    const username = searchParams.get("user");
-    // @ts-ignore have to sort out how to do the username
-    if (username == authJwt.username && request.method == "GET") {
-      result = await env.PLANT_TAGS.get(authJwt.email);
-    }
-
     try {
+      const { pathname, searchParams } = new URL(request.url);
+      if (!pathname.startsWith("/api/plant-tag"))
+        return new Response("NAH", { status: 404 });
+      const authJwt = AuthManager.decodeJWT(
+        request.headers.get("Authorization") ?? ""
+      );
+      let result = null;
+      const username = searchParams.get("user");
+      // @ts-ignore have to sort out how to do the username
+      if (username == authJwt.username && request.method == "GET") {
+        result = await env.PLANT_TAGS.get(authJwt.email);
+      }
       if (result === null) {
         return new Response("Value not found", { status: 404 });
       }
