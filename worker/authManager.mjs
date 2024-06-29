@@ -84,7 +84,7 @@ export class AuthManager {
         email: info.email,
         // @ts-ignore
         LoginName: info.name,
-        username: "dkoek",
+        username: info.email == "contact@danielkoek.net" ? "dkoek" : "unknown",
         oid: "",
         exp: Math.round(Date.now() / 1000 + 3600),
         role: [],

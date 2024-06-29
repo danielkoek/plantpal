@@ -23,4 +23,13 @@ export default class PlantTagService extends AuthenticatedApiBase {
       ? await this.Get(url)
       : await this.GetWithHeaders(url, {});
   }
+  /**
+   * @async Gets the plant tag details
+   * @returns {Promise<Object | undefined>} info
+   * @param {PlantTagModel} plantTag
+   */
+  async setDetail(plantTag) {
+    let url = "/api/plant-tag/details";
+    return await this.Post(url, plantTag);
+  }
 }

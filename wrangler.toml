@@ -5,10 +5,10 @@ main = "worker/server.mjs"
 compatibility_date = "2023-04-20"
 workers_dev = false
 routes = [{ pattern = "plantpal.ie", custom_domain = true }]
-
-[[kv_namespaces]]
-binding = "PLANT_TAGS"
-id = "9a2ad0e282b649cdaa65a4abe39f69f5"
+kv_namespaces = [
+    { binding = "PLANT_TAGS", id = "9a2ad0e282b649cdaa65a4abe39f69f5" },
+    { binding = "PLANT_INFO", id = "43ba9e360c76492e9089bb5138541379" },
+]
 
 [dev]
 ip = "127.0.0.1"

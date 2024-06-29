@@ -1,4 +1,5 @@
-import { AuthManager } from "./authManager.mjs";
+import { PlantInfoController } from "./controllers/plantInfoController.mjs";
+import { PlantTagController } from "./controllers/plantTagController.mjs";
 import { MethodNotAllowedError, NotFoundError } from "./error.mjs";
 
 export class ApiManager {
@@ -17,28 +18,35 @@ export class ApiManager {
    */
   async handle(request, env) {
     try {
-      const { pathname, searchParams } = new URL(request.url);
-      if (!pathname.startsWith("/api/plant-tag"))
-        return new Response("NAH", { status: 404 });
-      const authJwt = AuthManager.decodeJWT(
-        request.headers.get("Authorization") ?? ""
-      );
-      let result = null;
-      const username = searchParams.get("user");
-      // @ts-ignore have to sort out how to do the username
-      if (username == authJwt.username && request.method == "GET") {
-        result = await env.PLANT_TAGS.get(authJwt.email);
-      }
-      if (result === null) {
-        return new Response("Value not found", { status: 404 });
-      }
-      var body = JSON.stringify(result);
-      var response = new Response(body);
-      response.headers.set("Content-Type", "application/json;charset=UTF-8");
-      response.headers.set("Accept-Ranges", "bytes");
-      response.headers.set("Content-Length", body.length.toString());
-      response.headers.set("Cache-Control", `private, max-age=10`);
-      return response;
+      const { pathname } = new URL(request.url);
+      if (
+        pathname.startsWith("/api/plant-info/list") &&
+        request.method == "GET"
+      )
+        return await new PlantInfoController(env).GetPlantList(request);
+      if (
+        pathname.startsWith("/api/plant-info/details") &&
+        request.method == "GET"
+      )
+        return await new PlantInfoController(env).GetDetails(request);
+      if (
+        pathname.startsWith("/api/plant-info/details") &&
+        request.method == "POST"
+      )
+        return await new PlantInfoController(env).AddNewPlantInfo(request);
+      if (
+        pathname.startsWith("/api/plant-tag/details") &&
+        request.method == "GET"
+      )
+        return await new PlantTagController(env).GetDetails(request);
+
+      if (
+        pathname.startsWith("/api/plant-tag/details") &&
+        request.method == "POST"
+      )
+        return await new PlantTagController(env).PostDetails(request);
+
+      return new Response("Unknown route", { status: 404 });
     } catch (error) {
       if (
         error instanceof MethodNotAllowedError ||
