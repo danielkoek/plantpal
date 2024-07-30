@@ -22,7 +22,7 @@ export default class Routes {
         link: null,
         js: "../Pages/DesignPage.js",
         uriPattern: "^/design$",
-        roles: null,
+        roles: [],
       },
       {
         name: "Temp Login redirect",

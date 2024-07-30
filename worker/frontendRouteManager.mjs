@@ -1,4 +1,5 @@
 import Routes from "./Routes.mjs";
+import { AuthManager } from "./authManager.mjs";
 import { MethodNotAllowedError, NotFoundError } from "./error.mjs";
 
 export class FrontendRouteManager {
@@ -14,10 +15,16 @@ export class FrontendRouteManager {
    * @param {Request} _request
    * @returns {Promise<Response>} - Response object
    */
-  // eslint-disable-next-line no-unused-vars
-  async handle(_request) {
+  async handle(request) {
     try {
       let routes = Routes.getRoutes;
+      let auth = request.headers.get("Authorization");
+      if (auth != null) {
+        const authJwt = AuthManager.decodeJWT(auth);
+        // do something with the roles
+      } else {
+        routes = routes.filter(x => x.roles == null);
+      }
       var body = JSON.stringify(routes);
       var response = new Response(body);
       response.headers.set("Content-Type", "application/json;charset=UTF-8");
