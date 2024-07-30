@@ -12,7 +12,7 @@ export class FrontendRouteManager {
     return url.pathname.endsWith("routes.json");
   }
   /**
-   * @param {Request} _request
+   * @param {Request} request
    * @returns {Promise<Response>} - Response object
    */
   async handle(request) {
