@@ -64,7 +64,7 @@ export default class CustomButton extends SuperElement {
     if (this.disabled)
       buttonCss = buttonCss.replace(/(hover_bg-|bg-)\w*-\w*/g, "bg-gray-300"); // remove the existing bg
     return html`
-      <div class="flex font-barlow">
+      <div class="flex mt-4 font-barlow">
         <button
           id="${keyId}_Button"
           class="${buttonCss} rounded p-2 text-sm no-underline focus_outline-none flex"

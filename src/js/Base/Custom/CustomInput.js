@@ -100,12 +100,12 @@ export default class CustomInput extends SuperElement {
       <div
         class="${this.error
           ? " text-red-900"
-          : ""} relative mt-4 block font-barlow text-sm font-medium leading-6"
+          : ""} relative mt-6 block font-barlow text-sm font-medium leading-6"
       >
         <label
           for="${keyId}_Input"
           class="${this.focused
-            ? "-top-8"
+            ? "-top-7"
             : "top-0 text-gray-400"} transition-moving-text absolute left-1 block py-1-5 font-medium leading-6 duration-300"
         >
           ${this.label}

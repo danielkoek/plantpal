@@ -34,7 +34,7 @@ export default class PlantInfoService extends AuthenticatedApiBase {
   }
   /**
    * @async Gets the plant tag details
-   * @returns {Promise<Object | undefined>} info
+   * @returns {Promise<KVNamespaceListKey<string,string>[]| undefined>} info
    */
   async GetAllPlantsAvailable() {
     let url = "/api/plant-info/list";

@@ -73,7 +73,8 @@ export default class Build {
     console.info(format, "Watching for file changes");
     let lastTimeFileChanged = new Map();
     let relativePath = path.relative(process.cwd(), "src");
-    fs.watch(relativePath, { recursive: true }, (_eventType, fileName) => {
+    fs.watch(relativePath, { recursive: true }, (eventType, fileName) => {
+      if (eventType != "change") return;
       const file = path.resolve(relativePath, fileName);
       const fileTimeNow = fs.statSync(file).mtimeMs;
       // if the file time now is equal to what it was, no need to update

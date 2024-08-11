@@ -33,6 +33,6 @@ export class PlantInfo {
    */
   static async GetListOfPlants(env) {
     var result = await env.PLANT_INFO.list();
-    return ModelHelper.CreateResponseFromJSON(JSON.stringify(result));
+    return ModelHelper.CreateResponseFromJSON(JSON.stringify(result.keys));
   }
 }

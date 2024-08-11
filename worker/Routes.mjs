@@ -6,16 +6,24 @@ export default class Routes {
     return [
       {
         name: "Home",
+        link: "/home",
         js: "../Pages/HomePage.js",
         uriPattern: "^/$|home",
         roles: null,
+      },
+      {
+        name: "Plant Info",
+        link: "/plant-tag-info",
+        js: "../Pages/PlantInfoPage.js",
+        uriPattern: "^/plant-tag-info$",
+        roles: [],
       },
       {
         name: "Plant tag",
         link: null,
         js: "../Pages/PlantTagPage.js",
         uriPattern: `/\\w+/tag/\\d+$`,
-        roles: null,
+        roles: [],
       },
       {
         name: "Design",

@@ -8,11 +8,10 @@ export class ModelHelper {
         status: 404,
       });
     }
-    var body = JSON.stringify(json);
-    var response = new Response(body);
+    var response = new Response(json);
     response.headers.set("Content-Type", "application/json;charset=UTF-8");
     response.headers.set("Accept-Ranges", "bytes");
-    response.headers.set("Content-Length", body.length.toString());
+    response.headers.set("Content-Length", json.length.toString());
     // 10 sec, plenty for double hits but not too long that you get caching issues
     response.headers.set("Cache-Control", `private, max-age=10`);
     return response;
