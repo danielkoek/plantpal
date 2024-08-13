@@ -8,8 +8,8 @@
   "scripts": {
     "check:typescript": "tsc -p jsconfig.json",
     "check": "run-s check:**",
-    "build:minify": " node ./build-scripts/minify.mjs",
     "build:fe": "node ./build-scripts/tailwind-to-lit.mjs",
+    "build:minify": "node ./build-scripts/minify.mjs",
     "build": "run-s build:**",
     "start:miniflare": " wrangler dev ./worker/server.mjs",
     "start:watch": "node ./build-scripts/tailwind-to-lit.mjs --watch",
