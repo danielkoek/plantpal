@@ -19,6 +19,13 @@ export default class Routes {
         roles: [],
       },
       {
+        name: "Plant page",
+        link: null,
+        js: "../Pages/PlantPage.js",
+        uriPattern: "\\/plant\\/(?<genus>\\w+)\\/(?<cultivar>\\w+)",
+        roles: null,
+      },
+      {
         name: "Plant tag",
         link: null,
         js: "../Pages/PlantTagPage.js",

@@ -53,11 +53,7 @@ export default class PlantInfoPage extends SuperElement {
                 ${DeniedIcon()}
               </div>`}
             >
-              <div class="pt-4">
-                Gebruik uw Google, LinkedIn of Microsoft account om in te loggen
-                bij de MineralenManager.nl<br />Klik op 1 van de onderstaande
-                knoppen om in te loggen.
-              </div>
+              <div class="pt-4">Would you like to delete ${s}?</div>
             </simple-modal>
           </li>`
       )}
