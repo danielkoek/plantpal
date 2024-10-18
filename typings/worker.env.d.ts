@@ -1,10 +1,4 @@
 /// <reference types="@cloudflare/workers-types" />
-
-// Required by the worker adapter
-declare module "__STATIC_CONTENT_MANIFEST" {
-  const manifest: string;
-  export default manifest;
-}
 interface Env {
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
@@ -12,11 +6,8 @@ interface Env {
   PLANT_TAGS: KVNamespace;
   PLANT_INFO: KVNamespace;
   // Required by the worker adapter
-  __STATIC_CONTENT: KVNamespace;
+  ASSETS: Fetcher;
 }
-
-type AssetManifestType = Record<string, string>;
-
 type Options = {
   defaultDocument: string;
 };

@@ -1,14 +1,15 @@
+#:schema node_modules/wrangler/config-schema.json
+compatibility_date = "2024-10-11"
 name = "plantpal"
 account_id = "9acd6fded49e7cb72488fdfab702bcfb"
 main = "worker/server.mjs"
-# https://developers.cloudflare.com/workers/platform/compatibility-dates
-compatibility_date = "2023-04-20"
 workers_dev = false
 routes = [{ pattern = "plantpal.ie", custom_domain = true }]
 kv_namespaces = [
     { binding = "PLANT_TAGS", id = "9a2ad0e282b649cdaa65a4abe39f69f5" },
     { binding = "PLANT_INFO", id = "43ba9e360c76492e9089bb5138541379" },
 ]
+assets = { directory = "./build", binding = "ASSETS", not_found_handling = "single-page-application" }
 
 [dev]
 ip = "127.0.0.1"
@@ -18,6 +19,3 @@ upstream_protocol = "https"
 
 [vars]
 GOOGLE_CLIENT_ID = "803984922853-264sirm16j1ae7l61vlfjn3reouvkr0p.apps.googleusercontent.com"
-
-[site]
-bucket = "./build"
