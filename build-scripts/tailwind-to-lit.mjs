@@ -44,19 +44,27 @@ export default class Build {
         this.tailwindFile
       );
       // create file if doesn't exist
-      if (!fs.existsSync("build/css/tailwind.css"))
-        fs.writeFileSync("build/css/tailwind.css", css);
       if (!fs.existsSync("build/css/tailwind.js"))
         fs.writeFileSync("build/css/tailwind.js", cssResultModule(css));
 
       // get the old content
-      const oldContentCss = fs.readFileSync("build/css/tailwind.css", "utf-8");
-      const oldContentJs = fs.readFileSync("build/css/tailwind.js", "utf-8");
-      if (
-        (oldContentCss.toString() !== css.toString()) |
-        (oldContentJs.toString() !== cssResultModule(css).toString())
-      ) {
-        fs.writeFileSync("build/css/tailwind.css", css);
+      const oldContentCssInHtml = fs
+        .readFileSync("build/index.html", "utf-8")
+        .toString();
+      const oldContentJs = fs
+        .readFileSync("build/css/tailwind.js", "utf-8")
+        .toString();
+      const regex = /<style>(.*?)<\/*style>/s;
+      const expectedStyle = `<style>
+        /* tailwind.css */ 
+        ${css.toString()}
+        </style>`;
+      const correctHtml = oldContentCssInHtml.replace(regex, expectedStyle);
+      if (oldContentCssInHtml !== correctHtml) {
+        fs.writeFileSync("build/index.html", correctHtml);
+        console.info(format, "New index.html generated");
+      }
+      if (oldContentJs !== cssResultModule(css).toString()) {
         fs.writeFileSync("build/css/tailwind.js", cssResultModule(css));
         console.info(format, "New tailwind file build");
       }
