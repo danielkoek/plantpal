@@ -2,6 +2,7 @@ import PlantTagService from "../API/PlantTagApi.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
 import "../Base/BaseComponent.js";
 import "../SVG/QrCodeFromUrl.js";
+import "../Components/EditPlantTag.js";
 
 /**
  * HomePage, very basic welcome home controller
@@ -30,6 +31,7 @@ export default class PlantTagPage extends SuperElement {
       if (details) {
         this.details = details;
       }
+      // console.log(details);
     } catch (e) {
       console.error(e);
       this.error = true;
@@ -40,7 +42,10 @@ export default class PlantTagPage extends SuperElement {
     return html`
       <base-component header="Plant tag #${this.tag}">
         <div class="flex"></div>
-        <div class="w-32"><qr-code></qr-code></div>
+        <div class="w-32">
+          <qr-code></qr-code>
+        </div>
+        <edit-plant-tag user=${this.user} tag=${this.tag}></edit-plant-tag>
       </base-component>
     `;
   }

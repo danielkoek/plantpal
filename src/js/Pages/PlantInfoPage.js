@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { SuperElement, html } from "../Base/SuperElement.js";
 import "../Base/BaseComponent.js";
 import PlantInfoApi from "../API/PlantInfoApi.js";
@@ -6,6 +7,7 @@ import "../Base/Custom/CustomInput.js";
 import "../Base/Custom/CustomButton.js";
 import "../Base/SimpleModal.js";
 import DeniedIcon from "../SVG/DeniedIcon.js";
+import "../Base/TableResults.js";
 
 /**
  * PlantInfoPage, very basic welcome home controller
@@ -42,22 +44,60 @@ export default class PlantInfoPage extends SuperElement {
     this.searching = false;
     this.requestUpdate("searching", true);
   }
-  showPlantList() {
-    return html`<ul>
-      ${this.plantList?.map(
-        s =>
-          html`<li class="flex">
-            <a href="/plant/${s}">${s}</a>
-            <simple-modal
+  /**
+   * @returns {TableItemResults}
+   */
+  tableResult() {
+    /**
+     * @type {Array<TableRow>}
+     */
+    const items =
+      this.plantList.map(i => {
+        /**
+  
+       * @returns {TableRow}
+       */
+        /**
+         * @type {Array<TableItem>}
+         */
+        var rowItems = [
+          { Label: "Genus", ValueString: i.split("/")[0] },
+          { Label: "Cultivar", ValueString: i.split("/")[1] },
+          {
+            Label: "Link",
+            ValueTemplate: html`<a href="/plant/${i.toLowerCase()}"
+              >/plant/${i.toLowerCase()}</a
+            >`,
+          },
+          {
+            Label: "Delete",
+            ValueTemplate: html`<simple-modal
               .customButton=${html`<div class="h-6 w-6 p-1">
                 ${DeniedIcon()}
               </div>`}
             >
-              <div class="pt-4">Would you like to delete ${s}?</div>
-            </simple-modal>
-          </li>`
-      )}
-    </ul> `;
+              <div class="pt-4">Would you like to delete ${i}?</div>
+            </simple-modal>`,
+          },
+        ];
+        return {
+          RowItems: rowItems,
+        };
+      }) ?? [];
+    return {
+      Items: items,
+    };
+  }
+  showPlantList() {
+    return html`
+      <table-results
+        noTotal
+        noPagination
+        ?searching="${this.searching}"
+        .results="${this.tableResult()}"
+      >
+      </table-results>
+    `;
   }
   async addPlant() {
     this.addingPlant = true;

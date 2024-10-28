@@ -19,6 +19,13 @@ export default class Routes {
         roles: [],
       },
       {
+        name: "Admin",
+        link: "/admin",
+        js: "../Pages/AdminPage.js",
+        uriPattern: "^/admin$",
+        roles: [],
+      },
+      {
         name: "Plant page",
         link: null,
         js: "../Pages/PlantPage.js",
