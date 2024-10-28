@@ -65,9 +65,7 @@ export default class PlantInfoPage extends SuperElement {
           { Label: "Cultivar", ValueString: i.split("/")[1] },
           {
             Label: "Link",
-            ValueTemplate: html`<a href="/plant/${i.toLowerCase()}"
-              >/plant/${i.toLowerCase()}</a
-            >`,
+            ValueTemplate: html`<a href="/plant/${i}">/plant/${i}</a>`,
           },
           {
             Label: "Delete",
