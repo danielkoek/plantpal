@@ -30,8 +30,6 @@ export default class SVGDrawing {
     var _htOption = this._htOption;
     var _el = this._el;
     var nCount = oQRCode.getModuleCount();
-    // var nWidth = Math.floor(_htOption.width / nCount);
-    // var nHeight = Math.floor(_htOption.height / nCount);
 
     this.clear();
 
@@ -71,20 +69,23 @@ export default class SVGDrawing {
         fill: _htOption.colorDark,
         width: "1",
         height: "1",
-        id: "template",
+        // calling the id a to keep it small!
+        id: "a",
       })
     );
 
     for (var row = 0; row < nCount; row++) {
       for (var col = 0; col < nCount; col++) {
         if (oQRCode.isDark(row, col)) {
-          var child = makeSVG("use", { x: String(col), y: String(row) });
-          child.setAttributeNS(
-            "http://www.w3.org/1999/xlink",
-            "href",
-            "#template"
+          svg.appendChild(
+            makeSVG("rect", {
+              fill: _htOption.colorDark,
+              width: "1",
+              height: "1",
+              x: col,
+              y: row,
+            })
           );
-          svg.appendChild(child);
         }
       }
     }

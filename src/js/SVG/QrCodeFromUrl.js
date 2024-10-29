@@ -9,7 +9,6 @@ export default class QrCodeFromUrl extends SuperElement {
     let element = this.renderRoot.querySelector("#qrcode");
     if (element)
       new QRCode(element, {
-        useSVG: true,
         text: location.href,
         width: 256,
         height: 256,
@@ -25,9 +24,8 @@ export default class QrCodeFromUrl extends SuperElement {
         xmlns="http://www.w3.org/2000/svg"
         xmlns:xlink="http://www.w3.org/1999/xlink"
         viewBox="0 0 100 100"
-      >
-        <g id="qrcode" />
-      </svg>
+        id="qrcode"
+      ></svg>
     `;
   }
 }
