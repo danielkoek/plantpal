@@ -64,15 +64,6 @@ export default class SVGDrawing {
         height: "100%",
       })
     );
-    svg.appendChild(
-      makeSVG("rect", {
-        fill: _htOption.colorDark,
-        width: "1",
-        height: "1",
-        // calling the id a to keep it small!
-        id: "a",
-      })
-    );
 
     for (var row = 0; row < nCount; row++) {
       for (var col = 0; col < nCount; col++) {
