@@ -43,7 +43,7 @@ export default class PlantTagPage extends SuperElement {
       <base-component header="Plant tag #${this.tag}">
         <div class="flex"></div>
         <div class="w-32">
-          <qr-code></qr-code>
+          <qr-code text="${location.href}"></qr-code>
         </div>
         <edit-plant-tag user=${this.user} tag=${this.tag}></edit-plant-tag>
       </base-component>
