@@ -1,19 +1,18 @@
 import { html, SuperElement } from "../Base/SuperElement.js";
+import QRCode from "../ThirdParty/qrcodeOLD.js";
 export default class QrCodeFromUrl extends SuperElement {
   constructor() {
     super();
   }
   firstUpdated() {
     let element = this.renderRoot.querySelector("#qrcode");
-
-    // @ts-ignore
-    // eslint-disable-next-line no-undef
-    new QRCode(element, {
-      width: 100,
-      height: 100,
-      useSVG: true,
-      text: location.href,
-    });
+    if (element)
+      new QRCode(element, {
+        width: 100,
+        height: 100,
+        useSVG: true,
+        text: location.href,
+      });
   }
   render() {
     return html`

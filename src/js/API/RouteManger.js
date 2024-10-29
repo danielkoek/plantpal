@@ -33,7 +33,7 @@ export default class RouteManager {
     // after 30 seconds we will remove the routes, this ensures that routes are not reused for too long
     setTimeout(() => {
       removeSessionData(this.key);
-    }, 30_000);
+    }, 10_000);
     return routes;
   }
 }
