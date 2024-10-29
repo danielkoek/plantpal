@@ -1,4 +1,4 @@
-export class QRBitBuffer {
+export default class QRBitBuffer {
   buffer = [];
   length = 0;
   get(index) {

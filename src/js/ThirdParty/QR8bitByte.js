@@ -15,7 +15,7 @@ import { QRMode } from "./QRMode.js";
 //   http://www.denso-wave.com/qrcode/faqpatent-e.html
 //
 //---------------------------------------------------------------------
-export class QR8bitByte {
+export default class QR8bitByte {
   constructor(data) {
     this.mode = QRMode.MODE_8BIT_BYTE;
     this.data = data;

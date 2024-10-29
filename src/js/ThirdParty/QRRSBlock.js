@@ -1,6 +1,6 @@
 import { QRErrorCorrectLevel } from "./QRErrorCorrectLevel.js";
 
-export class QRRSBlock {
+export default class QRRSBlock {
   /**
    * @param {number} totalCount
    * @param {number} dataCount

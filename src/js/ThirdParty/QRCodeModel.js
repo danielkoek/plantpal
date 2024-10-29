@@ -1,8 +1,8 @@
-import { QR8bitByte } from "./QR8bitByte.js";
-import { QRBitBuffer } from "./QRBitBuffer.js";
-import { QRUtil } from "./QRUtil.js";
-import { QRRSBlock } from "./QRRSBlock.js";
-import { QRPolynomial } from "./QRPolynomial.js";
+import QR8bitByte from "./QR8bitByte.js";
+import QRBitBuffer from "./QRBitBuffer.js";
+import QRUtil from "./QRUtil.js";
+import QRRSBlock from "./QRRSBlock.js";
+import QRPolynomial from "./QRPolynomial.js";
 
 export default class QRCodeModel {
   static PAD0 = 0xec;

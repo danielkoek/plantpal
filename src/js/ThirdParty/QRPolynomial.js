@@ -1,5 +1,5 @@
 import QRMath from "./QRMath.js";
-export class QRPolynomial {
+export default class QRPolynomial {
   // @ts-ignore
   constructor(num, shift) {
     this.qrMath = new QRMath();
