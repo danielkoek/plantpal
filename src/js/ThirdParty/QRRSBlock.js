@@ -35,6 +35,10 @@ export default class QRRSBlock {
     }
     return list;
   }
+  /**
+   * @param {number} typeNumber
+   * @param {number} errorCorrectLevel
+   */
   static getRsBlockTable(typeNumber, errorCorrectLevel) {
     switch (errorCorrectLevel) {
       case QRErrorCorrectLevel.L:

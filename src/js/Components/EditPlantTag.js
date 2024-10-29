@@ -1,4 +1,3 @@
-import LoadingIcon from "../SVG/LoadingIcon.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
 
 export default class EditPlantTag extends SuperElement {

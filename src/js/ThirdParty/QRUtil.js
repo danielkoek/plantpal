@@ -59,6 +59,9 @@ export default class QRUtil {
     [6, 26, 54, 82, 110, 138, 166],
     [6, 30, 58, 86, 114, 142, 170],
   ];
+  /**
+   * @param {number} data
+   */
   static getBCHTypeInfo(data) {
     var d = data << 10;
     while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
@@ -67,6 +70,9 @@ export default class QRUtil {
     }
     return ((data << 10) | d) ^ QRUtil.G15_MASK;
   }
+  /**
+   * @param {number} data
+   */
   static getBCHTypeNumber(data) {
     var d = data << 12;
     while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
@@ -75,6 +81,9 @@ export default class QRUtil {
     }
     return (data << 12) | d;
   }
+  /**
+   * @param {number} data
+   */
   static getBCHDigit(data) {
     var digit = 0;
     while (data != 0) {
@@ -83,9 +92,17 @@ export default class QRUtil {
     }
     return digit;
   }
+  /**
+   * @param {number} typeNumber
+   */
   static getPatternPosition(typeNumber) {
     return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
   }
+  /**
+   * @param {number} maskPattern
+   * @param {number} i
+   * @param {number} j
+   */
   static getMask(maskPattern, i, j) {
     switch (maskPattern) {
       case QRMaskPattern.PATTERN000:
@@ -108,6 +125,9 @@ export default class QRUtil {
         throw new Error("bad maskPattern:" + maskPattern);
     }
   }
+  /**
+   * @param {number} errorCorrectLength
+   */
   static getErrorCorrectPolynomial(errorCorrectLength) {
     var a = new QRPolynomial([1], 0);
     for (var i = 0; i < errorCorrectLength; i++) {
@@ -115,6 +135,10 @@ export default class QRUtil {
     }
     return a;
   }
+  /**
+   * @param {number} mode
+   * @param {number} type
+   */
   static getLengthInBits(mode, type) {
     if (1 <= type && type < 10) {
       switch (mode) {
@@ -159,6 +183,10 @@ export default class QRUtil {
       throw new Error("type:" + type);
     }
   }
+  /**
+   * @typedef {import('./QRCodeModel.js').default} QRCodeModel
+   * @param {QRCodeModel} qrCode
+   */
   static getLostPoint(qrCode) {
     var moduleCount = qrCode.getModuleCount();
     var lostPoint = 0;

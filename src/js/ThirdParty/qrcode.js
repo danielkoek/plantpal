@@ -1,12 +1,10 @@
-import { _getAndroid } from "./_getAndroid.js";
-import { _getTypeNumber } from "./_getTypeNumber.js";
+import { QRCodeLimitLength } from "./QRCodeLimitLength.js";
 import QRCodeModel from "./QRCodeModel.js";
 import { QRErrorCorrectLevel } from "./QRErrorCorrectLevel.js";
 import SVGDrawing from "./SVGDrawing.js";
 
 /**
  * @typedef {Object} htOption
- * @property {boolean} useSVG Whether it should render as svg
  * @property {string | null} text
  * @property {number} width 256
  * @property {number} height 256
@@ -25,7 +23,6 @@ export default class QRCode {
      * @type {htOption}
      */
     this._htOption = {
-      useSVG: true,
       text: null,
       width: 256,
       height: 256,
@@ -37,7 +34,6 @@ export default class QRCode {
 
     if (typeof vOption === "string") {
       vOption = {
-        useSVG: true,
         text: vOption,
         width: 256,
         height: 256,
@@ -50,7 +46,6 @@ export default class QRCode {
 
     // Overwrites options
     if (vOption) {
-      this._htOption.useSVG = vOption.useSVG;
       this._htOption.text = vOption.text;
       this._htOption.width = vOption.width;
       this._htOption.height = vOption.height;
@@ -62,22 +57,71 @@ export default class QRCode {
 
     if (typeof el == "string") {
       // @ts-ignore
-      el = document.getElementById(el);
+      this._el = document.getElementById(el);
+    } else {
+      this._el = el;
     }
 
-    this._android = _getAndroid();
-    this._el = el;
     this._oQRCode = null;
-    if (this._htOption.useSVG) {
-      // @ts-ignore
-      this._oDrawing = new SVGDrawing(this._el, this._htOption);
-    }
+    if (this._el) this._oDrawing = new SVGDrawing(this._el, this._htOption);
 
     if (this._htOption.text) {
       this.makeCode(this._htOption.text);
     }
   }
+  /**
+   * @param {string } sText
+   */
+  getUTF8Length(sText) {
+    var replacedText = encodeURI(sText)
+      .toString()
+      .replace(/%[0-9a-fA-F]{2}/g, "a");
+    return replacedText.length + (replacedText.length != sText.length ? 3 : 0);
+  }
+  /**
+   * Get the type by string length
+   *
+   * @private
+   * @param {String} sText
+   * @param {Number} nCorrectLevel
+   * @return {Number} type
+   */
 
+  getTypeNumber(sText, nCorrectLevel) {
+    var nType = 1;
+    var length = this.getUTF8Length(sText);
+
+    for (var i = 0, len = QRCodeLimitLength.length; i <= len; i++) {
+      var nLimit = 0;
+
+      switch (nCorrectLevel) {
+        case QRErrorCorrectLevel.L:
+          nLimit = QRCodeLimitLength[i][0];
+          break;
+        case QRErrorCorrectLevel.M:
+          nLimit = QRCodeLimitLength[i][1];
+          break;
+        case QRErrorCorrectLevel.Q:
+          nLimit = QRCodeLimitLength[i][2];
+          break;
+        case QRErrorCorrectLevel.H:
+          nLimit = QRCodeLimitLength[i][3];
+          break;
+      }
+
+      if (length <= nLimit) {
+        break;
+      } else {
+        nType++;
+      }
+    }
+
+    if (nType > QRCodeLimitLength.length) {
+      throw new Error("Too long data");
+    }
+
+    return nType;
+  }
   /**
    * Make the QRCode
    *
@@ -85,31 +129,12 @@ export default class QRCode {
    */
   makeCode(sText) {
     this._oQRCode = new QRCodeModel(
-      _getTypeNumber(sText, this._htOption.correctLevel),
+      this.getTypeNumber(sText, this._htOption.correctLevel),
       this._htOption.correctLevel
     );
     this._oQRCode.addData(sText);
     this._oQRCode.make();
-    //this._el.title = sText;
-    // @ts-ignore
-    this._oDrawing.draw(this._oQRCode);
-    this.makeImage();
-  }
-
-  /**
-   * Make the Image from Canvas element
-   * - It occurs automatically
-   * - Android below 3 doesn't support Data-URI spec.
-   *
-   * @private
-   */
-  makeImage() {
-    if (
-      typeof this._oDrawing.makeImage == "function" &&
-      (!this._android || this._android >= 3)
-    ) {
-      this._oDrawing.makeImage();
-    }
+    this._oDrawing?.draw(this._oQRCode);
   }
 
   /**

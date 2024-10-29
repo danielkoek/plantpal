@@ -1,21 +1,8 @@
 import { QRMode } from "./QRMode.js";
-
-//---------------------------------------------------------------------
-// QRCode for JavaScript
-//
-// Copyright (c) 2009 Kazuhiko Arase
-//
-// URL: http://www.d-project.com/
-//
-// Licensed under the MIT license:
-//   http://www.opensource.org/licenses/mit-license.php
-//
-// The word "QR Code" is registered trademark of
-// DENSO WAVE INCORPORATED
-//   http://www.denso-wave.com/qrcode/faqpatent-e.html
-//
-//---------------------------------------------------------------------
 export default class QR8bitByte {
+  /**
+   * @param {string} data
+   */
   constructor(data) {
     this.mode = QRMode.MODE_8BIT_BYTE;
     this.data = data;
@@ -53,9 +40,13 @@ export default class QR8bitByte {
       this.parsedData.unshift(239);
     }
   }
-  getLength(buffer) {
+  getLength() {
     return this.parsedData.length;
   }
+  /**
+   * @typedef {import('./QRBitBuffer.js').default} QRBitBuffer
+   * @param {QRBitBuffer} buffer
+   */
   write(buffer) {
     for (var i = 0, l = this.parsedData.length; i < l; i++) {
       buffer.put(this.parsedData[i], 8);

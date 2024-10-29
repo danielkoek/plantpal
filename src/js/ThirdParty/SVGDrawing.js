@@ -1,11 +1,5 @@
-// eslint-disable-next-line no-unused-vars
-import QRCode from "./QRCode.js";
-// eslint-disable-next-line no-unused-vars
-import QRCodeModel from "./QRCodeModel.js";
-
 /**
  * @typedef {Object} htOption
- * @property {boolean} useSVG Whether it should render as svg
  * @property {string | null} text
  * @property {number} width 256
  * @property {number} height 256
@@ -29,6 +23,7 @@ export default class SVGDrawing {
   }
 
   /**
+   * @typedef {import('./QRCodeModel.js').default} QRCodeModel
    * @param {QRCodeModel} oQRCode
    */
   draw(oQRCode) {

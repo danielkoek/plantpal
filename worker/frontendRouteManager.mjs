@@ -21,6 +21,9 @@ export class FrontendRouteManager {
       let auth = request.headers.get("Authorization");
       if (auth != null) {
         const authJwt = AuthManager.decodeJWT(auth);
+        if (authJwt) {
+          routes = routes.filter(x => x.roles?.filter(y => y == authJwt.email));
+        }
         // do something with the roles
       } else {
         routes = routes.filter(x => x.roles == null);
