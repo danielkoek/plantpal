@@ -1,5 +1,6 @@
 import { html, SuperElement } from "../Base/SuperElement.js";
-import QRCode from "../ThirdParty/qrcodeOLD.js";
+import QRCode from "../ThirdParty/QRCode.js";
+import { QRErrorCorrectLevel } from "../ThirdParty/QRErrorCorrectLevel.js";
 export default class QrCodeFromUrl extends SuperElement {
   constructor() {
     super();
@@ -8,10 +9,14 @@ export default class QrCodeFromUrl extends SuperElement {
     let element = this.renderRoot.querySelector("#qrcode");
     if (element)
       new QRCode(element, {
-        width: 100,
-        height: 100,
         useSVG: true,
         text: location.href,
+        width: 256,
+        height: 256,
+        typeNumber: 4,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRErrorCorrectLevel.H,
       });
   }
   render() {

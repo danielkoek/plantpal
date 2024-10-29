@@ -1,5 +1,5 @@
 // eslint-disable-next-line no-unused-vars
-import QRCode from "./qrcodeOLD.js";
+import QRCode from "./QRCode.js";
 // eslint-disable-next-line no-unused-vars
 import QRCodeModel from "./QRCodeModel.js";
 

@@ -1,5 +1,7 @@
 import { QRMaskPattern } from "./QRMaskPattern.js";
+import QRMath from "./QRMath.js";
 import { QRMode } from "./QRMode.js";
+import { QRPolynomial } from "./QRPolynomial.js";
 
 export let QRUtil = {
   PATTERN_POSITION_TABLE: [
@@ -108,11 +110,11 @@ export let QRUtil = {
   getErrorCorrectPolynomial: function (errorCorrectLength) {
     var a = new QRPolynomial([1], 0);
     for (var i = 0; i < errorCorrectLength; i++) {
-      a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0));
+      a = a.multiply(new QRPolynomial([1, new QRMath().gexp(i)], 0));
     }
     return a;
   },
-  getLengthInBits: function (mode, type) {
+  getLengthInBits(mode, type) {
     if (1 <= type && type < 10) {
       switch (mode) {
         case QRMode.MODE_NUMBER:
@@ -156,7 +158,7 @@ export let QRUtil = {
       throw new Error("type:" + type);
     }
   },
-  getLostPoint: function (qrCode) {
+  getLostPoint(qrCode) {
     var moduleCount = qrCode.getModuleCount();
     var lostPoint = 0;
     for (var row = 0; row < moduleCount; row++) {
@@ -184,8 +186,8 @@ export let QRUtil = {
         }
       }
     }
-    for (var row = 0; row < moduleCount - 1; row++) {
-      for (var col = 0; col < moduleCount - 1; col++) {
+    for (let row = 0; row < moduleCount - 1; row++) {
+      for (let col = 0; col < moduleCount - 1; col++) {
         var count = 0;
         if (qrCode.isDark(row, col)) count++;
         if (qrCode.isDark(row + 1, col)) count++;
@@ -196,8 +198,8 @@ export let QRUtil = {
         }
       }
     }
-    for (var row = 0; row < moduleCount; row++) {
-      for (var col = 0; col < moduleCount - 6; col++) {
+    for (let row = 0; row < moduleCount; row++) {
+      for (let col = 0; col < moduleCount - 6; col++) {
         if (
           qrCode.isDark(row, col) &&
           !qrCode.isDark(row, col + 1) &&
@@ -211,8 +213,8 @@ export let QRUtil = {
         }
       }
     }
-    for (var col = 0; col < moduleCount; col++) {
-      for (var row = 0; row < moduleCount - 6; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      for (let row = 0; row < moduleCount - 6; row++) {
         if (
           qrCode.isDark(row, col) &&
           !qrCode.isDark(row + 1, col) &&
@@ -227,8 +229,8 @@ export let QRUtil = {
       }
     }
     var darkCount = 0;
-    for (var col = 0; col < moduleCount; col++) {
-      for (var row = 0; row < moduleCount; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      for (let row = 0; row < moduleCount; row++) {
         if (qrCode.isDark(row, col)) {
           darkCount++;
         }
