@@ -1,8 +1,8 @@
 import PlantTagService from "../API/PlantTagApi.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
 import "../Base/BaseComponent.js";
-import "../SVG/QrCodeFromUrl.js";
 import "../Components/EditPlantTag.js";
+import "../QR/QrCode.js";
 
 /**
  * HomePage, very basic welcome home controller
