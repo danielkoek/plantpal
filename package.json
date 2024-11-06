@@ -25,7 +25,7 @@
     "@tailwindcss/forms": "^0.5.9",
     "autoprefixer": "^10.4.20",
     "cssnano": "^7.0.6",
-    "eslint": "^9.13.0",
+    "eslint": "^9.14.0",
     "eslint-plugin-lit": "^1.15.0",
     "eslint-plugin-prettier": "^5.2.1",
     "fs": "^0.0.1-security",
@@ -42,6 +42,6 @@
     "terser": "^5.36.0",
     "ts-lit-plugin": "^2.0.2",
     "typescript": "^5.6.3",
-    "wrangler": "^3.83.0"
+    "wrangler": "^3.84.1"
   }
 }
