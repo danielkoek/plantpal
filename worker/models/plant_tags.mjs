@@ -20,7 +20,7 @@ export class PlantTags {
     return new Response("Info provided not correct" + key, { status: 201 });
   }
   /**
-   * @returns {Promise<string | null>} - Response object
+   * @returns {Promise<PlantTagModel>} - Response object
    * @param {Env} env
    * @param {string} username
    * @param {string} tag
@@ -28,6 +28,7 @@ export class PlantTags {
   static async GetPlantTag(env, username, tag) {
     const key = `${username}:${tag}`;
     var result = await env.PLANT_TAGS.get(key);
+    // @ts-ignore
     return result;
   }
 }

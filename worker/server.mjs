@@ -1,8 +1,9 @@
-import { Hono } from "hono";
 import apiManager from "./apiManager.mjs";
 import { AuthManager } from "./authManager.mjs";
 import { prettyJSON } from "hono/pretty-json";
 import Routes from "./Routes.mjs";
+import { Hono } from "hono";
+
 const key = "BLA";
 /**
  * Description placeholder
@@ -26,7 +27,7 @@ app.get("/routes.json", c => {
   }
   return c.json(routes);
 });
-app.route("/api", apiManager);
+app.route("/", apiManager);
 app.post("/auth/google/token", async c => {
   const body = new URLSearchParams({
     client_id: c.env.GOOGLE_CLIENT_ID,
@@ -83,7 +84,9 @@ app.post("/auth/google/token", async c => {
     expires_in: "",
   });
 });
+
 app.all("*", async c => {
   return await c.env.ASSETS.fetch(c.req.url);
 });
+
 export default app;

@@ -15,7 +15,7 @@ export class PlantInfo {
     return new Response("Info provided not correct" + key, { status: 201 });
   }
   /**
-   * @returns {Promise<string|null>} - Response object
+   * @returns {Promise<PlantInfoModel>} - Response object
    * @param {Env} env
    * @param {string} genus
    * @param {string} name
@@ -23,10 +23,11 @@ export class PlantInfo {
   static async GetPlantInfo(env, genus, name) {
     const key = `${genus}/${name}`;
     var result = await env.PLANT_INFO.get(key);
+    // @ts-ignore
     return result;
   }
   /**
-   * @returns {Promise<Array<string>>} - Response object
+   * @returns {Promise<Array<{name:string}>>} - Response object
    * @param {Env} env
    */
   static async GetListOfPlants(env) {
