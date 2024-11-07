@@ -1,61 +1,44 @@
-import { PlantInfoController } from "./controllers/plantInfoController.mjs";
-import { PlantTagController } from "./controllers/plantTagController.mjs";
-import { MethodNotAllowedError, NotFoundError } from "./error.mjs";
+import { HTTPException } from "hono/http-exception";
+import { Hono } from "hono";
+import { prettyJSON } from "hono/pretty-json";
+import { PlantInfo } from "./models/plant_info.mjs";
+import { PlantTags } from "./models/plant_tags.mjs";
+import { AuthManager } from "./authManager.mjs";
 
-export class ApiManager {
-  /**
-   * Very simple test, if routes.json then true
-   * @param {URL} url url to check
-   * @returns {boolean} It does need to be proxied
-   */
-  static test(url) {
-    return url.pathname.startsWith("/api");
+/**
+ * Description placeholder
+ *
+ * @type {Hono<{Bindings:Env}>}
+ */
+const apiManager = new Hono();
+apiManager.use(prettyJSON());
+// @ts-ignore
+apiManager.onError((err, c) => {
+  if (err instanceof HTTPException) {
+    return c.json({ status: err.status, message: err.message }, 500);
   }
-  /**
-   * @param {Request} request
-   * @param {Env} env
-   * @returns {Promise<Response>} - Response object
-   */
-  async handle(request, env) {
-    try {
-      const { pathname } = new URL(request.url);
-      if (
-        pathname.startsWith("/api/plant-info/list") &&
-        request.method == "GET"
-      )
-        return await new PlantInfoController(env).GetPlantList(request);
-      if (
-        pathname.startsWith("/api/plant-info/details") &&
-        request.method == "GET"
-      )
-        return await new PlantInfoController(env).GetDetails(request);
-      if (
-        pathname.startsWith("/api/plant-info/details") &&
-        request.method == "POST"
-      )
-        return await new PlantInfoController(env).AddNewPlantInfo(request);
-      if (
-        pathname.startsWith("/api/plant-tag/details") &&
-        request.method == "GET"
-      )
-        return await new PlantTagController(env).GetDetails(request);
+});
+apiManager.get("/plant-info/list", async c => {
+  c.json(await PlantInfo.GetListOfPlants(c.env));
+});
+apiManager.get("/plant-info/details", async c => {
+  const genus = (c.req.queries("genus") ?? [])[0] ?? "";
+  const cultivar = (c.req.queries("cultivar") ?? [])[0] ?? "";
+  c.json(await PlantInfo.GetPlantInfo(c.env, genus, cultivar));
+});
 
-      if (
-        pathname.startsWith("/api/plant-tag/details") &&
-        request.method == "POST"
-      )
-        return await new PlantTagController(env).PostDetails(request);
-
-      return new Response("Unknown route", { status: 404 });
-    } catch (error) {
-      if (
-        error instanceof MethodNotAllowedError ||
-        error instanceof NotFoundError
-      ) {
-        return new Response("Not Found", { status: 404 });
-      }
-
-      throw error;
+apiManager.get("/plant-tag/details", async c => {
+  const username = (c.req.queries("username") ?? [])[0] ?? "";
+  const tag = (c.req.queries("tag") ?? [])[0] ?? "";
+  let auth = c.req.header("Authorization");
+  if (auth != null) {
+    const authJwt = AuthManager.decodeJWT(auth);
+    // @ts-ignore
+    if (username == authJwt.username) {
+      return c.json(await PlantTags.GetPlantTag(c.env, username, tag));
     }
   }
-}
+  return c.notFound();
+});
+
+export default apiManager;

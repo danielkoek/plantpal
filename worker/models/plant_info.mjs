@@ -1,5 +1,3 @@
-import { ModelHelper } from "./model_helper.mjs";
-
 export class PlantInfo {
   /**
    * @returns {Promise<Response>} - Response object
@@ -17,7 +15,7 @@ export class PlantInfo {
     return new Response("Info provided not correct" + key, { status: 201 });
   }
   /**
-   * @returns {Promise<Response>} - Response object
+   * @returns {Promise<string|null>} - Response object
    * @param {Env} env
    * @param {string} genus
    * @param {string} name
@@ -25,14 +23,15 @@ export class PlantInfo {
   static async GetPlantInfo(env, genus, name) {
     const key = `${genus}/${name}`;
     var result = await env.PLANT_INFO.get(key);
-    return ModelHelper.CreateResponseFromJSON(result);
+    return result;
   }
   /**
-   * @returns {Promise<Response>} - Response object
+   * @returns {Promise<Array<string>>} - Response object
    * @param {Env} env
    */
   static async GetListOfPlants(env) {
     var result = await env.PLANT_INFO.list();
-    return ModelHelper.CreateResponseFromJSON(JSON.stringify(result.keys));
+    // @ts-ignore
+    return result.keys;
   }
 }

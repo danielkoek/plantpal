@@ -1,5 +1,3 @@
-import { ModelHelper } from "./model_helper.mjs";
-
 export class PlantTags {
   /**
    * @returns {Promise<Response>} - Response object
@@ -22,14 +20,14 @@ export class PlantTags {
     return new Response("Info provided not correct" + key, { status: 201 });
   }
   /**
-   * @returns {Promise<Response>} - Response object
+   * @returns {Promise<string | null>} - Response object
    * @param {Env} env
    * @param {string} username
    * @param {string} tag
    */
-  static async GetPlantTagResponse(env, username, tag) {
+  static async GetPlantTag(env, username, tag) {
     const key = `${username}:${tag}`;
     var result = await env.PLANT_TAGS.get(key);
-    return ModelHelper.CreateResponseFromJSON(result);
+    return result;
   }
 }

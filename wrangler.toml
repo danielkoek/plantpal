@@ -1,5 +1,5 @@
 #:schema node_modules/wrangler/config-schema.json
-compatibility_date = "2024-10-11"
+compatibility_date = "2024-11-06"
 name = "plantpal"
 account_id = "9acd6fded49e7cb72488fdfab702bcfb"
 main = "worker/server.mjs"
