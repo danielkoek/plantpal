@@ -4,27 +4,6 @@ import { AuthManager } from "../authManager.mjs";
 
 export class PlantTags {
   /**
-   * @returns {Promise<Response>} - Response object
-   * @param {Env} env
-   * @param {string} body
-   */
-  static async UpdateOrCreatePlantTag(env, body) {
-    /** @type {PlantTagModel} */
-    let plantTagInfo = JSON.parse(body);
-    const key = `${plantTagInfo.Username}:${plantTagInfo.Tag}`;
-    if (
-      plantTagInfo.Username != null &&
-      plantTagInfo.CurrentPlantTag != null &&
-      plantTagInfo.Tag != null &&
-      plantTagInfo.Activities != null
-    ) {
-      await env.PLANT_TAGS.put(key, body);
-      return new Response("Created with key:" + key, { status: 201 });
-    }
-    return new Response("Info provided not correct" + key, { status: 201 });
-  }
-
-  /**
    * @param {OpenAPIHono<{Bindings: Env;}>} apiManager
    * @returns {OpenAPIHono<{Bindings: Env;}>} - Response object
    * @param {z.ZodSchema } UnauthorizedInfo
@@ -95,8 +74,9 @@ export class PlantTags {
           const authJwt = AuthManager.decodeJWT(auth);
           // @ts-ignore
           if (username == authJwt.username) {
-            const result = await PlantTags.GetPlantTag(c.env, username, tag);
-            if (result != null) return c.json(result, 200);
+            const key = `${username}:${tag}`;
+            var keyFound = await c.env.PLANT_TAGS.get(key);
+            if (keyFound != null) return c.json(JSON.parse(keyFound), 200);
             return c.json({ Message: "Not found" }, 404);
           } else {
             return c.json({ Reason: "Username does not match" }, 401);
@@ -108,15 +88,101 @@ export class PlantTags {
     return apiManager;
   }
   /**
-   * @returns {Promise<PlantTagModel | null>} - Response object
-   * @param {Env} env
-   * @param {string} username
-   * @param {string} tag
+   * @param {OpenAPIHono<{Bindings: Env;}>} apiManager
+   * @returns {OpenAPIHono<{Bindings: Env;}>} - Response object
+   * @param {z.ZodSchema } UnauthorizedInfo
    */
-  static async GetPlantTag(env, username, tag) {
-    const key = `${username}:${tag}`;
-    var result = await env.PLANT_TAGS.get(key);
-    if (result != null) return JSON.parse(result);
-    return null;
+  static AddTagDetails(apiManager, UnauthorizedInfo) {
+    apiManager.openapi(
+      createRoute({
+        security: [
+          {
+            Bearer: [],
+          },
+        ],
+        method: "post",
+        path: "api/plant-tag/details",
+        request: {
+          body: {
+            content: {
+              "application/json": {
+                schema: z
+                  .object({
+                    Username: z.string(),
+                    Tag: z.string(),
+                    CurrentPlantTag: z.string(),
+                    Activities: z.array(
+                      z
+                        .object({ Date: z.date(), Description: z.string() })
+                        .openapi("PlantTagActivities")
+                    ),
+                  })
+                  .openapi("PlantTagDetails"),
+              },
+            },
+          },
+        },
+        responses: {
+          401: {
+            content: {
+              "application/json": {
+                schema: UnauthorizedInfo,
+              },
+            },
+            description: "Unauthorized to view this content",
+          },
+          400: {
+            content: {
+              "application/json": {
+                schema: z.object({
+                  Message: z.string().openapi({
+                    example: "Not found",
+                  }),
+                }),
+              },
+            },
+            description: "Item is not found",
+          },
+          201: {
+            content: {
+              "application/json": {
+                schema: z.object({
+                  Message: z.string().openapi({
+                    example: "Created",
+                  }),
+                }),
+              },
+            },
+            description: "Created the item",
+          },
+        },
+      }),
+      async c => {
+        let auth = c.req.header("Authorization");
+        if (auth != null) {
+          const authJwt = AuthManager.decodeJWT(auth);
+          // @ts-ignore
+          if ("dkoek" == authJwt.username) {
+            /** @type {PlantTagModel} */
+            let plantTagInfo = c.req.valid("json");
+            const key = `${plantTagInfo.Username}:${plantTagInfo.Tag}`;
+            if (
+              plantTagInfo.Username != null &&
+              plantTagInfo.CurrentPlantTag != null &&
+              plantTagInfo.Tag != null &&
+              plantTagInfo.Activities != null
+            ) {
+              await c.env.PLANT_TAGS.put(key, JSON.stringify(plantTagInfo));
+              return c.json({ Message: "Created with key:" + key }, 201);
+            }
+            return c.json({ Message: "Not found" }, 400);
+          } else {
+            return c.json({ Reason: "Username does not match" }, 401);
+          }
+        }
+        return c.json({ Reason: "No Authorization header found" }, 401);
+      }
+    );
+    return apiManager;
   }
 }

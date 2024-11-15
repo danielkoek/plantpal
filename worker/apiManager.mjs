@@ -32,7 +32,10 @@ const UnauthorizedInfo = z
 
 apiManager = PlantInfo.AddList(apiManager);
 apiManager = PlantInfo.GetDetails(apiManager);
+apiManager = PlantInfo.AddDetails(apiManager, UnauthorizedInfo);
+
 apiManager = PlantTags.GetTagDetails(apiManager, UnauthorizedInfo);
+apiManager = PlantTags.AddTagDetails(apiManager, UnauthorizedInfo);
 
 apiManager.doc("/swagger.json", {
   openapi: "3.0.0",
