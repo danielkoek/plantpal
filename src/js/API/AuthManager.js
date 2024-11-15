@@ -105,10 +105,13 @@ export default class AuthManager {
     const jwt = this.decodeJWT(access_token);
     // sometimes it comes back as a string, but it has to be an array
     const roles = Array.isArray(
+      // @ts-ignore
       jwt["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]
     )
-      ? jwt["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]
-      : [jwt["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]];
+      ? // @ts-ignore
+        jwt["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]
+      : // @ts-ignore
+        [jwt["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]];
     const loginDetails = {
       AccessToken: access_token,
       Expires: jwt.exp,

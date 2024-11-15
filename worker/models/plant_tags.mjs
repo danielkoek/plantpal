@@ -163,7 +163,7 @@ export class PlantTags {
           const authJwt = AuthManager.decodeJWT(auth);
           // @ts-ignore
           if ("dkoek" == authJwt.username) {
-            /** @type {PlantTagModel} */
+            /** @type {PlantTagDetails} */
             let plantTagInfo = c.req.valid("json");
             const key = `${plantTagInfo.Username}:${plantTagInfo.Tag}`;
             if (

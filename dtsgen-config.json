@@ -1,0 +1,19 @@
+{
+  "input": {
+    "urls": ["https://plantpal.ie/swagger.json"],
+    "stdin": false
+  },
+  "target": "es2020",
+  "outputAST": false,
+  "outputFile": "./typings/dtsgen-types.d.ts",
+  "plugins": {
+    "@dtsgenerator/replace-namespace": {
+      "map": [
+        {
+          "from": [true, true, true],
+          "to": []
+        }
+      ]
+    }
+  }
+}

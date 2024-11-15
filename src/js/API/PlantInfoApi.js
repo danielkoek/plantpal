@@ -11,7 +11,7 @@ export default class PlantInfoService extends AuthenticatedApiBase {
   /**
    * @async Gets the plant tag details
    * @returns {Promise<Object | undefined>} info
-   * @param {PlantInfoModel} plantInfo User that is currently signed in
+   * @param {PlantInfoDetails} plantInfo User that is currently signed in
    */
   async SetPlantInfoDetails(plantInfo) {
     let url = "/api/plant-info/details";

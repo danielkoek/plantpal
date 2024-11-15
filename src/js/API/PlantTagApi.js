@@ -26,7 +26,7 @@ export default class PlantTagService extends AuthenticatedApiBase {
   /**
    * @async Gets the plant tag details
    * @returns {Promise<Object | undefined>} info
-   * @param {PlantTagModel} plantTag
+   * @param {PlantTagDetails} plantTag
    */
   async setDetail(plantTag) {
     let url = "/api/plant-tag/details";
