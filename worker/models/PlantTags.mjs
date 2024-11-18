@@ -72,7 +72,6 @@ export class PlantTags {
         let auth = c.req.header("Authorization");
         if (auth != null) {
           const authJwt = AuthManager.decodeJWT(auth);
-          // @ts-ignore
           if (username == authJwt.username) {
             const key = `${username}:${tag}`;
             var keyFound = await c.env.PLANT_TAGS.get(key);
@@ -161,7 +160,6 @@ export class PlantTags {
         let auth = c.req.header("Authorization");
         if (auth != null) {
           const authJwt = AuthManager.decodeJWT(auth);
-          // @ts-ignore
           if ("dkoek" == authJwt.username) {
             /** @type {PlantTagDetails} */
             // @ts-ignore

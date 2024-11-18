@@ -3,6 +3,7 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { AuthManager } from "../authManager.mjs";
 
 export class Users {
+  static key = `users`;
   /**
    * @param {OpenAPIHono<{Bindings:Env}>} apiManager
    * @returns {OpenAPIHono<{Bindings:Env}>} - Response object
@@ -70,7 +71,7 @@ export class Users {
         },
       }),
       async c => {
-        var result = await c.env.USERS.get("users");
+        var result = await c.env.USERS.get(Users.key);
         if (result != null) return c.json(JSON.parse(result), 200);
         return c.json({ Message: "Not found" }, 404);
       }
@@ -154,18 +155,16 @@ export class Users {
       }),
       async c => {
         /** @type {User} */
-        let users = c.req.valid("json");
+        let user = c.req.valid("json");
         let auth = c.req.header("Authorization");
         if (auth != null) {
           const authJwt = AuthManager.decodeJWT(auth);
-          // @ts-ignore
           if ("dkoek" == authJwt.username) {
-            const key = `users`;
-            // if (plantInfo.Cultivar != null) {
-            //   await c.env.USERS.put(key, JSON.stringify(plantInfo));
-            //   return c.json({ Message: "Created with key:" + key }, 201);
-            // }
-            return c.json({ Message: "Something went wrong" + key }, 400);
+            let result = await c.env.USERS.get(Users.key);
+            let users = result != null ? JSON.parse(result) : [];
+            users.add(user);
+            c.env.USERS.put(Users.key, JSON.stringify(users));
+            return c.json({ Message: "Created with key:" + Users.key }, 201);
           }
         }
         return c.json({ Reason: "No Authorization header found" }, 401);

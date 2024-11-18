@@ -190,7 +190,6 @@ export class PlantInfo {
         let auth = c.req.header("Authorization");
         if (auth != null) {
           const authJwt = AuthManager.decodeJWT(auth);
-          // @ts-ignore
           if ("dkoek" == authJwt.username) {
             const key = `${plantInfo.Genus}/${plantInfo.Cultivar}`;
             if (plantInfo.Cultivar != null) {

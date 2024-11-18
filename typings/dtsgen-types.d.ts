@@ -31,6 +31,24 @@ declare interface PlantTagDetails {
 declare interface UnauthorizedInfo {
     Reason: string;
 }
+declare interface User {
+    /**
+     * example:
+     * test
+     */
+    Username: string;
+    /**
+     * example:
+     * Test User
+     */
+    FullName: string;
+    /**
+     * example:
+     * test@test.com
+     */
+    Email: string;
+    Roles: string[];
+}
 declare interface WhatWhenPlantInfo {
     DateFrom: string;
     DateTo: string;
@@ -100,6 +118,52 @@ declare namespace Responses {
         /**
          * example:
          * Created
+         */
+        Message: string;
+    }
+    export interface $400 {
+        /**
+         * example:
+         * Not found
+         */
+        Message: string;
+    }
+    export type $401 = UnauthorizedInfo;
+}
+declare namespace Responses {
+    export type $200 = User[];
+    export type $401 = UnauthorizedInfo;
+    export interface $404 {
+        /**
+         * example:
+         * Not found
+         */
+        Message: string;
+    }
+}
+declare interface RequestBody {
+    /**
+     * example:
+     * test
+     */
+    Username: string;
+    /**
+     * example:
+     * Test User
+     */
+    FullName: string;
+    /**
+     * example:
+     * test@test.com
+     */
+    Email: string;
+    Roles: string[];
+}
+declare namespace Responses {
+    export interface $201 {
+        /**
+         * example:
+         * Not found
          */
         Message: string;
     }
