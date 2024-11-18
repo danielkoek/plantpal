@@ -1,7 +1,7 @@
 import { HTTPException } from "hono/http-exception";
 import { prettyJSON } from "hono/pretty-json";
-import { PlantInfo } from "./models/plant_info.mjs";
-import { PlantTags } from "./models/plant_tags.mjs";
+import { PlantInfo } from "./models/PlantInfo.mjs";
+import { PlantTags } from "./models/PlantTags.mjs";
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
 

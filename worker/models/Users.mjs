@@ -2,58 +2,32 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { AuthManager } from "../authManager.mjs";
 
-export class PlantInfo {
+export class Users {
   /**
    * @param {OpenAPIHono<{Bindings:Env}>} apiManager
    * @returns {OpenAPIHono<{Bindings:Env}>} - Response object
+   * @param {z.ZodSchema} UnauthorizedInfo
    */
-  static AddList(apiManager) {
+  static GetAllUsers(apiManager, UnauthorizedInfo) {
     apiManager.openapi(
       createRoute({
         method: "get",
-        path: "api/plant-info/list",
+        path: "api/users",
+        security: [
+          {
+            AuthorizationBearer: [],
+          },
+        ],
         request: {},
         responses: {
-          200: {
+          401: {
             content: {
               "application/json": {
-                schema: z.array(
-                  z
-                    .object({
-                      name: z.string().openapi({
-                        example: "genus/cultivar",
-                      }),
-                    })
-                    .openapi("PlantInfoItem")
-                ),
+                schema: UnauthorizedInfo,
               },
             },
-            description: "Retrieve a list of plants",
+            description: "Unauthorized to view this content",
           },
-        },
-      }),
-      async c => {
-        var result = await c.env.PLANT_INFO.list();
-        // @ts-ignore
-        return c.json(result.keys, 200);
-      }
-    );
-    return apiManager;
-  }
-
-  /**
-   * @param {OpenAPIHono<{Bindings:Env}>} apiManager
-   * @returns {OpenAPIHono<{Bindings:Env}>} - Response object
-   */
-  static GetDetails(apiManager) {
-    apiManager.openapi(
-      createRoute({
-        method: "get",
-        path: "api/plant-info/details",
-        request: {
-          query: z.object({ genus: z.string(), cultivar: z.string() }),
-        },
-        responses: {
           404: {
             content: {
               "application/json": {
@@ -70,24 +44,25 @@ export class PlantInfo {
             content: {
               "application/json": {
                 schema: z
-                  .object({
-                    Cultivar: z.string().openapi({
-                      example: "cultivar",
-                    }),
-                    Genus: z.string().openapi({
-                      example: "cultivar",
-                    }),
-                    WhatWhen: z.array(
-                      z
-                        .object({
-                          DateFrom: z.date(),
-                          DateTo: z.date(),
-                          Description: z.string(),
+                  .array(
+                    z.object({
+                      Username: z.string().openapi({
+                        example: "test",
+                      }),
+                      FullName: z.string().openapi({
+                        example: "Test User",
+                      }),
+                      Email: z.string().openapi({
+                        example: "test@test.com",
+                      }),
+                      Roles: z.array(
+                        z.string().openapi({
+                          example: "admin",
                         })
-                        .openapi("WhatWhenPlantInfo")
-                    ),
-                  })
-                  .openapi("PlantInfoDetails"),
+                      ),
+                    })
+                  )
+                  .openapi("users"),
               },
             },
             description: "Retrieve a single plant",
@@ -95,10 +70,7 @@ export class PlantInfo {
         },
       }),
       async c => {
-        const genus = (c.req.queries("genus") ?? [])[0] ?? "";
-        const cultivar = (c.req.queries("cultivar") ?? [])[0] ?? "";
-        const key = `${genus}/${cultivar}`;
-        var result = await c.env.PLANT_INFO.get(key);
+        var result = await c.env.USERS.get("users");
         if (result != null) return c.json(JSON.parse(result), 200);
         return c.json({ Message: "Not found" }, 404);
       }
@@ -111,39 +83,36 @@ export class PlantInfo {
    * @returns {OpenAPIHono<{Bindings: Env;}>} - Response object
    * @param {z.ZodSchema} UnauthorizedInfo
    */
-  static AddDetails(apiManager, UnauthorizedInfo) {
+  static AddUser(apiManager, UnauthorizedInfo) {
     apiManager.openapi(
       createRoute({
         method: "post",
-        path: "api/plant-info/details",
+        path: "api/users",
         security: [
           {
-            Bearer: [],
+            AuthorizationBearer: [],
           },
         ],
         request: {
           body: {
             content: {
               "application/json": {
-                schema: z
-                  .object({
-                    Cultivar: z.string().openapi({
-                      example: "cultivar",
-                    }),
-                    Genus: z.string().openapi({
-                      example: "cultivar",
-                    }),
-                    WhatWhen: z.array(
-                      z
-                        .object({
-                          DateFrom: z.date(),
-                          DateTo: z.date(),
-                          Description: z.string(),
-                        })
-                        .openapi("WhatWhenPlantInfo")
-                    ),
-                  })
-                  .openapi("PlantInfoDetails"),
+                schema: z.object({
+                  Username: z.string().openapi({
+                    example: "test",
+                  }),
+                  FullName: z.string().openapi({
+                    example: "Test User",
+                  }),
+                  Email: z.string().openapi({
+                    example: "test@test.com",
+                  }),
+                  Roles: z.array(
+                    z.string().openapi({
+                      example: "admin",
+                    })
+                  ),
+                }),
               },
             },
           },
@@ -185,18 +154,17 @@ export class PlantInfo {
       }),
       async c => {
         /** @type {PlantInfoDetails} */
-        // @ts-ignore
-        let plantInfo = c.req.valid("json");
+        let users = c.req.valid("json");
         let auth = c.req.header("Authorization");
         if (auth != null) {
           const authJwt = AuthManager.decodeJWT(auth);
           // @ts-ignore
           if ("dkoek" == authJwt.username) {
-            const key = `${plantInfo.Genus}/${plantInfo.Cultivar}`;
-            if (plantInfo.Cultivar != null) {
-              await c.env.PLANT_INFO.put(key, JSON.stringify(plantInfo));
-              return c.json({ Message: "Created with key:" + key }, 201);
-            }
+            const key = `users`;
+            // if (plantInfo.Cultivar != null) {
+            //   await c.env.USERS.put(key, JSON.stringify(plantInfo));
+            //   return c.json({ Message: "Created with key:" + key }, 201);
+            // }
             return c.json({ Message: "Something went wrong" + key }, 400);
           }
         }

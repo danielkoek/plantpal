@@ -13,7 +13,7 @@ export class PlantTags {
       createRoute({
         security: [
           {
-            Bearer: [],
+            AuthorizationBearer: [],
           },
         ],
         method: "get",
@@ -97,7 +97,7 @@ export class PlantTags {
       createRoute({
         security: [
           {
-            Bearer: [],
+            AuthorizationBearer: [],
           },
         ],
         method: "post",
