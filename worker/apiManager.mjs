@@ -20,10 +20,15 @@ apiManager.onError((err, c) => {
     return c.json({ status: err.status, message: err.message }, 500);
   }
 });
-apiManager.openAPIRegistry.registerComponent("securitySchemes", "Bearer", {
-  type: "http",
-  scheme: "bearer",
-});
+apiManager.openAPIRegistry.registerComponent(
+  "securitySchemes",
+  "AuthorizationBearer",
+  {
+    type: "http",
+    scheme: "bearer",
+    bearerFormat: "JWT",
+  }
+);
 const UnauthorizedInfo = z
   .object({
     Reason: z.string(),

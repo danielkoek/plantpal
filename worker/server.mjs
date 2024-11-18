@@ -20,12 +20,18 @@ app.get("/routes.json", c => {
     const authJwt = AuthManager.decodeJWT(auth);
     if (authJwt) {
       routes = routes.filter(x => x.roles?.filter(y => y == authJwt.email));
+      // if the user is logged in, we can safely let him keep the routes for 2 min
+      // but we give it a long time to revalidate, because it is likely not a issue
+      return c.json(routes, 200, {
+        "Cache-Control": "private, max-age=120, stale-while-revalidate=86400",
+      });
     }
     // do something with the roles
   } else {
     routes = routes.filter(x => x.roles == null);
   }
-  return c.json(routes);
+  // user is not logged in yet, so we don't know when the user is going to log in, give it only one second to refresh
+  return c.json(routes, 200, { "Cache-Control": "private, max-age=1" });
 });
 app.route("/", apiManager);
 app.post("/auth/google/token", async c => {
