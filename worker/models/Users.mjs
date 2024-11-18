@@ -62,7 +62,7 @@ export class Users {
                       ),
                     })
                   )
-                  .openapi("users"),
+                  .openapi("User"),
               },
             },
             description: "Retrieve a single plant",
