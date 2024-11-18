@@ -43,9 +43,9 @@ export class Users {
           200: {
             content: {
               "application/json": {
-                schema: z
-                  .array(
-                    z.object({
+                schema: z.array(
+                  z
+                    .object({
                       Username: z.string().openapi({
                         example: "test",
                       }),
@@ -61,8 +61,8 @@ export class Users {
                         })
                       ),
                     })
-                  )
-                  .openapi("User"),
+                    .openapi("User")
+                ),
               },
             },
             description: "Retrieve a single plant",
@@ -153,7 +153,7 @@ export class Users {
         },
       }),
       async c => {
-        /** @type {PlantInfoDetails} */
+        /** @type {User} */
         let users = c.req.valid("json");
         let auth = c.req.header("Authorization");
         if (auth != null) {
