@@ -18,7 +18,7 @@ export default class AdminPage extends SuperElement {
           Username: "dkoek",
           FullName: "Daniël Koek",
           Email: "contact@danielkoek.net",
-          Roles: ["Admin"],
+          Roles: ["admin"],
         },
       ],
     };
@@ -44,6 +44,7 @@ export default class AdminPage extends SuperElement {
           { Label: "Full Name", ValueString: i.FullName },
           { Label: "Username", ValueString: i.Username },
           { Label: "Email", ValueString: i.Email },
+          { Label: "Roles", ValueString: i.Roles.join(",") },
         ];
         return {
           RowItems: rowItems,

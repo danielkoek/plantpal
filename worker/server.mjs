@@ -18,20 +18,22 @@ app.get("/routes.json", c => {
   let auth = c.req.header("Authorization");
   if (auth != null) {
     const authJwt = AuthManager.decodeJWT(auth);
-    if (authJwt) {
-      routes = routes.filter(x => x.roles?.filter(y => y == authJwt.email));
-      // if the user is logged in, we can safely let him keep the routes for 2 min
-      // but we give it a long time to revalidate, because it is likely not a issue
-      return c.json(routes, 200, {
-        "Cache-Control": "private, max-age=120, stale-while-revalidate=86400",
-      });
-    }
-    // do something with the roles
-  } else {
-    routes = routes.filter(x => x.roles == null);
+    routes = routes.filter(x =>
+      x.roles.filter(y => authJwt.roles.some(r => y == r))
+    );
+    // if the user is logged in, we can safely let him keep the routes for 2 min
+    // but we give it a long time to revalidate, because it is likely not a issue
+    return c.json(routes, 200, {
+      "Cache-Control": "private, max-age=120, stale-while-revalidate=86400",
+    });
   }
+
   // user is not logged in yet, so we don't know when the user is going to log in, give it only one second to refresh
-  return c.json(routes, 200, { "Cache-Control": "private, max-age=1" });
+  return c.json(
+    routes.filter(x => x.roles.length == 0),
+    200,
+    { "Cache-Control": "private, max-age=1" }
+  );
 });
 app.route("/", apiManager);
 app.post("/auth/google/token", async c => {
@@ -50,7 +52,7 @@ app.post("/auth/google/token", async c => {
     body: body,
   });
   let response = await googleResponse.json();
-  const info = AuthManager.decodeJWT(response.id_token);
+  const info = AuthManager.decodeGoogleJWT(response.id_token);
   let alg = {
     name: "HMAC",
     hash: {
@@ -66,12 +68,11 @@ app.post("/auth/google/token", async c => {
   );
   const encodedPayload = AuthManager.encodeJwtPart({
     email: info.email,
-    // @ts-ignore
     LoginName: info.name,
     username: info.email == "contact@danielkoek.net" ? "dkoek" : "unknown",
     oid: "",
     exp: Math.round(Date.now() / 1000 + 3600),
-    role: [],
+    roles: ["admin"],
   });
   const encodedHeader = AuthManager.encodeJwtPart({
     alg: "HS256",

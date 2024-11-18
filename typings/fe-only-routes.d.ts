@@ -18,8 +18,8 @@ declare type Route = {
   js?: string;
   // url pattern to match, if match, then display this page
   uriPattern?: string;
-  // roles indicating who can see this page, null is anybody
-  roles: Array<string> | null;
+  // roles indicating who can see this page, empty is anybody
+  roles: Array<string>;
   // if filled, the menu has sub items
   routes?: Array<Route>;
 };

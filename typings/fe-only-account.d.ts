@@ -17,7 +17,7 @@ declare type jwt = {
   username: string;
   oid: string;
   exp: number;
-  role: Array<string>;
+  roles: Array<string>;
 };
 declare type jwtHeader = { alg: string; typ: string };
 

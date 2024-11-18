@@ -1,14 +1,20 @@
 import { encodeBase64Url } from "./encode.mjs";
 export class AuthManager {
   /**
-   *@param {string} jwt
-
-   *@returns {googleJwt|jwt} - jwtToken
+   * @param {string} jwt
+   * @returns {jwt} - jwtToken
    */
   static decodeJWT(jwt) {
-    var base64Url = jwt.split(".")[1];
-    var base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    var jsonPayload = decodeURIComponent(
+    return JSON.parse(AuthManager.jwtToJsonString(jwt));
+  }
+  /**
+   * @param {string} jwt
+   * @returns {string} - decoded json
+   */
+  static jwtToJsonString(jwt) {
+    const base64Url = jwt.split(".")[1];
+    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    return decodeURIComponent(
       atob(base64)
         .split("")
         .map(function (c) {
@@ -16,7 +22,13 @@ export class AuthManager {
         })
         .join("")
     );
-    return JSON.parse(jsonPayload);
+  }
+  /**
+   * @param {string} jwt
+   * @returns {googleJwt} - jwtToken
+   */
+  static decodeGoogleJWT(jwt) {
+    return JSON.parse(AuthManager.jwtToJsonString(jwt));
   }
   /**
    * @param {jwt|jwtHeader} part
@@ -29,7 +41,6 @@ export class AuthManager {
     );
 
   /**
-
    * @param {ArrayBufferLike} buf
    * @returns {string}
    */
