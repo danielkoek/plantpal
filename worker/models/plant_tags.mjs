@@ -164,6 +164,7 @@ export class PlantTags {
           // @ts-ignore
           if ("dkoek" == authJwt.username) {
             /** @type {PlantTagDetails} */
+            // @ts-ignore
             let plantTagInfo = c.req.valid("json");
             const key = `${plantTagInfo.Username}:${plantTagInfo.Tag}`;
             if (

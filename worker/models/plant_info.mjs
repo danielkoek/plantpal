@@ -185,6 +185,7 @@ export class PlantInfo {
       }),
       async c => {
         /** @type {PlantInfoDetails} */
+        // @ts-ignore
         let plantInfo = c.req.valid("json");
         let auth = c.req.header("Authorization");
         if (auth != null) {
