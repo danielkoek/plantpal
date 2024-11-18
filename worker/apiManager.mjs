@@ -4,6 +4,7 @@ import { PlantInfo } from "./models/PlantInfo.mjs";
 import { PlantTags } from "./models/PlantTags.mjs";
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
+import { Users } from "./models/Users.mjs";
 
 /**
  * Description placeholder
@@ -41,6 +42,9 @@ apiManager = PlantInfo.AddDetails(apiManager, UnauthorizedInfo);
 
 apiManager = PlantTags.GetTagDetails(apiManager, UnauthorizedInfo);
 apiManager = PlantTags.AddTagDetails(apiManager, UnauthorizedInfo);
+
+apiManager = Users.GetAllUsers(apiManager, UnauthorizedInfo);
+apiManager = Users.AddUser(apiManager, UnauthorizedInfo);
 
 apiManager.doc("/swagger.json", {
   openapi: "3.0.0",
