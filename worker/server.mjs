@@ -4,7 +4,6 @@ import { prettyJSON } from "hono/pretty-json";
 import Routes from "./Routes.mjs";
 import { Hono } from "hono";
 
-const key = "BLA";
 /**
  * Description placeholder
  *
@@ -61,7 +60,7 @@ app.post("/auth/google/token", async c => {
   };
   let keyImport = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(key),
+    new TextEncoder().encode(c.env.JWT_TOKEN_KEY),
     alg,
     false,
     ["sign"]
