@@ -61,9 +61,6 @@ export default class SimpleMenu extends SuperElement {
     this.requestUpdate();
     this.menu = [];
     this.breadCrumbs = [];
-
-    // this.breadCrumbs.push(this.getBreadcrumbTemplate("/home", "Home"));
-
     let routes = this.allRoutes;
     routes = filterNonEmptyName(routes);
     routes.map(route => {
@@ -75,37 +72,6 @@ export default class SimpleMenu extends SuperElement {
 
   /**
    * @param {Route} route
-   * @returns {html}
-   */
-  getSubmenuItem(route) {
-    let active = currentRoutes([route]).length === 1;
-    if (active)
-      this.breadCrumbs.push({ link: route.link ?? "", text: route.name ?? "" });
-    let submenu;
-    if (route.routes != null)
-      submenu = route.routes.map(r => this.getSubmenuItem(r));
-    if (route.link == null) return;
-    return html`<a
-        class="group bg-white text-blue-500"
-        @click=${(/** @type {Event} */ e) => {
-          e.preventDefault();
-          if (route.link) this.route(e, route.link, route.name ?? "");
-        }}
-        href="${route.link}"
-        ><div
-          id="Navbar_${route?.name?.replace(/ /g, "_")}"
-          class="${active
-            ? "font-bold underline"
-            : "font-medium"} cursor-pointer rounded-sm bg-white p-2 hover_bg-blue-200"
-        >
-          ${route.name}
-        </div>
-      </a>
-      ${submenu ? html`<div class="pl-4">${submenu}</div>` : ""}`;
-  }
-
-  /**
-   * @param {Route} route
    */
   getMenuItems(route) {
     let active = currentRoutes([route]).length === 1;
@@ -113,22 +79,18 @@ export default class SimpleMenu extends SuperElement {
     //home is already done by default
     if (active && route.name !== "Home")
       this.breadCrumbs.push({ link: route.link ?? "", text: route.name ?? "" });
-    let submenu;
+
+    /**
+     * @type {html}
+     */
+    let submenuItems = [];
     // build the submenu
     if (route.routes != null) {
-      var items = route.routes
+      submenuItems = route.routes
         .map(r => this.getSubmenuItem(r))
         .filter(x => x != null); // remove nulls or undefined
-      if (items.length > 0)
-        submenu = html`
-          <div
-            class="bg-white pl-8 group-hover_block md_absolute md_hidden md_rounded md_border md_pl-0"
-          >
-            ${items.map(item => html`<div>${item}</div>`)}
-          </div>
-        `;
     } else {
-      // no menu item if route and link is empty
+      // no menu item if there is no sub menu items and link is empty
       if (route.link === null) return;
     }
 
@@ -143,13 +105,50 @@ export default class SimpleMenu extends SuperElement {
         id="Navbar_${route?.name?.replace(/ /g, "_")}"
         class="${active
           ? "border-indigo-500"
-          : "border-transparent"} cursor-pointer border-b-2 bg-white px-3 py-2 hover_border-gray-500 hover_text-blue-700"
+          : "border-transparent"} cursor-pointer border-b-2 bg-white px-3 py-2 hover_text-blue-700 group-hover_border-gray-500"
       >
         ${route.name}
       </div>
-      ${submenu}
+      ${submenuItems.length > 0
+        ? html`
+            <div class="bg-white pl-8 group-hover_block md_absolute md_hidden">
+              ${submenuItems.map((/** @type {html} */ item) => item)}
+            </div>
+          `
+        : ``}
     </a>`;
   }
+  /**
+   * @param {Route} route
+   * @returns {html}
+   */
+  getSubmenuItem(route) {
+    let active = currentRoutes([route]).length === 1;
+    if (active)
+      this.breadCrumbs.push({ link: route.link ?? "", text: route.name ?? "" });
+    let submenu;
+    if (route.routes != null)
+      submenu = route.routes.map(r => this.getSubmenuItem(r));
+    //if (route.link == null) return;
+    return html`<a
+        class="bg-white text-blue-500 hover_bg-blue-200"
+        @click=${(/** @type {Event} */ e) => {
+          e.preventDefault();
+          if (route.link) this.route(e, route.link, route.name ?? "");
+        }}
+        href="${route.link ?? "#"}"
+        ><div
+          id="Navbar_${route?.name?.replace(/ /g, "_")}"
+          class="${active
+            ? "border-indigo-500"
+            : "border-transparent"} cursor-pointer rounded-sm border-b-2 bg-white px-3 py-2 hover_border-gray-500 hover_text-blue-700"
+        >
+          ${route.name}
+        </div>
+      </a>
+      ${submenu ? html`<div class="pl-4">${submenu}</div>` : ""}`;
+  }
+
   /**
    * @param {string} href
    * @param {Event} e

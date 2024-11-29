@@ -12,8 +12,42 @@ import { Hono } from "hono";
 const app = new Hono();
 app.use(prettyJSON());
 
-app.get("/routes.json", c => {
+app.get("/routes.json", async c => {
   let routes = Routes.getRoutes;
+  // add plant routes!
+  let plants = (await c.env.PLANT_INFO.list()).keys;
+  /**
+   * * @type {Route}
+   */
+  let plantRoute = {
+    name: "Plants",
+    uriPattern: "^/plant$",
+    roles: [],
+    routes: [],
+  };
+  plants.forEach(plantItem => {
+    let [genus, cultivar] = plantItem.name.split("/");
+    let GenusRoute = plantRoute.routes?.find(x => x.name == genus);
+    /**
+     * * @type {Route}
+     */
+    let route = {
+      name: cultivar,
+      link: "/plant/" + genus + "/" + cultivar,
+      js: "../Pages/PlantPage.js",
+      uriPattern: "^/plant/" + genus + "/" + cultivar + "$",
+      roles: [],
+    };
+    if (GenusRoute) GenusRoute.routes?.push(route);
+    else
+      plantRoute.routes?.push({
+        name: genus,
+        uriPattern: "^/plant/" + genus + "$",
+        roles: [],
+        routes: [route],
+      });
+  });
+  routes.push(plantRoute);
   let auth = c.req.header("Authorization");
   if (auth != null) {
     const authJwt = AuthManager.decodeJWT(auth);
