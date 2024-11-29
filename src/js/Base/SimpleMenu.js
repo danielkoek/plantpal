@@ -24,7 +24,7 @@ export default class SimpleMenu extends SuperElement {
      */
     this.menu = [];
     /**
-     * @type {string[]}
+     * @type {{link:string, text:string}[]}
      */
     this.breadCrumbs = [];
     /**
@@ -62,7 +62,7 @@ export default class SimpleMenu extends SuperElement {
     this.menu = [];
     this.breadCrumbs = [];
 
-    this.breadCrumbs.push(this.getBreadcrumbTemplate("/home", "Home"));
+    // this.breadCrumbs.push(this.getBreadcrumbTemplate("/home", "Home"));
 
     let routes = this.allRoutes;
     routes = filterNonEmptyName(routes);
@@ -72,21 +72,7 @@ export default class SimpleMenu extends SuperElement {
     this.loading = false;
     this.requestUpdate();
   }
-  /**
-   * @param {string} link - link to the place to route to
-   * @param {string} name - name to display
-   */
-  getBreadcrumbTemplate(link, name) {
-    return html`<span>
-      <span
-        id="Navbar_Breadcrumbs_${name.replace(/ /g, "_")}"
-        class="cursor-pointer text-sm font-medium"
-        @click=${(/** @type {Event} */ e) => this.route(e, link, name)}
-      >
-        ${name}
-      </span>
-    </span>`;
-  }
+
   /**
    * @param {Route} route
    * @returns {html}
@@ -94,9 +80,7 @@ export default class SimpleMenu extends SuperElement {
   getSubmenuItem(route) {
     let active = currentRoutes([route]).length === 1;
     if (active)
-      this.breadCrumbs.push(
-        this.getBreadcrumbTemplate(route.link ?? "", route.name ?? "")
-      );
+      this.breadCrumbs.push({ link: route.link ?? "", text: route.name ?? "" });
     let submenu;
     if (route.routes != null)
       submenu = route.routes.map(r => this.getSubmenuItem(r));
@@ -128,10 +112,9 @@ export default class SimpleMenu extends SuperElement {
     //check that within this route or sub routes 1 is active
     //home is already done by default
     if (active && route.name !== "Home")
-      this.breadCrumbs.push(
-        this.getBreadcrumbTemplate(route.link ?? "", route.name ?? "")
-      );
+      this.breadCrumbs.push({ link: route.link ?? "", text: route.name ?? "" });
     let submenu;
+    // build the submenu
     if (route.routes != null) {
       var items = route.routes
         .map(r => this.getSubmenuItem(r))
@@ -145,11 +128,12 @@ export default class SimpleMenu extends SuperElement {
           </div>
         `;
     } else {
+      // no menu item if route and link is empty
       if (route.link === null) return;
     }
 
     return html`<a
-      class="group bg-white text-blue-700"
+      class="group bg-white text-blue-500"
       @click=${(/** @type {Event} */ e) => {
         e.preventDefault();
         if (route.link) this.route(e, route.link, route.name ?? "");
@@ -158,8 +142,8 @@ export default class SimpleMenu extends SuperElement {
       ><div
         id="Navbar_${route?.name?.replace(/ /g, "_")}"
         class="${active
-          ? "font-bold underline"
-          : "font-medium"} cursor-pointer rounded bg-white p-3 hover_bg-blue-200 md_p-4 lg_mt-0 lg_inline-block"
+          ? "border-indigo-500"
+          : "border-transparent"} cursor-pointer border-b-2 bg-white px-3 py-2 hover_border-gray-500 hover_text-blue-700"
       >
         ${route.name}
       </div>
@@ -188,12 +172,12 @@ export default class SimpleMenu extends SuperElement {
     return html`
       <!--NAV-->
       <nav
-        class="relative mx-auto flex flex-wrap items-center justify-between bg-white font-barlow shadow-xl print_hidden"
+        class="relative flex flex-wrap items-center justify-between mx-auto bg-white shadow font-barlow print_hidden"
       >
         <div
           id="Navbar_Logo"
           @click=${(/** @type {Event} */ e) => this.route(e, "/", "Home")}
-          class="mr-12 flex w-8 flex-shrink-0 items-center p-2"
+          class="flex items-center flex-shrink-0 w-8 p-2 mr-12"
         >
           <a href="/">
             <div class="w-8">${LogoSvg()}</div>
@@ -207,18 +191,18 @@ export default class SimpleMenu extends SuperElement {
           ></burger-icon>
         </div>
         <div
-          class="${this.collapse
-            ? ""
-            : "hidden"} block w-full flex-grow lg_flex lg_w-auto lg_items-center"
+          class="${
+            this.collapse ? "" : "hidden"
+          } block w-full flex-grow space-x-4 lg_flex lg_w-auto lg_items-center"
         >
           ${this.loading ? this.loadingTemplate() : this.menu}
           <div class="text-sm lg_flex-grow"></div>
-          <div class="min-w-1-4 flex items-center bg-gray-100 p-6">
+          <div class="flex items-center p-2 px-6 bg-gray-100 min-w-1-4">
             <div class="flex-grow pr-4">
               <div
-                class="${this.authManager.getLoginName()
-                  ? ""
-                  : "hidden"} text-xs"
+                class="${
+                  this.authManager.getLoginName() ? "" : "hidden"
+                } text-xs"
               >
                 Logged in as:
               </div>
@@ -226,28 +210,73 @@ export default class SimpleMenu extends SuperElement {
                 ${this.authManager.getLoginName()}
               </div>
             </div>
-            ${this.authManager.isLoggedIn()
-              ? html` <custom-button
-                  id="Navbar_Logout"
-                  @click=${() => this.authManager.logout()}
-                  textOfButton="Logout"
-                ></custom-button>`
-              : html`<custom-button
-                  id="Navbar_Login"
-                  @click=${() => this.login()}
-                  textOfButton="Login"
-                ></custom-button>`}
+            <div>
+              ${
+                this.authManager.isLoggedIn()
+                  ? html` <custom-button
+                      id="Navbar_Logout"
+                      @click=${() => this.authManager.logout()}
+                      textOfButton="Logout"
+                    ></custom-button>`
+                  : html`<custom-button
+                      id="Navbar_Login"
+                      @click=${() => this.login()}
+                      textOfButton="Login"
+                    ></custom-button>`
+              }
+            </div>
           </div>
         </div>
       </nav>
-      <div
-        class="mb-4 bg-gray-100 p-3 pl-8 font-barlow print_hidden"
-        id="Navbar_Breadcrumbs"
-      >
-        ${this.breadCrumbs.map(
-          (b, i) => html`${b}${i !== this.breadCrumbs.length - 1 ? "/" : ""}`
-        )}
-      </div>
+      <nav class="flex bg-white shadow" aria-label="Breadcrumb">
+        <ol role="list" class="flex px-6 space-x-4">
+          <li class="flex">
+            <div class="flex items-center">
+              <a href="/home" class="p-2 text-gray-400 hover_text-gray-500">
+                <svg
+                  class="size-5 shrink-0"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                  data-slot="icon"
+                >
+                  <path
+                    fill-rule="evenodd"
+                    d="M9.293 2.293a1 1 0 0 1 1.414 0l7 7A1 1 0 0 1 17 11h-1v6a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6H3a1 1 0 0 1-.707-1.707l7-7Z"
+                    clip-rule="evenodd"
+                  ></path>
+                </svg>
+                <span class="sr-only">Home</span>
+              </a>
+            </div>
+          </li>
+          ${this.breadCrumbs.map(
+            b => html`
+              <li class="flex">
+                <div class="flex items-center">
+                  <svg
+                    class="h-8 shrink-0 text-gray-200"
+                    viewBox="0 0 24 44"
+                    preserveAspectRatio="none"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M.293 0l22 22-22 22h1.414l22-22-22-22H.293z"
+                    ></path>
+                  </svg>
+                  <a
+                    href="${b.link}"
+                    class="ml-4 text-sm font-medium text-gray-500 hover_text-gray-700"
+                    >${b.text}</a
+                  >
+                </div>
+              </li>
+            `
+          )}
+          </li>
+        </ol>
+      </nav>
     `;
   }
   loadingTemplate() {

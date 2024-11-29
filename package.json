@@ -22,7 +22,7 @@
     "deploy-dev": "wrangler deploy ./worker/server.mjs"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20241112.0",
+    "@cloudflare/workers-types": "^4.20241127.0",
     "@dtsgenerator/replace-namespace": "^1.7.0",
     "@tailwindcss/forms": "^0.5.9",
     "autoprefixer": "^10.4.20",
@@ -39,17 +39,17 @@
     "npm-run-all": "^4.1.5",
     "postcss": "^8.4.49",
     "postcss-cli": "^11.0.0",
-    "prettier": "^3.3.3",
+    "prettier": "^3.4.1",
     "prettier-plugin-tailwindcss": "^0.6.9",
     "tailwindcss": "^3.4.15",
     "terser": "^5.36.0",
     "ts-lit-plugin": "^2.0.2",
-    "typescript": "^5.6.3",
-    "wrangler": "^3.89.0"
+    "typescript": "^5.7.2",
+    "wrangler": "^3.91.0"
   },
   "dependencies": {
-    "@hono/swagger-ui": "^0.4.1",
-    "@hono/zod-openapi": "^0.18.0",
-    "hono": "^4.6.11"
+    "@hono/swagger-ui": "^0.5.0",
+    "@hono/zod-openapi": "^0.18.2",
+    "hono": "^4.6.12"
   }
 }
