@@ -111,7 +111,9 @@ export default class SimpleMenu extends SuperElement {
       </div>
       ${submenuItems.length > 0
         ? html`
-            <div class="bg-white pl-8 group-hover_block md_absolute md_hidden">
+            <div
+              class="z-10 bg-white pl-8 group-hover_block md_absolute md_hidden"
+            >
               ${submenuItems.map((/** @type {html} */ item) => item)}
             </div>
           `

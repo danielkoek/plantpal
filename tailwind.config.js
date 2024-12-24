@@ -5,6 +5,10 @@ export default {
   content: ["./src/js/**/*.js", "./src/index.html"],
   theme: {
     extend: {
+      colors: {
+        loulou: "#532949",
+        equator: "#e1b965",
+      },
       padding: ({ theme }) => theme("spacing"),
       minHeight: ({ theme }) => theme("spacing"),
       maxHeight: ({ theme }) => theme("spacing"),
