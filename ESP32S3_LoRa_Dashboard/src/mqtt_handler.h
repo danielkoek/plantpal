@@ -1,8 +1,8 @@
 #ifndef MQTT_HANDLER_H
 #define MQTT_HANDLER_H
-
 #include <ArduinoJson.h>
 #include <PubSubClient.h>
+#include <WiFiClient.h>
 
 WiFiClient espClient;
 PubSubClient mqttClient(espClient);

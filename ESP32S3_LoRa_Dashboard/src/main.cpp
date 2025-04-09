@@ -15,6 +15,11 @@ void setup() {
   setupGPS();        // Optional GPS
   createTasks();     // Launch FreeRTOS tasks
 }
+void createTasks() {
+  xTaskCreatePinnedToCore(sensorTsk, "SensorTask", 4096, NULL, 1, NULL, 1);
+  xTaskCreatePinnedToCore(loraRxTsk, "LoraReceive", 4096, NULL, 1, NULL, 1);
+  xTaskCreatePinnedToCore(gpsTsk, "GPSReceive", 4096, NULL, 1, NULL, 1);
+}
 
 void loop() {
   // Loop intentionally left empty, all logic is handled by FreeRTOS tasks

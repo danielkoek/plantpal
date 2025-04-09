@@ -19,7 +19,7 @@ void setupLora() {
   radio.setRfSwitchPins(38, RADIOLIB_NC);
 }
 
-void loraReceiveTask(void *pvParameters) {
+void loraRxTsk(void *pvParameters) {
   while (1) {
     String recv = radio.receive();
     if (recv.length() > 0) {

@@ -1,9 +1,10 @@
 #ifndef WEB_SERVER_H
 #define WEB_SERVER_H
-#include <WiFi.h>
 #include <AsyncTCP.h>
 #include <ESPAsyncWebServer.h>
 #include <ESPDash.h>
+#include <ElegantOTA.h>
+#include <WiFi.h>
 
 AsyncWebServer server(80);
 ESPDash dashboard(&server);
@@ -26,7 +27,7 @@ Card relayCards[4] = {Card(&dashboard, BUTTON_CARD, "Relay 1", ""),
                       Card(&dashboard, BUTTON_CARD, "Relay 4", "")};
 
 void setupWebServer() {
-  AsyncElegantOTA.begin(&server);
+  ElegantOTA.begin(&server);
   server.begin();
 
   for (int i = 0; i < 4; i++) {

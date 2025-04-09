@@ -8,7 +8,7 @@ void setupGPS() {
   Serial1.begin(9600, SERIAL_8N1, 18, 17);  // RX=18, TX=17
 }
 
-void gpsTask(void *pvParameters) {
+void gpsTsk(void *pvParameters) {
   while (1) {
     while (Serial1.available() > 0) {
       gps.encode(Serial1.read());

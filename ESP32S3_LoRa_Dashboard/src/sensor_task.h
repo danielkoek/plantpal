@@ -40,7 +40,7 @@ void setupSensors() {
   }
 }
 
-void sensorTask(void *pvParameters) {
+void sensorTsk(void *pvParameters) {
   while (1) {
     float temp = NAN, hum = NAN, pres = NAN;
     float voltage[3], current[3], power[3];
@@ -62,8 +62,8 @@ void sensorTask(void *pvParameters) {
 
     if (useINA) {
       for (int i = 0; i < 3; i++) {
-        voltage[i] = ina.getBusVoltage_V(i + 1);
-        current[i] = ina.getCurrent_mA(i + 1);
+        voltage[i] = ina.getBusVoltage(i + 1);
+        current[i] = ina.getCurrentAmps(i + 1);
         power[i] = voltage[i] * current[i] / 1000.0;
         voltCards[i].update(voltage[i]);
         currentCards[i].update(current[i]);
@@ -83,12 +83,6 @@ void sensorTask(void *pvParameters) {
 
     vTaskDelay(5000 / portTICK_PERIOD_MS);
   }
-}
-
-void createTasks() {
-  xTaskCreatePinnedToCore(sensorTask, "SensorTask", 4096, NULL, 1, NULL, 1);
-  xTaskCreatePinnedToCore(loraReceiveTask, "LoraReceive", 4096, NULL, 1, NULL,
-                          1);
 }
 
 #endif

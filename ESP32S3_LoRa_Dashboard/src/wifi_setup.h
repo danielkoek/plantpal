@@ -4,10 +4,8 @@
 #include <ESPAsyncWebServer.h>
 #include <WiFi.h>
 
-
 const char* ssid = "your_wifi_ssid";
 const char* password = "your_wifi_password";
-AsyncWebServer server(80);
 
 void setupWiFi() {
   Serial.println("Connecting to WiFi...");
