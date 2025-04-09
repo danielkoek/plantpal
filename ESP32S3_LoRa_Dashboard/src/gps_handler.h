@@ -1,7 +1,7 @@
 #ifndef GPS_HANDLER_H
 #define GPS_HANDLER_H
 
-#include <TinyGPS++.h>
+#include <TinyGPSPlus.h>
 TinyGPSPlus gps;
 
 void setupGPS() {
