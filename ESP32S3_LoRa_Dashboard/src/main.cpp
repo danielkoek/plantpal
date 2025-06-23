@@ -20,8 +20,8 @@
 #define LORA_CS 41
 #define LORA_RST 42
 #define LORA_IRQ 39
-const char* ssid = "your_wifi_ssid";
-const char* password = "your_wifi_password";
+const char* ssid = "Logcabin";
+const char* password = "claireanddaniel";
 
 bool useBME = false;
 bool useBMP = false;
