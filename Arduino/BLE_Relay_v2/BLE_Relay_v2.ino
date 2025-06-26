@@ -175,7 +175,6 @@ void logRun(DateTime start, DateTime end) {
 }
 
 float getAndLogPower() {
-  Serial.println("Checking power output");
   float batteryVoltage = ina3221.getBusVoltage(LOAD_CHANNEL);
   batteryVoltage =
       constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
@@ -183,31 +182,30 @@ float getAndLogPower() {
   int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100,
                            maxBatteryVoltage * 100, 0, 100);
 
-  blebas.write(batteryPercent);
   float load_voltage = ina3221.getBusVoltage(LOAD_CHANNEL);
   float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL) * 1000;
-  // Log to serial
-  Serial.printf("LOAD_CHANNEL: %.2f V", load_voltage);
-  Serial.printf("LOAD_CHANNEL: %.1f mA", load_current);
-  Serial.print("BATTERY: ");
-  Serial.print(batteryPercent, DEC);
-  Serial.println("%");
   float solar_in_voltage = ina3221.getBusVoltage(SOLAR_IN);
   float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN) * 1000;
-  Serial.printf("SOLAR_IN: %.2f V", solar_in_voltage);
-  Serial.printf("SOLAR_IN: %.1f mA", solar_in_current);
   float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
   float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY) * 1000;
-  Serial.printf("TO_BATTERY: %.2f V", to_battery_voltage);
-  Serial.printf("TO_BATTERY: %.1f mA", to_battery_current);
+
+  // Build output string
+  String powerMsg = "LOAD_CHANNEL: ";
+  powerMsg += String(load_voltage, 2) + " V ";
+  powerMsg += String(load_current, 1) + " mA\n";
+  powerMsg += "BATTERY: ";
+  powerMsg += String(batteryPercent, DEC) + "%\n";
+  powerMsg += "SOLAR_IN: ";
+  powerMsg += String(solar_in_voltage, 2) + " V ";
+  powerMsg += String(solar_in_current, 1) + " mA\n";
+  powerMsg += "TO_BATTERY: ";
+  powerMsg += String(to_battery_voltage, 2) + " V ";
+  powerMsg += String(to_battery_current, 1) + " mA\n";
+
+  Serial.print(powerMsg);
+  bleuart.print(powerMsg);
 
   if (bleuart.notifyEnabled()) {
-    bleuart.printf("LOAD_CHANNEL: %.2f V", load_voltage);
-    bleuart.printf("LOAD_CHANNEL: %.1f mA", load_current);
-    bleuart.printf("SOLAR_IN: %.2f V", solar_in_voltage);
-    bleuart.printf("SOLAR_IN: %.1f mA", solar_in_current);
-    bleuart.printf("TO_BATTERY: %.2f V", to_battery_voltage);
-    bleuart.printf("TO_BATTERY: %.1f mA", to_battery_current);
     bleuart.printf("BATTERY: %d", batteryPercent);
   }
   bool significantChange =
@@ -256,30 +254,32 @@ void clearPowerLogs() {
 }
 
 void checkSchedules(float cutoff) {
-  Serial.print("Checking schedule, it is currently");
+  String schedMsg = "Checking schedule, it is currently ";
   DateTime now = rtc.now();
-  Serial.print(' ');
-  Serial.print(daysOfTheWeek[now.dayOfTheWeek()]);
-  Serial.print(' ');
-  Serial.print(now.day(), DEC);
-  Serial.print('/');
-  Serial.print(now.month(), DEC);
-  Serial.print('/');
-  Serial.print(now.year(), DEC);
-  Serial.print(' ');
-  Serial.print(now.hour(), DEC);
-  Serial.print(':');
-  Serial.print(now.minute(), DEC);
-  Serial.print(':');
-  Serial.println(now.second(), DEC);
+  schedMsg += daysOfTheWeek[now.dayOfTheWeek()];
+  schedMsg += " ";
+  schedMsg += String(now.day(), DEC);
+  schedMsg += "/";
+  schedMsg += String(now.month(), DEC);
+  schedMsg += "/";
+  schedMsg += String(now.year(), DEC);
+  schedMsg += " ";
+  schedMsg += String(now.hour(), DEC);
+  schedMsg += ":";
+  schedMsg += String(now.minute(), DEC);
+  schedMsg += ":";
+  schedMsg += String(now.second(), DEC);
+  Serial.println(schedMsg);
+  bleuart.println(schedMsg);
   if (manualOverride) return;
 
   bool shouldRun = false;
   for (int i = 0; i < 24; i++) {
     if (programs[i].enabled && isWithinSchedule(now, programs[i])) {
       if (cutoff < 15) {
-        Serial.print("Voltage below 15%");
-        bleuart.print("Voltage below 15%");
+        String voltageMsg = "Voltage below 15%";
+        Serial.println(voltageMsg);
+        bleuart.println(voltageMsg);
         break;
       }
       shouldRun = true;
