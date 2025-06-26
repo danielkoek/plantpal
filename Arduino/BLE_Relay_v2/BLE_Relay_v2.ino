@@ -417,7 +417,6 @@ void setup() {
   Bluefruit.setName(device_name);
   bledfu.begin();
   bleuart.begin();
-  bleuart.bufferTXD(true);
   blebas.begin();
   blebas.write(100);
   startAdv();
@@ -429,10 +428,10 @@ void loop() {
     checkI2CPorts();
   }
   float battery = getAndLogPower();
+  blebas.write(battery);
   checkSchedules(battery);
 
-  // flush TXD since we use bufferTXD()
-  bleuart.flushTXD();
+
   if (bleuart.notifyEnabled()) {
     String cmd = bleuart.readStringUntil('\n');
     parseCommand(cmd);
