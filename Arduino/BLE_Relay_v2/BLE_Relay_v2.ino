@@ -131,8 +131,9 @@ uint32_t lastRunStart = 0;
 
 // Helper for consistent output
 void printToSerialAndBle(const String& msg) {
+  delay(10);
   Serial.println(msg);
-  bleuart.write(msg.c_str(), sizeof(msg));
+  bleuart.println(msg);
 }
 
 void checkI2CPorts() {
@@ -196,23 +197,10 @@ float getAndLogPower() {
   float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
   float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY) * 1000;
 
-  String powerMsg = "LOAD_CHANNEL: ";
-  powerMsg += String(load_voltage, 2) + " V ";
-  powerMsg += String(load_current, 1) + " mA\n";
-  powerMsg += "BATTERY: ";
-  powerMsg += String(batteryPercent, DEC) + "%\n";
-  powerMsg += "SOLAR_IN: ";
-  powerMsg += String(solar_in_voltage, 2) + " V ";
-  powerMsg += String(solar_in_current, 1) + " mA\n";
-  powerMsg += "TO_BATTERY: ";
-  powerMsg += String(to_battery_voltage, 2) + " V ";
-  powerMsg += String(to_battery_current, 1) + " mA\n";
-
-  printToSerialAndBle(powerMsg);
-
-  if (bleuart.notifyEnabled()) {
-    bleuart.printf("BATTERY: %d", batteryPercent);
-  }
+  printToSerialAndBle("LOAD_CHANNEL: " + String(load_voltage, 2) + " V " + String(load_current, 1) + " mA");
+  printToSerialAndBle("SOLAR_IN: " + String(solar_in_voltage, 2) + " V " + String(solar_in_current, 1) + " mA");
+  printToSerialAndBle("TO_BATTERY: " + String(to_battery_voltage, 2) + " V " + String(to_battery_current, 1) + " mA");
+  printToSerialAndBle("BATTERY: " + String(batteryPercent, DEC) + "%");
   bool significantChange =
     fabs(load_voltage - lastLoggedVoltage) >= 0.5 || load_current >= 1.0;
   if (significantChange) {
