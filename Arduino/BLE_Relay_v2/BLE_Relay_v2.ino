@@ -1,11 +1,9 @@
-#include <bluefruit.h>
-#include <Wire.h>
-#include <RTClib.h>
-#include <ArduinoJson.h>
 #include <Adafruit_INA3221.h>
-#include <InternalFileSystem.h>
 #include <Adafruit_LittleFS.h>
-using namespace Adafruit_LittleFS_Namespace;
+#include <ArduinoJson.h>
+#include <RTClib.h>
+#include <Wire.h>
+#include <bluefruit.h>
 const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
 const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 #define RELAY_PIN D1
@@ -14,17 +12,8 @@ const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 #define TO_BATTERY 2
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
+// #define PUMP false
 char DATETIME_FORMAT[20] = "DD-MM-YYYY hh:mm:ss";
-char daysOfTheWeek[7][12] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
-char device_name[] = "XIAO-AIR";
-
-RTC_DS3231 rtc;
-Adafruit_INA3221 ina3221;
-//BLE services
-BLEUart bleuart;
-BLEDfu bledfu;  // OTA DFU service
-BLEDis bledis;  // device information
-
 struct Schedule {
   bool enabled;
   uint8_t startHour;
@@ -32,6 +21,89 @@ struct Schedule {
   uint8_t endHour;
   uint8_t endMinute;
 };
+char daysOfTheWeek[7][12] = {
+    "Sunday",     // Sunday,
+    "Monday",     // Monday
+    "Tuesday",    // Tuesday
+    "Wednesday",  // Wednesday
+    "Thursday",   // Thursday
+    "Friday",     // Friday
+    "Saturday"    // Saturday
+};
+
+#ifdef PUMP
+// PUMP
+char device_name[] = "XIAO-PUMP";
+// 3b12f1df-5232-4e6c-8fa7-3b8c8f9a6e3c
+const uint8_t CUSTOM_UUID[] = {0x3c, 0x6e, 0x9a, 0x8f, 0x8c, 0x3b, 0xa7, 0x8f,
+                               0x6c, 0x4e, 0x32, 0x52, 0xdf, 0xf1, 0x12, 0x3b};
+Schedule programs[24] = {
+    {false, 0, 0, 0, 10},    // 12 AM to 12:10 AM
+    {false, 1, 0, 1, 10},    // 1 AM to 1:10 AM
+    {false, 2, 0, 2, 10},    // 2 AM to 2:10 AM
+    {false, 3, 0, 3, 10},    // 3 AM to 3:10 AM
+    {false, 4, 0, 4, 10},    // 4 AM to 4:10 AM
+    {false, 5, 0, 5, 10},    //  5 AM to 5:10 AM
+    {false, 6, 0, 6, 10},    // 6 AM to 6:10 AM
+    {true, 7, 0, 7, 10},     // 7 AM to 7:10 AM
+    {true, 8, 0, 8, 10},     // 8 AM to 8:10 AM
+    {false, 9, 0, 9, 10},    // 9 AM to 9:10 AM
+    {false, 10, 0, 10, 10},  // 10 AM to 10:10 AM
+    {false, 11, 0, 11, 10},  // 11 AM to 11:10 AM
+    {false, 12, 0, 12, 10},  // 12 PM to 12:10 PM
+    {false, 13, 0, 13, 10},  // 1 PM to 1:10 PM
+    {false, 14, 0, 14, 10},  // 2 PM to 2:10 PM
+    {false, 15, 0, 15, 10},  // 3 PM to 3:10 PM
+    {false, 16, 0, 16, 10},  // 4 PM to 4:10 PM
+    {true, 17, 0, 17, 10},   // 5 PM to 5:10 PM
+    {false, 18, 0, 18, 10},  // 6 PM to 6:10 PM
+    {false, 19, 0, 19, 10},  // 7 PM to 7:10 PM
+    {false, 20, 0, 20, 10},  // 8 PM to 8:10 PM
+    {false, 21, 0, 21, 10},  // 9 PM to 9:10 PM
+    {false, 22, 0, 22, 10},  // 10 PM to 10:10 PM
+    {false, 23, 0, 23, 10}   // 11 PM to 11:10 PM
+};
+#else
+// AIR
+// program for AIR
+Schedule programs[24] = {
+    {true, 0, 0, 0, 10},    // 12 AM to 12:10 AM
+    {true, 1, 0, 1, 10},    // 1 AM to 1:10 AM
+    {true, 2, 0, 2, 10},    // 2 AM to 2:10 AM
+    {true, 3, 0, 3, 10},    // 3 AM to 3:10 AM
+    {true, 4, 0, 4, 10},    // 4 AM to 4:10 AM
+    {true, 5, 0, 5, 10},    //  5 AM to 5:10 AM
+    {true, 6, 0, 6, 10},    // 6 AM to 6:10 AM
+    {true, 7, 0, 7, 10},    // 7 AM to 7:10 AM
+    {true, 8, 0, 8, 10},    // 8 AM to 8:10 AM
+    {true, 9, 0, 9, 10},    // 9 AM to 9:10 AM
+    {true, 10, 0, 10, 10},  // 10 AM to 10:10 AM
+    {true, 11, 0, 11, 10},  // 11 AM to 11:10 AM
+    {true, 12, 0, 12, 10},  // 12 PM to 12:10 PM
+    {true, 13, 0, 13, 10},  // 1 PM to 1:10 PM
+    {true, 14, 0, 14, 10},  // 2 PM to 2:10 PM
+    {true, 15, 0, 15, 10},  // 3 PM to 3:10 PM
+    {true, 16, 0, 16, 10},  // 4 PM to 4:10 PM
+    {true, 17, 0, 17, 10},  // 5 PM to 5:10 PM
+    {true, 18, 0, 18, 10},  // 6 PM to 6:10 PM
+    {true, 19, 0, 19, 10},  // 7 PM to 7:10 PM
+    {true, 20, 0, 20, 10},  // 8 PM to 8:10 PM
+    {true, 21, 0, 21, 10},  // 9 PM to 9:10 PM
+    {true, 22, 0, 22, 10},  // 10 PM to 10:10 PM
+    {true, 23, 0, 23, 10}   // 11 PM to 11:10 PM
+};
+char device_name[] = "XIAO-AIR";
+// f81d4fae-7dec-11d0-a765-00a0c91e6bf6
+const uint8_t CUSTOM_UUID[] = {0xf6, 0x6b, 0x1e, 0xc9, 0xa0, 0x00, 0x65, 0xa7,
+                               0xd0, 0x11, 0xec, 0x7d, 0xae, 0x4f, 0x1d, 0xf8};
+#endif
+RTC_DS3231 rtc;
+Adafruit_INA3221 ina3221;
+// BLE services
+BLEUart bleuart;
+BLEUuid uuid = BLEUuid(CUSTOM_UUID);
+BLEDfu bledfu;  // OTA DFU service
+BLEBas blebas;  // battery
 
 struct RunLog {
   String dateTime;
@@ -44,7 +116,6 @@ struct PowerLog {
   float shuntCurrent;
 };
 
-Schedule programs[3];
 RunLog runHistory[MAX_RUN_LOGS];
 int logIndex = 0;
 PowerLog powerHistory[MAX_POWER_LOGS];
@@ -57,7 +128,6 @@ float lastLoggedVoltage = 0.0;
 float lastLoggedCurrent = 0.0;
 uint32_t lastRunStart = 0;
 
-File file(InternalFS);
 void checkI2CPorts() {
   byte error, address;
   int nDevices;
@@ -73,53 +143,18 @@ void checkI2CPorts() {
 
     if (error == 0) {
       Serial.print("I2C device found at address 0x");
-      if (address < 16)
-        Serial.print("0");
+      if (address < 16) Serial.print("0");
       Serial.print(address, HEX);
       Serial.println("  !");
 
       nDevices++;
     } else if (error == 4) {
       Serial.print("Unknown error at address 0x");
-      if (address < 16)
-        Serial.print("0");
+      if (address < 16) Serial.print("0");
       Serial.println(address, HEX);
     }
   }
-  if (nDevices == 0)
-    Serial.println("No I2C devices found\n");
-}
-
-void saveSchedules() {
-  JsonDocument doc;
-  for (int i = 0; i < 3; i++) {
-    String key = "P" + String(i + 1);
-    JsonObject prog = doc[key].to<JsonObject>();
-    prog["enabled"] = programs[i].enabled;
-    prog["start"] = String(programs[i].startHour) + ":" + String(programs[i].startMinute);
-    prog["end"] = String(programs[i].endHour) + ":" + String(programs[i].endMinute);
-  }
-  file.open("/schedule.json", FILE_O_WRITE);
-  serializeJson(doc, file);
-  file.close();
-}
-
-void loadSchedules() {
-  file.open("/schedule.json", FILE_O_READ);
-  if (!file) return;
-  JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, file);
-  file.close();
-  if (err) return;
-
-  for (int i = 0; i < 3; i++) {
-    String key = "P" + String(i + 1);
-    if (!doc[key].is<String>()) continue;
-    JsonObject prog = doc[key];
-    programs[i].enabled = prog["enabled"];
-    sscanf(prog["start"], "%hhu:%hhu", &programs[i].startHour, &programs[i].startMinute);
-    sscanf(prog["end"], "%hhu:%hhu", &programs[i].endHour, &programs[i].endMinute);
-  }
+  if (nDevices == 0) Serial.println("No I2C devices found\n");
 }
 
 bool isWithinSchedule(DateTime now, Schedule s) {
@@ -133,44 +168,58 @@ void logRun(DateTime start, DateTime end) {
   uint16_t durationMin = (uint16_t)((end - start).totalseconds() / 60);
   if (durationMin < 1) return;
   if (start.unixtime() == lastRunStart) return;
-  runHistory[logIndex % MAX_RUN_LOGS] = { start.toString(DATETIME_FORMAT), durationMin };
+  runHistory[logIndex % MAX_RUN_LOGS] = {start.toString(DATETIME_FORMAT),
+                                         durationMin};
   lastRunStart = start.unixtime();
   logIndex++;
 }
 
-void logPower() {
+float getAndLogPower() {
   Serial.println("Checking power output");
   float batteryVoltage = ina3221.getBusVoltage(LOAD_CHANNEL);
-  batteryVoltage = constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
+  batteryVoltage =
+      constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
   // Map battery voltage to percentage
-  int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100, maxBatteryVoltage * 100, 0, 100);
+  int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100,
+                           maxBatteryVoltage * 100, 0, 100);
+
+  blebas.write(batteryPercent);
   float load_voltage = ina3221.getBusVoltage(LOAD_CHANNEL);
   float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL) * 1000;
   // Log to serial
-  Serial.printf("LOAD_CHANNEL: %.2f V, %.1f mA\n", load_voltage, load_current);
+  Serial.printf("LOAD_CHANNEL: %.2f V", load_voltage);
+  Serial.printf("LOAD_CHANNEL: %.1f mA", load_current);
   Serial.print("BATTERY: ");
   Serial.print(batteryPercent, DEC);
   Serial.println("%");
   float solar_in_voltage = ina3221.getBusVoltage(SOLAR_IN);
   float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN) * 1000;
-  Serial.printf("SOLAR_IN: %.2f V, %.1f mA\n", solar_in_voltage, solar_in_current);
+  Serial.printf("SOLAR_IN: %.2f V", solar_in_voltage);
+  Serial.printf("SOLAR_IN: %.1f mA", solar_in_current);
   float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
   float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY) * 1000;
-  Serial.printf("TO_BATTERY: %.2f V, %.1f mA\n", to_battery_voltage, to_battery_current);
+  Serial.printf("TO_BATTERY: %.2f V", to_battery_voltage);
+  Serial.printf("TO_BATTERY: %.1f mA", to_battery_current);
 
-  if (bleuart.available()) {
-    bleuart.printf("LOAD_CHANNEL: %.2f V I=%.3fA \n", load_voltage, load_current);
+  if (bleuart.notifyEnabled()) {
+    bleuart.printf("LOAD_CHANNEL: %.2f V", load_voltage);
+    bleuart.printf("LOAD_CHANNEL: %.1f mA", load_current);
+    bleuart.printf("SOLAR_IN: %.2f V", solar_in_voltage);
+    bleuart.printf("SOLAR_IN: %.1f mA", solar_in_current);
+    bleuart.printf("TO_BATTERY: %.2f V", to_battery_voltage);
+    bleuart.printf("TO_BATTERY: %.1f mA", to_battery_current);
     bleuart.printf("BATTERY: %d", batteryPercent);
-    bleuart.printf("SOLAR_IN: %.2f V I=%.3fA\n", solar_in_voltage, solar_in_current);
-    bleuart.printf("TO_BATTERY: %.2f V I=%.3fA\n", to_battery_voltage, to_battery_current);
   }
-  bool significantChange = fabs(load_voltage - lastLoggedVoltage) >= 0.5 || load_current >= 1.0;
+  bool significantChange =
+      fabs(load_voltage - lastLoggedVoltage) >= 0.5 || load_current >= 1.0;
   if (significantChange) {
-    powerHistory[powerIndex % MAX_POWER_LOGS] = { rtc.now().toString(DATETIME_FORMAT), load_voltage, load_current };
+    powerHistory[powerIndex % MAX_POWER_LOGS] = {
+        rtc.now().toString(DATETIME_FORMAT), load_voltage, load_current};
     powerIndex++;
     lastLoggedVoltage = load_voltage;
     lastLoggedCurrent = load_current;
   }
+  return batteryPercent;
 }
 
 void exportPowerJson() {
@@ -206,8 +255,8 @@ void clearPowerLogs() {
   bleuart.print("Power logs cleared\n");
 }
 
-void checkSchedules() {
-  Serial.print("Checking shedule, it is currently");
+void checkSchedules(float cutoff) {
+  Serial.print("Checking schedule, it is currently");
   DateTime now = rtc.now();
   Serial.print(' ');
   Serial.print(daysOfTheWeek[now.dayOfTheWeek()]);
@@ -226,8 +275,13 @@ void checkSchedules() {
   if (manualOverride) return;
 
   bool shouldRun = false;
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 24; i++) {
     if (programs[i].enabled && isWithinSchedule(now, programs[i])) {
+      if (cutoff < 15) {
+        Serial.print("Voltage below 15%");
+        bleuart.print("Voltage below 15%");
+        break;
+      }
       shouldRun = true;
       break;
     }
@@ -250,18 +304,20 @@ void parseCommand(String cmd) {
   cmd.toUpperCase();
   if (cmd.startsWith("SET TIME")) {
     int y, M, d, h, m, s;
-    if (sscanf(cmd.c_str(), "SET TIME %d-%d-%d %d:%d:%d", &y, &M, &d, &h, &m, &s) == 6) {
+    if (sscanf(cmd.c_str(), "SET TIME %d-%d-%d %d:%d:%d", &y, &M, &d, &h, &m,
+               &s) == 6) {
       rtc.adjust(DateTime(y, M, d, h, m, s));
-      bleuart.print("RTC SET\n");
+      bleuart.println("RTC SET");
     } else {
-      bleuart.print("ERR\n");
+      bleuart.println("ERR");
     }
   } else if (cmd.startsWith("SET")) {
     int pNum;
     char state[4];
     int sh, sm, eh, em;
-    if (sscanf(cmd.c_str(), "SET P%d %3s %d:%d %d:%d", &pNum, state, &sh, &sm, &eh, &em) >= 2) {
-      if (pNum >= 1 && pNum <= 3) {
+    if (sscanf(cmd.c_str(), "SET P%d %3s %d:%d %d:%d", &pNum, state, &sh, &sm,
+               &eh, &em) >= 2) {
+      if (pNum >= 1 && pNum <= 24) {
         programs[pNum - 1].enabled = (String(state) == "ON");
         if (strlen(state) > 2) {
           programs[pNum - 1].startHour = sh;
@@ -269,28 +325,29 @@ void parseCommand(String cmd) {
           programs[pNum - 1].endHour = eh;
           programs[pNum - 1].endMinute = em;
         }
-        saveSchedules();
-        bleuart.print("OK\n");
+        bleuart.println("OK");
         return;
       }
     }
-    bleuart.print("ERR\n");
+    bleuart.println("ERR");
   } else if (cmd.startsWith("GET STATUS")) {
     for (int i = 0; i < 3; i++) {
       bleuart.printf("P%d: %s %02d:%02d-%02d:%02d\n", i + 1,
-                     programs[i].enabled ? "ON" : "OFF",
-                     programs[i].startHour, programs[i].startMinute,
-                     programs[i].endHour, programs[i].endMinute);
+                     programs[i].enabled ? "ON" : "OFF", programs[i].startHour,
+                     programs[i].startMinute, programs[i].endHour,
+                     programs[i].endMinute);
     }
   } else if (cmd.startsWith("GET LOG")) {
     for (int i = 0; i < min(logIndex, MAX_RUN_LOGS); i++) {
       RunLog log = runHistory[i];
-      bleuart.printf("Run at %lu for %d min\n", log.dateTime, log.durationMinutes);
+      bleuart.printf("Run at %lu for %d min\n", log.dateTime,
+                     log.durationMinutes);
     }
   } else if (cmd.startsWith("GET POWER")) {
     for (int i = 0; i < min(powerIndex, MAX_POWER_LOGS); i++) {
       PowerLog log = powerHistory[i];
-      bleuart.printf("Time %lu: V=%.2fV I=%.3fA \n", log.dateTime, log.busVoltage, log.shuntCurrent);
+      bleuart.printf("Time %lu: V=%.2fV I=%.3fA \n", log.dateTime,
+                     log.busVoltage, log.shuntCurrent);
     }
   } else if (cmd.startsWith("GET POWER JSON")) {
     exportPowerJson();
@@ -305,50 +362,36 @@ void parseCommand(String cmd) {
     relayOnTime = rtc.now();
     digitalWrite(RELAY_PIN, HIGH);
     relayState = true;
-    bleuart.print("Relay ON\n");
+    bleuart.println("Relay ON");
   } else if (cmd.startsWith("RUN OFF")) {
     manualOverride = false;
     if (relayState) logRun(relayOnTime, rtc.now());
     digitalWrite(RELAY_PIN, LOW);
     relayState = false;
-    bleuart.print("Relay OFF\n");
+    bleuart.println("Relay OFF");
   }
 }
 void startAdv(void) {
   // Advertising packet
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
-
-  // Advertising with only board ID
-  struct ATTR_PACKED {
-    uint16_t mfr_id;
-
-    uint8_t field_len;
-    uint16_t field_key;
-    uint16_t field_value;
-  } mfr_adv;
-
-  mfr_adv.mfr_id = UUID16_COMPANY_ID_ADAFRUIT;
-  mfr_adv.field_len = 4;
-  mfr_adv.field_key = 1;  // board id
-  mfr_adv.field_value = USB_PID;
-
-  Bluefruit.Advertising.addManufacturerData(&mfr_adv, sizeof(mfr_adv));
+  Bluefruit.Advertising.addTxPower();
+  Bluefruit.Advertising.addUuid(uuid);
 
   Bluefruit.Advertising.addName();
 
   /* Start Advertising
    * - Enable auto advertising if disconnected
    * - Interval:  fast mode = 20 ms, slow mode = 152.5 ms
-   * - Timeout for fast mode is 30 seconds 
+   * - Timeout for fast mode is 30 seconds
    * - Start(timeout) with timeout = 0 will advertise forever (until connected)
-   * 
+   *
    * For recommended advertising interval
-   * https://developer.apple.com/library/content/qa/qa1931/_index.html   
+   * https://developer.apple.com/library/content/qa/qa1931/_index.html
    */
   Bluefruit.Advertising.restartOnDisconnect(true);
   Bluefruit.Advertising.setInterval(32, 244);  // in unit of 0.625 ms
   Bluefruit.Advertising.setFastTimeout(30);    // number of seconds in fast mode
-  Bluefruit.Advertising.start(0);              // 0 = Don't stop advertising after n seconds
+  Bluefruit.Advertising.start(0);  // 0 = Don't stop advertising after n seconds
 }
 void setup() {
   Serial.begin(115200);
@@ -361,25 +404,21 @@ void setup() {
   if (rtc.lostPower()) rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
   ina3221.begin(0x40, &Wire);
 
-  // Initialize Internal File System
-  InternalFS.begin();
-
-  loadSchedules();
   // BLE Init
   Bluefruit.begin();
-  Bluefruit.setTxPower(8);  // Check bluefruit.h for supported values
+  Bluefruit.setTxPower(14);  // Check bluefruit.h for supported values
   Bluefruit.setName(device_name);
-  //Bluefruit.Periph.setConnectCallback(connect_callback);
-  //Bluefruit.Periph.setDisconnectCallback(disconnect_callback);
+  // Bluefruit.Periph.setConnectCallback(connect_callback);
+  // Bluefruit.Periph.setDisconnectCallback(disconnect_callback);
 
   // To be consistent OTA DFU should be added first if it exists
   bledfu.begin();
   // set dfu
   bleuart.begin();
-  // Configure and Start Device Information Service
-  bledis.setManufacturer("PlantPal.ie");
-  // set defice info
-  bledis.begin();
+  bleuart.bufferTXD(true);
+  // Start BLE Battery Service
+  blebas.begin();
+  blebas.write(100);
   // Set up and start advertising
   startAdv();
 }
@@ -387,14 +426,18 @@ void setup() {
 void loop() {
   digitalWrite(LED_GREEN, HIGH);
   if (Serial.available()) {
-      checkI2CPorts();
+    checkI2CPorts();
   }
-  checkSchedules();
-  logPower();
-  if (bleuart.available()) {
+  float battery = getAndLogPower();
+  checkSchedules(battery);
+
+  // flush TXD since we use bufferTXD()
+  bleuart.flushTXD();
+  if (bleuart.notifyEnabled()) {
     String cmd = bleuart.readStringUntil('\n');
     parseCommand(cmd);
   }
+
   delay(30);
   digitalWrite(LED_GREEN, LOW);
   delay(3000);  // Check every 3 seconds
