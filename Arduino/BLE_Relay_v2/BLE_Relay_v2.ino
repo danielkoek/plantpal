@@ -157,11 +157,19 @@ void checkI2CPorts() {
   if (nDevices == 0) Serial.println("No I2C devices found\n");
 }
 
-bool isWithinSchedule(DateTime now, Schedule s) {
+// Returns 0 if currently within schedule, >0 if minutes until next start, -1 if
+// not scheduled today
+int isWithinSchedule(DateTime now, Schedule s) {
   int nowMin = now.hour() * 60 + now.minute();
   int startMin = s.startHour * 60 + s.startMinute;
   int endMin = s.endHour * 60 + s.endMinute;
-  return nowMin >= startMin && nowMin < endMin;
+  if (nowMin >= startMin && nowMin < endMin) {
+    return 0;  // currently running
+  } else if (nowMin < startMin) {
+    return startMin - nowMin;  // minutes until next start
+  } else {
+    return -1;  // already passed for today
+  }
 }
 
 void logRun(DateTime start, DateTime end) {
@@ -274,8 +282,12 @@ void checkSchedules(float cutoff) {
   if (manualOverride) return;
 
   bool shouldRun = false;
+  int nextRunInMin = -1;
+  int stopRunningInMin = -1;
   for (int i = 0; i < 24; i++) {
-    if (programs[i].enabled && isWithinSchedule(now, programs[i])) {
+    if (!programs[i].enabled) continue;
+    int sched = isWithinSchedule(now, programs[i]);
+    if (sched == 0) {
       if (cutoff < 15) {
         String voltageMsg = "Voltage below 15%";
         Serial.println(voltageMsg);
@@ -283,7 +295,13 @@ void checkSchedules(float cutoff) {
         break;
       }
       shouldRun = true;
+      // Calculate minutes until end of this schedule
+      int nowMin = now.hour() * 60 + now.minute();
+      int endMin = programs[i].endHour * 60 + programs[i].endMinute;
+      stopRunningInMin = endMin - nowMin;
       break;
+    } else if (sched > 0) {
+      if (nextRunInMin == -1 || sched < nextRunInMin) nextRunInMin = sched;
     }
   }
 
@@ -295,6 +313,20 @@ void checkSchedules(float cutoff) {
     digitalWrite(RELAY_PIN, LOW);
     logRun(relayOnTime, now);
     relayState = false;
+  }
+
+  if (shouldRun && stopRunningInMin > 0) {
+    String runMsg = "Schedule is running, will stop in ";
+    runMsg += String(stopRunningInMin);
+    runMsg += " minutes.";
+    Serial.println(runMsg);
+    bleuart.println(runMsg);
+  } else if (!shouldRun && nextRunInMin > 0) {
+    String nextMsg = "Next schedule will run in ";
+    nextMsg += String(nextRunInMin);
+    nextMsg += " minutes.";
+    Serial.println(nextMsg);
+    bleuart.println(nextMsg);
   }
 }
 
