@@ -6,6 +6,7 @@
 #include <bluefruit.h>
 const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
 const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
+const int BATTERY_CUTOFF_PERCENT = 15;
 #define RELAY_PIN D1
 #define LOAD_CHANNEL 1
 #define SOLAR_IN 0
@@ -128,25 +129,24 @@ float lastLoggedVoltage = 0.0;
 float lastLoggedCurrent = 0.0;
 uint32_t lastRunStart = 0;
 
+// Helper for consistent output
+void printToSerialAndBle(const String& msg) {
+  Serial.println(msg);
+  bleuart.println(msg);
+}
+
 void checkI2CPorts() {
   byte error, address;
-  int nDevices;
+  int nDevices = 0;
   Serial.println("Scanning...");
-
-  nDevices = 0;
   for (address = 1; address < 127; address++) {
-    // The i2c_scanner uses the return value of
-    // the Write.endTransmisstion to see if
-    // a device did acknowledge to the address.
     Wire.beginTransmission(address);
     error = Wire.endTransmission();
-
     if (error == 0) {
       Serial.print("I2C device found at address 0x");
       if (address < 16) Serial.print("0");
       Serial.print(address, HEX);
       Serial.println("  !");
-
       nDevices++;
     } else if (error == 4) {
       Serial.print("Unknown error at address 0x");
@@ -159,7 +159,7 @@ void checkI2CPorts() {
 
 // Returns 0 if currently within schedule, >0 if minutes until next start, -1 if
 // not scheduled today
-int isWithinSchedule(DateTime now, Schedule s) {
+int isWithinSchedule(const DateTime& now, const Schedule& s) {
   int nowMin = now.hour() * 60 + now.minute();
   int startMin = s.startHour * 60 + s.startMinute;
   int endMin = s.endHour * 60 + s.endMinute;
@@ -186,7 +186,6 @@ float getAndLogPower() {
   float batteryVoltage = ina3221.getBusVoltage(LOAD_CHANNEL);
   batteryVoltage =
       constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
-  // Map battery voltage to percentage
   int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100,
                            maxBatteryVoltage * 100, 0, 100);
 
@@ -197,7 +196,6 @@ float getAndLogPower() {
   float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
   float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY) * 1000;
 
-  // Build output string
   String powerMsg = "LOAD_CHANNEL: ";
   powerMsg += String(load_voltage, 2) + " V ";
   powerMsg += String(load_current, 1) + " mA\n";
@@ -210,8 +208,7 @@ float getAndLogPower() {
   powerMsg += String(to_battery_voltage, 2) + " V ";
   powerMsg += String(to_battery_current, 1) + " mA\n";
 
-  Serial.print(powerMsg);
-  bleuart.print(powerMsg);
+  printToSerialAndBle(powerMsg);
 
   if (bleuart.notifyEnabled()) {
     bleuart.printf("BATTERY: %d", batteryPercent);
@@ -262,23 +259,18 @@ void clearPowerLogs() {
 }
 
 void checkSchedules(float cutoff) {
-  String schedMsg = "Checking schedule, it is currently ";
   DateTime now = rtc.now();
+  String schedMsg = "Checking schedule, it is currently ";
   schedMsg += daysOfTheWeek[now.dayOfTheWeek()];
   schedMsg += " ";
-  schedMsg += String(now.day(), DEC);
-  schedMsg += "/";
-  schedMsg += String(now.month(), DEC);
-  schedMsg += "/";
-  schedMsg += String(now.year(), DEC);
-  schedMsg += " ";
-  schedMsg += String(now.hour(), DEC);
-  schedMsg += ":";
-  schedMsg += String(now.minute(), DEC);
-  schedMsg += ":";
+  schedMsg += String(now.day(), DEC) + "/";
+  schedMsg += String(now.month(), DEC) + "/";
+  schedMsg += String(now.year(), DEC) + " ";
+  schedMsg += String(now.hour(), DEC) + ":";
+  schedMsg += String(now.minute(), DEC) + ":";
   schedMsg += String(now.second(), DEC);
-  Serial.println(schedMsg);
-  bleuart.println(schedMsg);
+  printToSerialAndBle(schedMsg);
+
   if (manualOverride) return;
 
   bool shouldRun = false;
@@ -288,14 +280,11 @@ void checkSchedules(float cutoff) {
     if (!programs[i].enabled) continue;
     int sched = isWithinSchedule(now, programs[i]);
     if (sched == 0) {
-      if (cutoff < 15) {
-        String voltageMsg = "Voltage below 15%";
-        Serial.println(voltageMsg);
-        bleuart.println(voltageMsg);
+      if (cutoff < BATTERY_CUTOFF_PERCENT) {
+        printToSerialAndBle("Voltage below 15%");
         break;
       }
       shouldRun = true;
-      // Calculate minutes until end of this schedule
       int nowMin = now.hour() * 60 + now.minute();
       int endMin = programs[i].endHour * 60 + programs[i].endMinute;
       stopRunningInMin = endMin - nowMin;
@@ -316,22 +305,14 @@ void checkSchedules(float cutoff) {
   }
 
   if (shouldRun && stopRunningInMin > 0) {
-    String runMsg = "Schedule is running, will stop in ";
-    runMsg += String(stopRunningInMin);
-    runMsg += " minutes.";
-    Serial.println(runMsg);
-    bleuart.println(runMsg);
+    printToSerialAndBle("Schedule is running, will stop in " +
+                        String(stopRunningInMin) + " minutes.");
   } else if (!shouldRun && nextRunInMin > 0) {
-    String nextMsg = "Next schedule will run in ";
-    nextMsg += String(nextRunInMin);
-    nextMsg += " minutes.";
-    Serial.println(nextMsg);
-    bleuart.println(nextMsg);
+    printToSerialAndBle("Next schedule will run in " + String(nextRunInMin) +
+                        " minutes.");
   }
 }
-
 void parseCommand(String cmd) {
-  // make sure we can get anything with either small or big letters
   cmd.trim();
   cmd.toUpperCase();
   if (cmd.startsWith("SET TIME")) {
@@ -372,13 +353,13 @@ void parseCommand(String cmd) {
   } else if (cmd.startsWith("GET LOG")) {
     for (int i = 0; i < min(logIndex, MAX_RUN_LOGS); i++) {
       RunLog log = runHistory[i];
-      bleuart.printf("Run at %lu for %d min\n", log.dateTime,
+      bleuart.printf("Run at %s for %d min\n", log.dateTime.c_str(),
                      log.durationMinutes);
     }
   } else if (cmd.startsWith("GET POWER")) {
     for (int i = 0; i < min(powerIndex, MAX_POWER_LOGS); i++) {
       PowerLog log = powerHistory[i];
-      bleuart.printf("Time %lu: V=%.2fV I=%.3fA \n", log.dateTime,
+      bleuart.printf("Time %s: V=%.2fV I=%.3fA \n", log.dateTime.c_str(),
                      log.busVoltage, log.shuntCurrent);
     }
   } else if (cmd.startsWith("GET POWER JSON")) {
@@ -432,26 +413,24 @@ void setup() {
   digitalWrite(RELAY_PIN, LOW);
   Wire.begin();
   rtc.begin();
-  // following line sets the RTC to the date & time this sketch was compiled
-  if (rtc.lostPower()) rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+  // Get build time as DateTime
+  DateTime buildTime(F(__DATE__), F(__TIME__));
+  DateTime now = rtc.now();
+
+  // If RTC lost power OR RTC time is before build time, set RTC to build time
+  if (rtc.lostPower() || now < buildTime) {
+    rtc.adjust(buildTime);
+  }
   ina3221.begin(0x40, &Wire);
 
-  // BLE Init
   Bluefruit.begin();
-  Bluefruit.setTxPower(14);  // Check bluefruit.h for supported values
+  Bluefruit.setTxPower(14);
   Bluefruit.setName(device_name);
-  // Bluefruit.Periph.setConnectCallback(connect_callback);
-  // Bluefruit.Periph.setDisconnectCallback(disconnect_callback);
-
-  // To be consistent OTA DFU should be added first if it exists
   bledfu.begin();
-  // set dfu
   bleuart.begin();
   bleuart.bufferTXD(true);
-  // Start BLE Battery Service
   blebas.begin();
   blebas.write(100);
-  // Set up and start advertising
   startAdv();
 }
 
