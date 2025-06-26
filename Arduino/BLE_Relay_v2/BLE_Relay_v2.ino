@@ -23,80 +23,80 @@ struct Schedule {
   uint8_t endMinute;
 };
 char daysOfTheWeek[7][12] = {
-    "Sunday",     // Sunday,
-    "Monday",     // Monday
-    "Tuesday",    // Tuesday
-    "Wednesday",  // Wednesday
-    "Thursday",   // Thursday
-    "Friday",     // Friday
-    "Saturday"    // Saturday
+  "Sunday",     // Sunday,
+  "Monday",     // Monday
+  "Tuesday",    // Tuesday
+  "Wednesday",  // Wednesday
+  "Thursday",   // Thursday
+  "Friday",     // Friday
+  "Saturday"    // Saturday
 };
 
 #ifdef PUMP
 // PUMP
 char device_name[] = "XIAO-PUMP";
 // 3b12f1df-5232-4e6c-8fa7-3b8c8f9a6e3c
-const uint8_t CUSTOM_UUID[] = {0x3c, 0x6e, 0x9a, 0x8f, 0x8c, 0x3b, 0xa7, 0x8f,
-                               0x6c, 0x4e, 0x32, 0x52, 0xdf, 0xf1, 0x12, 0x3b};
+const uint8_t CUSTOM_UUID[] = { 0x3c, 0x6e, 0x9a, 0x8f, 0x8c, 0x3b, 0xa7, 0x8f,
+                                0x6c, 0x4e, 0x32, 0x52, 0xdf, 0xf1, 0x12, 0x3b };
 Schedule programs[24] = {
-    {false, 0, 0, 0, 10},    // 12 AM to 12:10 AM
-    {false, 1, 0, 1, 10},    // 1 AM to 1:10 AM
-    {false, 2, 0, 2, 10},    // 2 AM to 2:10 AM
-    {false, 3, 0, 3, 10},    // 3 AM to 3:10 AM
-    {false, 4, 0, 4, 10},    // 4 AM to 4:10 AM
-    {false, 5, 0, 5, 10},    //  5 AM to 5:10 AM
-    {false, 6, 0, 6, 10},    // 6 AM to 6:10 AM
-    {true, 7, 0, 7, 10},     // 7 AM to 7:10 AM
-    {true, 8, 0, 8, 10},     // 8 AM to 8:10 AM
-    {false, 9, 0, 9, 10},    // 9 AM to 9:10 AM
-    {false, 10, 0, 10, 10},  // 10 AM to 10:10 AM
-    {false, 11, 0, 11, 10},  // 11 AM to 11:10 AM
-    {false, 12, 0, 12, 10},  // 12 PM to 12:10 PM
-    {false, 13, 0, 13, 10},  // 1 PM to 1:10 PM
-    {false, 14, 0, 14, 10},  // 2 PM to 2:10 PM
-    {false, 15, 0, 15, 10},  // 3 PM to 3:10 PM
-    {false, 16, 0, 16, 10},  // 4 PM to 4:10 PM
-    {true, 17, 0, 17, 10},   // 5 PM to 5:10 PM
-    {false, 18, 0, 18, 10},  // 6 PM to 6:10 PM
-    {false, 19, 0, 19, 10},  // 7 PM to 7:10 PM
-    {false, 20, 0, 20, 10},  // 8 PM to 8:10 PM
-    {false, 21, 0, 21, 10},  // 9 PM to 9:10 PM
-    {false, 22, 0, 22, 10},  // 10 PM to 10:10 PM
-    {false, 23, 0, 23, 10}   // 11 PM to 11:10 PM
+  { false, 0, 0, 0, 10 },    // 12 AM to 12:10 AM
+  { false, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
+  { false, 2, 0, 2, 10 },    // 2 AM to 2:10 AM
+  { false, 3, 0, 3, 10 },    // 3 AM to 3:10 AM
+  { false, 4, 0, 4, 10 },    // 4 AM to 4:10 AM
+  { false, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
+  { false, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
+  { true, 7, 0, 7, 10 },     // 7 AM to 7:10 AM
+  { true, 8, 0, 8, 10 },     // 8 AM to 8:10 AM
+  { false, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
+  { false, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
+  { false, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
+  { false, 12, 0, 12, 10 },  // 12 PM to 12:10 PM
+  { false, 13, 0, 13, 10 },  // 1 PM to 1:10 PM
+  { false, 14, 0, 14, 10 },  // 2 PM to 2:10 PM
+  { false, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
+  { false, 16, 0, 16, 10 },  // 4 PM to 4:10 PM
+  { true, 17, 0, 17, 10 },   // 5 PM to 5:10 PM
+  { false, 18, 0, 18, 10 },  // 6 PM to 6:10 PM
+  { false, 19, 0, 19, 10 },  // 7 PM to 7:10 PM
+  { false, 20, 0, 20, 10 },  // 8 PM to 8:10 PM
+  { false, 21, 0, 21, 10 },  // 9 PM to 9:10 PM
+  { false, 22, 0, 22, 10 },  // 10 PM to 10:10 PM
+  { false, 23, 0, 23, 10 }   // 11 PM to 11:10 PM
 };
 #else
 // AIR
 // program for AIR
 Schedule programs[24] = {
-    {true, 0, 0, 0, 10},    // 12 AM to 12:10 AM
-    {true, 1, 0, 1, 10},    // 1 AM to 1:10 AM
-    {true, 2, 0, 2, 10},    // 2 AM to 2:10 AM
-    {true, 3, 0, 3, 10},    // 3 AM to 3:10 AM
-    {true, 4, 0, 4, 10},    // 4 AM to 4:10 AM
-    {true, 5, 0, 5, 10},    //  5 AM to 5:10 AM
-    {true, 6, 0, 6, 10},    // 6 AM to 6:10 AM
-    {true, 7, 0, 7, 10},    // 7 AM to 7:10 AM
-    {true, 8, 0, 8, 10},    // 8 AM to 8:10 AM
-    {true, 9, 0, 9, 10},    // 9 AM to 9:10 AM
-    {true, 10, 0, 10, 10},  // 10 AM to 10:10 AM
-    {true, 11, 0, 11, 10},  // 11 AM to 11:10 AM
-    {true, 12, 0, 12, 10},  // 12 PM to 12:10 PM
-    {true, 13, 0, 13, 10},  // 1 PM to 1:10 PM
-    {true, 14, 0, 14, 10},  // 2 PM to 2:10 PM
-    {true, 15, 0, 15, 10},  // 3 PM to 3:10 PM
-    {true, 16, 0, 16, 10},  // 4 PM to 4:10 PM
-    {true, 17, 0, 17, 10},  // 5 PM to 5:10 PM
-    {true, 18, 0, 18, 10},  // 6 PM to 6:10 PM
-    {true, 19, 0, 19, 10},  // 7 PM to 7:10 PM
-    {true, 20, 0, 20, 10},  // 8 PM to 8:10 PM
-    {true, 21, 0, 21, 10},  // 9 PM to 9:10 PM
-    {true, 22, 0, 22, 10},  // 10 PM to 10:10 PM
-    {true, 23, 0, 23, 10}   // 11 PM to 11:10 PM
+  { true, 0, 0, 0, 10 },    // 12 AM to 12:10 AM
+  { true, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
+  { true, 2, 0, 2, 10 },    // 2 AM to 2:10 AM
+  { true, 3, 0, 3, 10 },    // 3 AM to 3:10 AM
+  { true, 4, 0, 4, 10 },    // 4 AM to 4:10 AM
+  { true, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
+  { true, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
+  { true, 7, 0, 7, 10 },    // 7 AM to 7:10 AM
+  { true, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
+  { true, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
+  { true, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
+  { true, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
+  { true, 12, 0, 12, 10 },  // 12 PM to 12:10 PM
+  { true, 13, 0, 13, 10 },  // 1 PM to 1:10 PM
+  { true, 14, 0, 14, 10 },  // 2 PM to 2:10 PM
+  { true, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
+  { true, 16, 0, 16, 10 },  // 4 PM to 4:10 PM
+  { true, 17, 0, 17, 10 },  // 5 PM to 5:10 PM
+  { true, 18, 0, 18, 10 },  // 6 PM to 6:10 PM
+  { true, 19, 0, 19, 10 },  // 7 PM to 7:10 PM
+  { true, 20, 0, 20, 10 },  // 8 PM to 8:10 PM
+  { true, 21, 0, 21, 10 },  // 9 PM to 9:10 PM
+  { true, 22, 0, 22, 10 },  // 10 PM to 10:10 PM
+  { true, 23, 0, 23, 10 }   // 11 PM to 11:10 PM
 };
 char device_name[] = "XIAO-AIR";
 // f81d4fae-7dec-11d0-a765-00a0c91e6bf6
-const uint8_t CUSTOM_UUID[] = {0xf6, 0x6b, 0x1e, 0xc9, 0xa0, 0x00, 0x65, 0xa7,
-                               0xd0, 0x11, 0xec, 0x7d, 0xae, 0x4f, 0x1d, 0xf8};
+const uint8_t CUSTOM_UUID[] = { 0xf6, 0x6b, 0x1e, 0xc9, 0xa0, 0x00, 0x65, 0xa7,
+                                0xd0, 0x11, 0xec, 0x7d, 0xae, 0x4f, 0x1d, 0xf8 };
 #endif
 RTC_DS3231 rtc;
 Adafruit_INA3221 ina3221;
@@ -132,7 +132,7 @@ uint32_t lastRunStart = 0;
 // Helper for consistent output
 void printToSerialAndBle(const String& msg) {
   Serial.println(msg);
-  bleuart.println(msg);
+  bleuart.write(msg.c_str(), sizeof(msg));
 }
 
 void checkI2CPorts() {
@@ -176,8 +176,8 @@ void logRun(DateTime start, DateTime end) {
   uint16_t durationMin = (uint16_t)((end - start).totalseconds() / 60);
   if (durationMin < 1) return;
   if (start.unixtime() == lastRunStart) return;
-  runHistory[logIndex % MAX_RUN_LOGS] = {start.toString(DATETIME_FORMAT),
-                                         durationMin};
+  runHistory[logIndex % MAX_RUN_LOGS] = { start.toString(DATETIME_FORMAT),
+                                          durationMin };
   lastRunStart = start.unixtime();
   logIndex++;
 }
@@ -185,7 +185,7 @@ void logRun(DateTime start, DateTime end) {
 float getAndLogPower() {
   float batteryVoltage = ina3221.getBusVoltage(LOAD_CHANNEL);
   batteryVoltage =
-      constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
+    constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
   int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100,
                            maxBatteryVoltage * 100, 0, 100);
 
@@ -214,10 +214,11 @@ float getAndLogPower() {
     bleuart.printf("BATTERY: %d", batteryPercent);
   }
   bool significantChange =
-      fabs(load_voltage - lastLoggedVoltage) >= 0.5 || load_current >= 1.0;
+    fabs(load_voltage - lastLoggedVoltage) >= 0.5 || load_current >= 1.0;
   if (significantChange) {
     powerHistory[powerIndex % MAX_POWER_LOGS] = {
-        rtc.now().toString(DATETIME_FORMAT), load_voltage, load_current};
+      rtc.now().toString(DATETIME_FORMAT), load_voltage, load_current
+    };
     powerIndex++;
     lastLoggedVoltage = load_voltage;
     lastLoggedCurrent = load_current;
@@ -305,11 +306,9 @@ void checkSchedules(float cutoff) {
   }
 
   if (shouldRun && stopRunningInMin > 0) {
-    printToSerialAndBle("Schedule is running, will stop in " +
-                        String(stopRunningInMin) + " minutes.");
+    printToSerialAndBle("Schedule is running, will stop in " + String(stopRunningInMin) + " minutes.");
   } else if (!shouldRun && nextRunInMin > 0) {
-    printToSerialAndBle("Next schedule will run in " + String(nextRunInMin) +
-                        " minutes.");
+    printToSerialAndBle("Next schedule will run in " + String(nextRunInMin) + " minutes.");
   }
 }
 void parseCommand(String cmd) {
@@ -318,7 +317,8 @@ void parseCommand(String cmd) {
   if (cmd.startsWith("SET TIME")) {
     int y, M, d, h, m, s;
     if (sscanf(cmd.c_str(), "SET TIME %d-%d-%d %d:%d:%d", &y, &M, &d, &h, &m,
-               &s) == 6) {
+               &s)
+        == 6) {
       rtc.adjust(DateTime(y, M, d, h, m, s));
       bleuart.println("RTC SET");
     } else {
@@ -329,7 +329,8 @@ void parseCommand(String cmd) {
     char state[4];
     int sh, sm, eh, em;
     if (sscanf(cmd.c_str(), "SET P%d %3s %d:%d %d:%d", &pNum, state, &sh, &sm,
-               &eh, &em) >= 2) {
+               &eh, &em)
+        >= 2) {
       if (pNum >= 1 && pNum <= 24) {
         programs[pNum - 1].enabled = (String(state) == "ON");
         if (strlen(state) > 2) {
@@ -404,7 +405,7 @@ void startAdv(void) {
   Bluefruit.Advertising.restartOnDisconnect(true);
   Bluefruit.Advertising.setInterval(32, 244);  // in unit of 0.625 ms
   Bluefruit.Advertising.setFastTimeout(30);    // number of seconds in fast mode
-  Bluefruit.Advertising.start(0);  // 0 = Don't stop advertising after n seconds
+  Bluefruit.Advertising.start(0);              // 0 = Don't stop advertising after n seconds
 }
 void setup() {
   Serial.begin(115200);
