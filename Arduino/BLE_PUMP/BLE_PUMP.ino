@@ -348,13 +348,31 @@ void startAdv(void) {
   Bluefruit.Advertising.setFastTimeout(30);    // number of seconds in fast mode
   Bluefruit.Advertising.start(0);              // 0 = Don't stop advertising after n seconds
 }
-
+unsigned long lastISRmillis = 0L;
+void ISR_button_pressed(void) {
+  if (millis() > lastISRmillis + 200)  //200 mS debounce time
+  {
+    if (manualOverride) {
+      manualOverride = false;
+      if (relayState) logRun(relayOnTime, rtc.now());
+      digitalWrite(RELAY_PIN, LOW);
+      relayState = false;
+    } else {
+      manualOverride = true;
+      relayOnTime = rtc.now();
+      digitalWrite(RELAY_PIN, HIGH);
+      relayState = true;
+    }
+    lastISRmillis = millis();
+  }
+}
 void setup() {
   Serial.begin(115200);
   pinMode(LED_GREEN, OUTPUT);
   pinMode(RELAY_PIN, OUTPUT);
   digitalWrite(RELAY_PIN, LOW);
   pinMode(MANUAL_BUTTON, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(MANUAL_BUTTON), ISR_button_pressed, RISING);
   Wire.begin();
   rtc.begin();
   // Get build time as DateTime
@@ -378,20 +396,6 @@ void setup() {
 }
 
 void loop() {
-  if (digitalRead(MANUAL_BUTTON) == LOW) {
-    printToSerialAndBle("button pressed");
-    if (manualOverride) {
-      manualOverride = false;
-      if (relayState) logRun(relayOnTime, rtc.now());
-      digitalWrite(RELAY_PIN, LOW);
-      relayState = false;
-    } else {
-      manualOverride = true;
-      relayOnTime = rtc.now();
-      digitalWrite(RELAY_PIN, HIGH);
-      relayState = true;
-    }
-  }
   digitalWrite(LED_GREEN, HIGH);
   if (Serial.available()) {
     checkI2CPorts();
