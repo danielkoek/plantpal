@@ -8,12 +8,12 @@ const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
 const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 const int BATTERY_CUTOFF_PERCENT = 15;
 #define RELAY_PIN D1
+#define MANUAL_BUTTON D10
 #define LOAD_CHANNEL 1
 #define SOLAR_IN 0
 #define TO_BATTERY 2
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
-#define PUMP false
 char DATETIME_FORMAT[20] = "DD-MM-YYYY hh:mm:ss";
 struct Schedule {
   bool enabled;
@@ -31,8 +31,6 @@ char daysOfTheWeek[7][12] = {
   "Friday",     // Friday
   "Saturday"    // Saturday
 };
-
-#ifdef PUMP
 // PUMP
 char device_name[] = "XIAO-PUMP";
 // 3b12f1df-5232-4e6c-8fa7-3b8c8f9a6e3c
@@ -43,11 +41,11 @@ Schedule programs[24] = {
   { false, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
   { false, 2, 0, 2, 10 },    // 2 AM to 2:10 AM
   { false, 3, 0, 3, 10 },    // 3 AM to 3:10 AM
-  { false, 4, 0, 4, 10 },    // 4 AM to 4:10 AM
+  { true, 4, 0, 4, 20 },     // 4 AM to 4:20 AM
   { false, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
   { false, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
-  { true, 7, 0, 7, 10 },     // 7 AM to 7:10 AM
-  { true, 8, 0, 8, 10 },     // 8 AM to 8:10 AM
+  { true, 7, 0, 7, 20 },     // 7 AM to 7:20 AM
+  { false, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
   { false, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
   { false, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
   { false, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
@@ -56,7 +54,7 @@ Schedule programs[24] = {
   { false, 14, 0, 14, 10 },  // 2 PM to 2:10 PM
   { false, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
   { false, 16, 0, 16, 10 },  // 4 PM to 4:10 PM
-  { true, 17, 0, 17, 10 },   // 5 PM to 5:10 PM
+  { true, 17, 0, 17, 20 },   // 5 PM to 5:20 PM
   { false, 18, 0, 18, 10 },  // 6 PM to 6:10 PM
   { false, 19, 0, 19, 10 },  // 7 PM to 7:10 PM
   { false, 20, 0, 20, 10 },  // 8 PM to 8:10 PM
@@ -64,40 +62,6 @@ Schedule programs[24] = {
   { false, 22, 0, 22, 10 },  // 10 PM to 10:10 PM
   { false, 23, 0, 23, 10 }   // 11 PM to 11:10 PM
 };
-#else
-// AIR
-// program for AIR
-Schedule programs[24] = {
-  { true, 0, 0, 0, 10 },    // 12 AM to 12:10 AM
-  { true, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
-  { true, 2, 0, 2, 10 },    // 2 AM to 2:10 AM
-  { true, 3, 0, 3, 10 },    // 3 AM to 3:10 AM
-  { true, 4, 0, 4, 10 },    // 4 AM to 4:10 AM
-  { true, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
-  { true, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
-  { true, 7, 0, 7, 10 },    // 7 AM to 7:10 AM
-  { true, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
-  { true, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
-  { true, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
-  { true, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
-  { true, 12, 0, 12, 10 },  // 12 PM to 12:10 PM
-  { true, 13, 0, 13, 10 },  // 1 PM to 1:10 PM
-  { true, 14, 0, 14, 10 },  // 2 PM to 2:10 PM
-  { true, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
-  { true, 16, 0, 16, 10 },  // 4 PM to 4:10 PM
-  { true, 17, 0, 17, 10 },  // 5 PM to 5:10 PM
-  { true, 18, 0, 18, 10 },  // 6 PM to 6:10 PM
-  { true, 19, 0, 19, 10 },  // 7 PM to 7:10 PM
-  { true, 20, 0, 20, 10 },  // 8 PM to 8:10 PM
-  { true, 21, 0, 21, 10 },  // 9 PM to 9:10 PM
-  { true, 22, 0, 22, 10 },  // 10 PM to 10:10 PM
-  { true, 23, 0, 23, 10 }   // 11 PM to 11:10 PM
-};
-char device_name[] = "XIAO-AIR";
-// f81d4fae-7dec-11d0-a765-00a0c91e6bf6
-const uint8_t CUSTOM_UUID[] = { 0xf6, 0x6b, 0x1e, 0xc9, 0xa0, 0x00, 0x65, 0xa7,
-                                0xd0, 0x11, 0xec, 0x7d, 0xae, 0x4f, 0x1d, 0xf8 };
-#endif
 RTC_DS3231 rtc;
 Adafruit_INA3221 ina3221;
 // BLE services
@@ -269,10 +233,11 @@ void checkSchedules(float cutoff) {
     if (!programs[i].enabled) continue;
     int sched = isWithinSchedule(now, programs[i]);
     if (sched == 0) {
-      if (cutoff < BATTERY_CUTOFF_PERCENT) {
-        printToSerialAndBle("Voltage below 15%");
-        break;
-      }
+      // disable for the pump atm
+      // if (cutoff < BATTERY_CUTOFF_PERCENT) {
+      //   printToSerialAndBle("Voltage below 15%");
+      //   break;
+      // }
       shouldRun = true;
       int nowMin = now.hour() * 60 + now.minute();
       int endMin = programs[i].endHour * 60 + programs[i].endMinute;
@@ -359,18 +324,6 @@ void parseCommand(String cmd) {
     clearRunLogs();
   } else if (cmd.startsWith("CLEAR POWER")) {
     clearPowerLogs();
-  } else if (cmd.startsWith("RUN ON")) {
-    manualOverride = true;
-    relayOnTime = rtc.now();
-    digitalWrite(RELAY_PIN, HIGH);
-    relayState = true;
-    bleuart.println("Relay ON");
-  } else if (cmd.startsWith("RUN OFF")) {
-    manualOverride = false;
-    if (relayState) logRun(relayOnTime, rtc.now());
-    digitalWrite(RELAY_PIN, LOW);
-    relayState = false;
-    bleuart.println("Relay OFF");
   }
 }
 void startAdv(void) {
@@ -395,11 +348,13 @@ void startAdv(void) {
   Bluefruit.Advertising.setFastTimeout(30);    // number of seconds in fast mode
   Bluefruit.Advertising.start(0);              // 0 = Don't stop advertising after n seconds
 }
+
 void setup() {
   Serial.begin(115200);
   pinMode(LED_GREEN, OUTPUT);
   pinMode(RELAY_PIN, OUTPUT);
   digitalWrite(RELAY_PIN, LOW);
+  pinMode(MANUAL_BUTTON, INPUT_PULLUP);
   Wire.begin();
   rtc.begin();
   // Get build time as DateTime
@@ -423,6 +378,20 @@ void setup() {
 }
 
 void loop() {
+  if (digitalRead(MANUAL_BUTTON) == LOW) {
+    printToSerialAndBle("button pressed");
+    if (manualOverride) {
+      manualOverride = false;
+      if (relayState) logRun(relayOnTime, rtc.now());
+      digitalWrite(RELAY_PIN, LOW);
+      relayState = false;
+    } else {
+      manualOverride = true;
+      relayOnTime = rtc.now();
+      digitalWrite(RELAY_PIN, HIGH);
+      relayState = true;
+    }
+  }
   digitalWrite(LED_GREEN, HIGH);
   if (Serial.available()) {
     checkI2CPorts();
