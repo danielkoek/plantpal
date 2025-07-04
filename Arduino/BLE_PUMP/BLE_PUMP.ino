@@ -41,20 +41,20 @@ Schedule programs[24] = {
   { false, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
   { false, 2, 0, 2, 10 },    // 2 AM to 2:10 AM
   { false, 3, 0, 3, 10 },    // 3 AM to 3:10 AM
-  { true, 4, 0, 4, 20 },     // 4 AM to 4:20 AM
+  { false, 4, 0, 4, 20 },    // 4 AM to 4:20 AM
   { false, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
   { false, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
-  { true, 7, 0, 7, 20 },     // 7 AM to 7:20 AM
+  { true, 7, 0, 7, 15 },     // 7 AM to 7:15 AM
   { false, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
   { false, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
   { false, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
   { false, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
-  { false, 12, 0, 12, 10 },  // 12 PM to 12:10 PM
+  { true, 12, 0, 12, 10 },  // 12 PM to 12:10 PM
   { false, 13, 0, 13, 10 },  // 1 PM to 1:10 PM
   { false, 14, 0, 14, 10 },  // 2 PM to 2:10 PM
   { false, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
   { false, 16, 0, 16, 10 },  // 4 PM to 4:10 PM
-  { true, 17, 0, 17, 20 },   // 5 PM to 5:20 PM
+  { false, 17, 0, 17, 15 },   // 5 PM to 5:15 PM
   { false, 18, 0, 18, 10 },  // 6 PM to 6:10 PM
   { false, 19, 0, 19, 10 },  // 7 PM to 7:10 PM
   { false, 20, 0, 20, 10 },  // 8 PM to 8:10 PM
