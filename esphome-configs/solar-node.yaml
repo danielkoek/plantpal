@@ -1,0 +1,150 @@
+substitutions:
+  FRIENDLY_NAME: "Solar Node"
+  LORA_USER_LED: GPIO48
+  LORA_USER_BTN: GPIO21
+  SDA: GPIO5 #S3 D4
+  SCL: GPIO6 #S3 D5
+  wifi_ssid: "Logcabin"
+  wifi_password: "claireanddaniel"
+
+esphome:
+  name: solar-node
+  friendly_name: ${FRIENDLY_NAME}
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 4MB
+  framework:
+    type: arduino
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+  - platform: web_server
+web_server:
+  local: true
+  version: 3
+wifi:
+  ssid: ${wifi_ssid}
+  password: ${wifi_password}
+  ap:
+
+i2c:
+  sda: ${SDA}
+  scl: ${SCL}
+  scan: true
+
+output:
+  - platform: gpio
+    pin:
+      number: ${LORA_USER_LED}
+      mode: output
+    id: status
+
+spi:
+  clk_pin: GPIO7
+  mosi_pin: GPIO9
+  miso_pin: GPIO8
+
+sx126x:
+  id: sx126x_id
+  dio1_pin: GPIO39
+  cs_pin: GPIO41
+  busy_pin: GPIO40
+  rst_pin: GPIO42
+  pa_power: 22
+  bandwidth: 125_0kHz
+  crc_enable: true
+  frequency: 869500000
+  modulation: LORA
+  rx_start: true
+  hw_version: sx1262
+  rf_switch: true
+  sync_value: [0x14, 0x24]
+  preamble_size: 8
+  spreading_factor: 11
+  coding_rate: CR_4_5
+  tcxo_voltage: 1_8V
+  tcxo_delay: 5ms
+
+packet_transport:
+  platform: sx126x
+  update_interval: 30s
+  sensors:
+    - mppt_current
+    - solar_voltage
+    - battery_current
+    - draw_voltage
+    - draw_current
+
+sensor:
+  - platform: wifi_signal
+    name: ${FRIENDLY_NAME} Wifi Signal
+    update_interval: 60s
+  - platform: ina3221
+    address: 0x40
+    channel_1:
+      shunt_resistance: 0.1 ohm
+      current:
+        name: "Current going to MPPT"
+        internal: true
+        id: mppt_current
+        filters:
+          - lambda: return -x;
+      power:
+        name: "Power going to MPPT"
+        internal: true
+        filters:
+          - lambda: return -x;
+        id: mppt_power
+      bus_voltage:
+        name: "Solar voltage in"
+        id: solar_voltage
+        internal: true
+    channel_2:
+      shunt_resistance: 0.1 ohm
+      current:
+        name: "Current going to the battery"
+        internal: true
+        filters:
+          - lambda: return -x;
+        id: battery_current
+      power:
+        name: "Power going to the battery"
+        internal: true
+        id: battery_power
+        filters:
+          - lambda: return -x;
+      bus_voltage:
+        name: "Voltage to the battery"
+        id: battery_voltage
+    channel_3:
+      shunt_resistance: 0.1 ohm
+      current:
+        name: "Current draw"
+        id: draw_current
+        internal: true
+      power:
+        name: "Power draw"
+        internal: true
+        id: draw_power
+      bus_voltage:
+        name: "Voltage of the battery"
+        internal: true
+        id: draw_voltage
+    update_interval: 10s
+
+captive_portal:
+
+interval:
+  - interval: 1000ms
+    then:
+      - output.turn_on: status
+      - delay: 500ms
+      - output.turn_off: status
