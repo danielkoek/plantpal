@@ -4,7 +4,6 @@
 #include <RTClib.h>
 #include <Wire.h>
 #include <bluefruit.h>
-#include <BLEAdafruitService.h>
 #include "Adafruit_SHT4x.h"
 
 
@@ -71,10 +70,8 @@ Adafruit_INA3221 ina3221;
 // BLE services
 BLEUart bleuart;
 BLEUuid uuid = BLEUuid(CUSTOM_UUID);
-BLEDfu bledfu;                   // OTA DFU service
-BLEBas blebas;                   // battery
-BLEAdafruitHumid bleHumid;       //humid
-BLEAdafruitTemperature bleTemp;  //temp
+BLEDfu bledfu;  // OTA DFU service
+BLEBas blebas;  // battery
 
 struct RunLog {
   String dateTime;
@@ -372,16 +369,7 @@ void ISR_button_pressed(void) {
     lastISRmillis = millis();
   }
 }
-uint16_t measure_humid(uint8_t* buf, uint16_t bufsize) {
-  float humid = sht30.readHumidity();
-  memcpy(buf, &humid, 4);
-  return 4;
-}
-uint16_t measure_temperature(uint8_t* buf, uint16_t bufsize) {
-  float temp = CircuitPlayground.temperature();
-  memcpy(buf, &temp, 4);
-  return 4;
-}
+
 
 void setup() {
   Serial.begin(115200);
@@ -450,8 +438,7 @@ void setup() {
   bleuart.begin();
   blebas.begin();
   blebas.write(100);
-  bleTemp.begin(measure_temperature, 100);
-  bleHumid.begin(measure_humid, 100);
+
   startAdv();
 }
 

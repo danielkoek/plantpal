@@ -44,17 +44,17 @@ Schedule programs[24] = {
   { false, 4, 0, 4, 20 },    // 4 AM to 4:20 AM
   { false, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
   { false, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
-  { true, 7, 0, 7, 15 },     // 7 AM to 7:15 AM
+  { true, 7, 0, 7, 10 },     // 7 AM to 7:15 AM
   { false, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
   { false, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
   { false, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
   { false, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
-  { true, 12, 0, 12, 10 },  // 12 PM to 12:10 PM
+  { false, 12, 0, 12, 10 },  // 12 PM to 12:10 PM
   { false, 13, 0, 13, 10 },  // 1 PM to 1:10 PM
   { false, 14, 0, 14, 10 },  // 2 PM to 2:10 PM
   { false, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
   { false, 16, 0, 16, 10 },  // 4 PM to 4:10 PM
-  { false, 17, 0, 17, 15 },   // 5 PM to 5:15 PM
+  { false, 17, 0, 17, 15 },  // 5 PM to 5:15 PM
   { false, 18, 0, 18, 10 },  // 6 PM to 6:10 PM
   { false, 19, 0, 19, 10 },  // 7 PM to 7:10 PM
   { false, 20, 0, 20, 10 },  // 8 PM to 8:10 PM
@@ -226,19 +226,14 @@ void checkSchedules(float cutoff) {
 
   if (manualOverride) return;
 
-  bool shouldRun = false;
+  bool shouldBeOn = false;
   int nextRunInMin = -1;
   int stopRunningInMin = -1;
   for (int i = 0; i < 24; i++) {
     if (!programs[i].enabled) continue;
     int sched = isWithinSchedule(now, programs[i]);
     if (sched == 0) {
-      // disable for the pump atm
-      // if (cutoff < BATTERY_CUTOFF_PERCENT) {
-      //   printToSerialAndBle("Voltage below 15%");
-      //   break;
-      // }
-      shouldRun = true;
+      shouldBeOn = true;
       int nowMin = now.hour() * 60 + now.minute();
       int endMin = programs[i].endHour * 60 + programs[i].endMinute;
       stopRunningInMin = endMin - nowMin;
@@ -247,15 +242,17 @@ void checkSchedules(float cutoff) {
       if (nextRunInMin == -1 || sched < nextRunInMin) nextRunInMin = sched;
     }
   }
-
-  if (shouldRun && !relayState) {
-    digitalWrite(RELAY_PIN, HIGH);
-    relayOnTime = now;
-    relayState = true;
-  } else if (!shouldRun && relayState) {
-    digitalWrite(RELAY_PIN, LOW);
-    logRun(relayOnTime, now);
-    relayState = false;
+  if (shouldBeOn) {
+    if (relayState == false) {
+      digitalWrite(RELAY_PIN, HIGH);
+      relayState = true;
+    }
+  }
+  if (shouldBeOn == false) {
+    if (relayState == true) {
+      digitalWrite(RELAY_PIN, LOW);
+      relayState = false;
+    }
   }
 
   if (shouldRun && stopRunningInMin > 0) {
@@ -397,14 +394,10 @@ void setup() {
 
 void loop() {
   digitalWrite(LED_GREEN, HIGH);
-  if (Serial.available()) {
-    checkI2CPorts();
-  }
+  //checkI2CPorts();
   float battery = getAndLogPower();
   blebas.write(battery);
   checkSchedules(battery);
-
-
   if (bleuart.notifyEnabled()) {
     String cmd = bleuart.readStringUntil('\n');
     parseCommand(cmd);
