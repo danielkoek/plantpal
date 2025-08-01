@@ -24,13 +24,13 @@ logger:
 
 # Enable Home Assistant API
 api:
-gps:
+
 ota:
   - platform: esphome
+  - platform: web_server
 web_server:
   local: true
   version: 3
-  ota: true
 wifi:
   ap:
 
@@ -45,16 +45,15 @@ output:
       number: ${LORA_USER_LED}
       mode: output
     id: status
-uart:
-  id: uart_bus
-  tx_pin: ${TX_PIN}
-  rx_pin: ${RX_PIN}
-  baud_rate: 9600
+# uart:
+#   id: uart_bus
+#   tx_pin: ${TX_PIN}
+#   rx_pin: ${RX_PIN}
+#   baud_rate: 9600
 spi:
   clk_pin: GPIO7
   mosi_pin: GPIO9
   miso_pin: GPIO8
-captive_portal:
 packet_transport:
   platform: sx126x
   update_interval: 30s
@@ -89,7 +88,7 @@ sx126x:
   sync_value: [0x14, 0x24]
   preamble_size: 8
   spreading_factor: 11
-  coding_rate: CR_4_8
+  coding_rate: CR_4_5
   tcxo_voltage: 1_8V
   tcxo_delay: 5ms
 
