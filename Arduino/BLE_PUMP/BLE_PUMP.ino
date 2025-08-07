@@ -4,10 +4,6 @@
 #include <RTClib.h>
 #include <Wire.h>
 #include <bluefruit.h>
-// To be included only in main(), .ino with setup() to avoid `Multiple Definitions` Linker Error
-#include "NRF52TimerInterrupt.h"
-// To be included only in main(), .ino with setup() to avoid `Multiple Definitions` Linker Error
-#include "NRF52_ISR_Timer.h"
 const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
 const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 const int BATTERY_CUTOFF_PERCENT = 15;
@@ -18,37 +14,7 @@ const int BATTERY_CUTOFF_PERCENT = 15;
 #define TO_BATTERY 2
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
-#define HW_TIMER_INTERVAL_MS 1
 
-// Depending on the board, you can select NRF52 Hardware Timer from NRF_TIMER_1-NRF_TIMER_4 (1 to 4)
-// If you select the already-used NRF_TIMER_0, it'll be auto modified to use NRF_TIMER_1
-
-// Init NRF52 timer NRF_TIMER1
-NRF52Timer ITimer(NRF_TIMER_1);
-
-// Init NRF52_ISR_Timer
-// Each NRF52_ISR_Timer can service 16 different ISR-based timers
-NRF52_ISR_Timer ISR_Timer;
-
-#define TIMER_INTERVAL_1S 1000L
-#define TIMER_INTERVAL_2S 2000L
-#define TIMER_INTERVAL_5S 5000L
-
-#ifndef LED_BLUE_PIN
-#if defined(LED_BLUE)
-#define LED_BLUE_PIN LED_BLUE
-#else
-#define LED_BLUE_PIN 7
-#endif
-#endif
-
-#ifndef LED_GREEN_PIN
-#if defined(LED_GREEN)
-#define LED_GREEN_PIN LED_GREEN
-#else
-#define LED_GREEN_PIN 8
-#endif
-#endif
 char DATETIME_FORMAT[20] = "DD-MM-YYYY hh:mm:ss";
 struct Schedule {
   bool enabled;
@@ -80,7 +46,7 @@ Schedule programs[programLength] = {
   { false, 4, 0, 4, 20 },    // 4 AM to 4:20 AM
   { false, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
   { false, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
-  { true, 7, 0, 7, 10 },     // 7 AM to 7:15 AM
+  { true, 7, 0, 7, 10 },     // 7 AM to 7:10 AM
   { false, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
   { false, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
   { false, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
@@ -105,29 +71,7 @@ BLEUart bleuart;
 BLEUuid uuid = BLEUuid(CUSTOM_UUID);
 BLEDfu bledfu;  // OTA DFU service
 BLEBas blebas;  // battery
-
-struct RunLog {
-  String dateTime;
-  uint16_t durationMinutes;
-};
-
-struct PowerLog {
-  String dateTime;
-  float busVoltage;
-  float shuntCurrent;
-};
-
-RunLog runHistory[MAX_RUN_LOGS];
-int logIndex = 0;
-PowerLog powerHistory[MAX_POWER_LOGS];
-int powerIndex = 0;
-bool relayState = false;
 bool manualOverride = false;
-DateTime relayOnTime;
-
-float lastLoggedVoltage = 0.0;
-float lastLoggedCurrent = 0.0;
-uint32_t lastRunStart = 0;
 
 // Helper for consistent output
 void printToSerialAndBle(const String& msg) {
@@ -173,15 +117,7 @@ int isWithinSchedule(const DateTime& now, const Schedule& s) {
   }
 }
 
-void logRun(DateTime start, DateTime end) {
-  uint16_t durationMin = (uint16_t)((end - start).totalseconds() / 60);
-  if (durationMin < 1) return;
-  if (start.unixtime() == lastRunStart) return;
-  runHistory[logIndex % MAX_RUN_LOGS] = { start.toString(DATETIME_FORMAT),
-                                          durationMin };
-  lastRunStart = start.unixtime();
-  logIndex++;
-}
+
 
 float getAndLogPower() {
   float batteryVoltage = ina3221.getBusVoltage(LOAD_CHANNEL);
@@ -201,102 +137,10 @@ float getAndLogPower() {
   printToSerialAndBle("SOLAR_IN: " + String(solar_in_voltage, 2) + " V " + String(solar_in_current, 1) + " mA");
   printToSerialAndBle("TO_BATTERY: " + String(to_battery_voltage, 2) + " V " + String(to_battery_current, 1) + " mA");
   printToSerialAndBle("BATTERY: " + String(batteryPercent, DEC) + "%");
-  bool significantChange =
-    fabs(load_voltage - lastLoggedVoltage) >= 0.5 || load_current >= 1.0;
-  if (significantChange) {
-    powerHistory[powerIndex % MAX_POWER_LOGS] = {
-      rtc.now().toString(DATETIME_FORMAT), load_voltage, load_current
-    };
-    powerIndex++;
-    lastLoggedVoltage = load_voltage;
-    lastLoggedCurrent = load_current;
-  }
   return batteryPercent;
 }
 
-void exportPowerJson() {
-  JsonDocument doc;
-  JsonArray arr = doc["power_logs"].to<JsonArray>();
-  for (int i = 0; i < min(powerIndex, MAX_POWER_LOGS); i++) {
-    JsonObject entry = arr.add<JsonObject>();
-    entry["time"] = powerHistory[i].dateTime;
-    entry["voltage"] = powerHistory[i].busVoltage;
-    entry["current"] = powerHistory[i].shuntCurrent;
-  }
-  serializeJsonPretty(doc, bleuart);
-}
 
-void exportRunJson() {
-  JsonDocument doc;
-  JsonArray arr = doc["run_logs"].to<JsonArray>();
-  for (int i = 0; i < min(logIndex, MAX_RUN_LOGS); i++) {
-    JsonObject entry = arr.add<JsonObject>();
-    entry["start"] = runHistory[i].dateTime;
-    entry["duration_minutes"] = runHistory[i].durationMinutes;
-  }
-  serializeJsonPretty(doc, bleuart);
-}
-
-void clearRunLogs() {
-  logIndex = 0;
-  bleuart.print("Run logs cleared\n");
-}
-
-void clearPowerLogs() {
-  powerIndex = 0;
-  bleuart.print("Power logs cleared\n");
-}
-
-// void checkSchedules(float cutoff) {
-//   DateTime now = rtc.now();
-//   String schedMsg = "Checking schedule, it is currently ";
-//   schedMsg += daysOfTheWeek[now.dayOfTheWeek()];
-//   schedMsg += " ";
-//   schedMsg += String(now.day(), DEC) + "/";
-//   schedMsg += String(now.month(), DEC) + "/";
-//   schedMsg += String(now.year(), DEC) + " ";
-//   schedMsg += String(now.hour(), DEC) + ":";
-//   schedMsg += String(now.minute(), DEC) + ":";
-//   schedMsg += String(now.second(), DEC);
-//   printToSerialAndBle(schedMsg);
-
-//   if (manualOverride) return;
-
-//   bool shouldBeOn = false;
-//   int nextRunInMin = -1;
-//   int stopRunningInMin = -1;
-//   for (int i = 0; i < programLength; i++) {
-//     if (!programs[i].enabled) continue;
-//     int sched = isWithinSchedule(now, programs[i]);
-//     if (sched == 0) {
-//       shouldBeOn = true;
-//       int nowMin = now.hour() * 60 + now.minute();
-//       int endMin = programs[i].endHour * 60 + programs[i].endMinute;
-//       stopRunningInMin = endMin - nowMin;
-//       break;
-//     } else if (sched > 0) {
-//       if (nextRunInMin == -1 || sched < nextRunInMin) nextRunInMin = sched;
-//     }
-//   }
-//   if (shouldBeOn) {
-//     if (relayState == false) {
-//       digitalWrite(RELAY_PIN, HIGH);
-//       relayState = true;
-//     }
-//   }
-//   if (shouldBeOn == false) {
-//     if (relayState == true) {
-//       digitalWrite(RELAY_PIN, LOW);
-//       relayState = false;
-//     }
-//   }
-
-//   if (shouldRun && stopRunningInMin > 0) {
-//     printToSerialAndBle("Schedule is running, will stop in " + String(stopRunningInMin) + " minutes.");
-//   } else if (!shouldRun && nextRunInMin > 0) {
-//     printToSerialAndBle("Next schedule will run in " + String(nextRunInMin) + " minutes.");
-//   }
-// }
 void parseCommand(String cmd) {
   cmd.trim();
   cmd.toUpperCase();
@@ -330,33 +174,6 @@ void parseCommand(String cmd) {
       }
     }
     bleuart.println("ERR");
-  } else if (cmd.startsWith("GET STATUS")) {
-    for (int i = 0; i < 3; i++) {
-      bleuart.printf("P%d: %s %02d:%02d-%02d:%02d\n", i + 1,
-                     programs[i].enabled ? "ON" : "OFF", programs[i].startHour,
-                     programs[i].startMinute, programs[i].endHour,
-                     programs[i].endMinute);
-    }
-  } else if (cmd.startsWith("GET LOG")) {
-    for (int i = 0; i < min(logIndex, MAX_RUN_LOGS); i++) {
-      RunLog log = runHistory[i];
-      bleuart.printf("Run at %s for %d min\n", log.dateTime.c_str(),
-                     log.durationMinutes);
-    }
-  } else if (cmd.startsWith("GET POWER")) {
-    for (int i = 0; i < min(powerIndex, MAX_POWER_LOGS); i++) {
-      PowerLog log = powerHistory[i];
-      bleuart.printf("Time %s: V=%.2fV I=%.3fA \n", log.dateTime.c_str(),
-                     log.busVoltage, log.shuntCurrent);
-    }
-  } else if (cmd.startsWith("GET POWER JSON")) {
-    exportPowerJson();
-  } else if (cmd.startsWith("GET RUN JSON")) {
-    exportRunJson();
-  } else if (cmd.startsWith("CLEAR RUNS")) {
-    clearRunLogs();
-  } else if (cmd.startsWith("CLEAR POWER")) {
-    clearPowerLogs();
   }
 }
 void startAdv(void) {
@@ -387,77 +204,24 @@ void ISR_button_pressed(void) {
   {
     if (manualOverride) {
       manualOverride = false;
-      if (relayState) logRun(relayOnTime, rtc.now());
       digitalWrite(RELAY_PIN, LOW);
-      relayState = false;
     } else {
       manualOverride = true;
-      relayOnTime = rtc.now();
       digitalWrite(RELAY_PIN, HIGH);
-      relayState = true;
     }
     lastISRmillis = millis();
   }
 }
-void TimerHandler() {
-  ISR_Timer.run();
-}
-void setRelay() {
-  bool relayStatus = digitalRead(RELAY_PIN);
-  bool shouldBeOn = false;
-  DateTime now = rtc.now();
-  for (int i = 0; i < programLength; i++) {
-    if (!programs[i].enabled) continue;
-    int sched = isWithinSchedule(now, programs[i]);
-    if (sched == 0) {
-      shouldBeOn = true;
-      break;
-    }
-  }
-  if (relayStatus != shouldBeOn) {
-    printToSerialAndBle("Schedule change, going to go to " + String(shouldBeOn));
-    if (manualOverride) {
-      printToSerialAndBle("Manual on is on, leaving it be, but should have been" + String(shouldBeOn));
-    } else {
-      digitalWrite(RELAY_PIN, shouldBeOn);
-    }
-  }
-}
-void blueLight() {
-  digitalWrite(LED_BLUE_PIN, !digitalRead(LED_BLUE_PIN));
-}
-void greenLight() {
-  digitalWrite(LED_GREEN_PIN, !digitalRead(LED_GREEN_PIN));
-}
-void setup() {
-  Serial.begin(115200);
-  Serial.println(BOARD_NAME);
-  Serial.println(NRF52_TIMER_INTERRUPT_VERSION);
-  Serial.print(F("CPU Frequency = "));
-  Serial.print(F_CPU / 1000000);
-  Serial.println(F(" MHz"));
 
-  // configure pin in output mode
-  pinMode(LED_BUILTIN, OUTPUT);
-  pinMode(LED_BLUE_PIN, OUTPUT);
-  pinMode(LED_GREEN_PIN, OUTPUT);
+void setup() {
+  pinMode(LED_RED, OUTPUT);
+  pinMode(LED_BLUE, OUTPUT);
+  pinMode(LED_GREEN, OUTPUT);
   // setup relay
   pinMode(RELAY_PIN, OUTPUT);
   digitalWrite(RELAY_PIN, LOW);
   // setup button
   pinMode(MANUAL_BUTTON, INPUT_PULLUP);
-  if (ITimer.attachInterruptInterval(HW_TIMER_INTERVAL_MS * 1000, TimerHandler)) {
-    Serial.print(F("Starting ITimer OK, millis() = "));
-    Serial.println(millis());
-  } else
-    Serial.println(F("Can't set ITimer. Select another freq. or timer"));
-
-  // Just to demonstrate, don't use too many ISR Timers if not absolutely necessary
-  // You can use up to 16 timer for each ISR_Timer
-  ISR_Timer.setInterval(TIMER_INTERVAL_1S, setRelay);
-  ISR_Timer.setInterval(TIMER_INTERVAL_2S, blueLight);
-  ISR_Timer.setInterval(TIMER_INTERVAL_5S, greenLight);
-
   attachInterrupt(digitalPinToInterrupt(MANUAL_BUTTON), ISR_button_pressed, RISING);
   Wire.begin();
   rtc.begin();
@@ -484,9 +248,36 @@ void setup() {
 void loop() {
   float battery = getAndLogPower();
   blebas.write(battery);
+  digitalWrite(LED_GREEN, !digitalRead(LED_GREEN));
+  digitalWrite(LED_BLUE, !digitalRead(LED_BLUE));
+  bool relayStatus = digitalRead(RELAY_PIN);
+  bool shouldBeOn = false;
+  DateTime now = rtc.now();
+  for (int i = 0; i < programLength; i++) {
+    if (!programs[i].enabled) continue;
+    int sched = isWithinSchedule(now, programs[i]);
+    if (sched == 0) {
+      shouldBeOn = true;
+      break;
+    }
+  }
+  if (relayStatus != shouldBeOn) {
+    printToSerialAndBle("Schedule change, going to go to " + String(shouldBeOn));
+    if (manualOverride) {
+      printToSerialAndBle("Manual on is on, leaving it be, but should have been " + String(shouldBeOn));
+    } else {
+      digitalWrite(RELAY_PIN, shouldBeOn);
+    }
+  }
+  if (manualOverride) {
+    printToSerialAndBle("Manual on is on, was meant to be " + String(shouldBeOn));
+  }
+  digitalWrite(LED_BLUE, !digitalRead(LED_BLUE));
+  digitalWrite(LED_GREEN, !digitalRead(LED_GREEN));
+
   if (bleuart.notifyEnabled()) {
     String cmd = bleuart.readStringUntil('\n');
     parseCommand(cmd);
   }
-  delay(1000);  // Check every 3 seconds
+  delay(3000);  // Check every 3 seconds
 }
