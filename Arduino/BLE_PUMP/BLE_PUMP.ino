@@ -14,6 +14,8 @@ const int BATTERY_CUTOFF_PERCENT = 15;
 #define TO_BATTERY 2
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
+#define DELAY_MS 3000        //
+#define HOW_LONG_MANUAL 100  // HOW_LONG_MANUAL*DELAY_MS, for now 300s, or 5 min
 
 char DATETIME_FORMAT[20] = "DD-MM-YYYY hh:mm:ss";
 struct Schedule {
@@ -66,18 +68,14 @@ Schedule programs[programLength] = {
 };
 RTC_DS3231 rtc;
 Adafruit_INA3221 ina3221;
-// BLE services
-BLEUart bleuart;
 BLEUuid uuid = BLEUuid(CUSTOM_UUID);
 BLEDfu bledfu;  // OTA DFU service
 BLEBas blebas;  // battery
-bool manualOverride = false;
+int manualOverride = 0;
 
 // Helper for consistent output
-void printToSerialAndBle(const String& msg) {
-  delay(10);
+void printToSerial(const String& msg) {
   Serial.println(msg);
-  bleuart.println(msg);
 }
 
 void checkI2CPorts() {
@@ -133,49 +131,13 @@ float getAndLogPower() {
   float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
   float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY) * 1000;
 
-  printToSerialAndBle("LOAD_CHANNEL: " + String(load_voltage, 2) + " V " + String(load_current, 1) + " mA");
-  printToSerialAndBle("SOLAR_IN: " + String(solar_in_voltage, 2) + " V " + String(solar_in_current, 1) + " mA");
-  printToSerialAndBle("TO_BATTERY: " + String(to_battery_voltage, 2) + " V " + String(to_battery_current, 1) + " mA");
-  printToSerialAndBle("BATTERY: " + String(batteryPercent, DEC) + "%");
+  printToSerial("LOAD_CHANNEL: " + String(load_voltage, 2) + " V " + String(load_current, 1) + " mA");
+  printToSerial("SOLAR_IN: " + String(solar_in_voltage, 2) + " V " + String(solar_in_current, 1) + " mA");
+  printToSerial("TO_BATTERY: " + String(to_battery_voltage, 2) + " V " + String(to_battery_current, 1) + " mA");
+  printToSerial("BATTERY: " + String(batteryPercent, DEC) + "%");
   return batteryPercent;
 }
 
-
-void parseCommand(String cmd) {
-  cmd.trim();
-  cmd.toUpperCase();
-  if (cmd.startsWith("SET TIME")) {
-    int y, M, d, h, m, s;
-    if (sscanf(cmd.c_str(), "SET TIME %d-%d-%d %d:%d:%d", &y, &M, &d, &h, &m,
-               &s)
-        == 6) {
-      rtc.adjust(DateTime(y, M, d, h, m, s));
-      bleuart.println("RTC SET");
-    } else {
-      bleuart.println("ERR");
-    }
-  } else if (cmd.startsWith("SET")) {
-    int pNum;
-    char state[4];
-    int sh, sm, eh, em;
-    if (sscanf(cmd.c_str(), "SET P%d %3s %d:%d %d:%d", &pNum, state, &sh, &sm,
-               &eh, &em)
-        >= 2) {
-      if (pNum >= 1 && pNum <= programLength) {
-        programs[pNum - 1].enabled = (String(state) == "ON");
-        if (strlen(state) > 2) {
-          programs[pNum - 1].startHour = sh;
-          programs[pNum - 1].startMinute = sm;
-          programs[pNum - 1].endHour = eh;
-          programs[pNum - 1].endMinute = em;
-        }
-        bleuart.println("OK");
-        return;
-      }
-    }
-    bleuart.println("ERR");
-  }
-}
 void startAdv(void) {
   // Advertising packet
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
@@ -202,11 +164,11 @@ unsigned long lastISRmillis = 0L;
 void ISR_button_pressed(void) {
   if (millis() > lastISRmillis + 200)  //200 mS debounce time
   {
-    if (manualOverride) {
-      manualOverride = false;
+    if (manualOverride != 0) {
+      manualOverride = 0;
       digitalWrite(RELAY_PIN, LOW);
     } else {
-      manualOverride = true;
+      manualOverride = 100;
       digitalWrite(RELAY_PIN, HIGH);
     }
     lastISRmillis = millis();
@@ -239,7 +201,6 @@ void setup() {
   Bluefruit.setTxPower(14);
   Bluefruit.setName(device_name);
   bledfu.begin();
-  bleuart.begin();
   blebas.begin();
   blebas.write(100);
   startAdv();
@@ -262,22 +223,21 @@ void loop() {
     }
   }
   if (relayStatus != shouldBeOn) {
-    printToSerialAndBle("Schedule change, going to go to " + String(shouldBeOn));
-    if (manualOverride) {
-      printToSerialAndBle("Manual on is on, leaving it be, but should have been " + String(shouldBeOn));
+    printToSerial("Schedule change, going to go to " + String(shouldBeOn));
+    if (manualOverride > 0) {
+
     } else {
       digitalWrite(RELAY_PIN, shouldBeOn);
     }
   }
-  if (manualOverride) {
-    printToSerialAndBle("Manual on is on, was meant to be " + String(shouldBeOn));
+  if (manualOverride > 0) {
+    printToSerial("Manual on is on for: " + String(manualOverride * DELAY_MS) + "S");
   }
   digitalWrite(LED_BLUE, !digitalRead(LED_BLUE));
   digitalWrite(LED_GREEN, !digitalRead(LED_GREEN));
 
-  if (bleuart.notifyEnabled()) {
-    String cmd = bleuart.readStringUntil('\n');
-    parseCommand(cmd);
+  if (manualOverride > 0) {
+    manualOverride--;
   }
-  delay(3000);  // Check every 3 seconds
+  delay(DELAY_MS);  // Check every 3 seconds
 }
