@@ -92,7 +92,12 @@ void setup() {
   // Register a callback function to be called whenever a text message is received
   set_text_message_callback(text_message_callback);
 }
-
+void printToSerial(const String& msg) {
+  uint32_t dest = BROADCAST_ADDR;
+  // Change this to another index if you want to send on a different channel
+  uint8_t channel_index = 1;
+  mt_send_text(msg.c_str(), dest, channel_index);
+}
 void loop() {
   // Record the time that this loop began (in milliseconds since the device booted)
   uint32_t now = millis();
@@ -104,17 +109,15 @@ void loop() {
   if (can_send && now >= next_send_time) {
 
     // Change this to a specific node number if you want to send to just one node
-    uint32_t dest = BROADCAST_ADDR;
-    // Change this to another index if you want to send on a different channel
-    uint8_t channel_index = 1;
+
     int deviceCount = foundDevices->getCount();
-    mt_send_text("Found devices:" + String(foundDevices->getCount()), dest, channel_index);
+    printToSerial("Found devices:" + String(foundDevices->getCount()));
     for (uint32_t i = 0; i < deviceCount; i++) {
       BLEAdvertisedDevice device = foundDevices->getDevice(i);
 
-      mt_send_text("Found devices:" + String(device.getName()), dest, channel_index);
+      printToSerial("Found devices:" + String(device.getName()));
     }
-
+    pBLEScan->clearResults();  // delete results fromBLEScan buffer to release memory
 
     next_send_time = now + SEND_PERIOD * 1000;
   }
