@@ -4,8 +4,8 @@
 #include <RTClib.h>
 #include <Wire.h>
 #include <bluefruit.h>
-#include "Adafruit_SHT4x.h"
 
+#include "Adafruit_SHT4x.h"
 
 const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
 const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
@@ -17,6 +17,9 @@ const int BATTERY_CUTOFF_PERCENT = 15;
 #define TO_BATTERY 2
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
+#define DELAY_MS 3000        //
+#define HOW_LONG_MANUAL 100  // HOW_LONG_MANUAL*DELAY_MS, for now 300s, or 5 min
+
 char DATETIME_FORMAT[20] = "DD-MM-YYYY hh:mm:ss";
 struct Schedule {
   bool enabled;
@@ -34,11 +37,12 @@ char daysOfTheWeek[7][12] = {
   "Friday",     // Friday
   "Saturday"    // Saturday
 };
-// PUMP
+// Greenhouse FAN
 char device_name[] = "XIAO-GREENHOUSE-FAN";
 const uint8_t CUSTOM_UUID[] = { 0x3c, 0x6e, 0x9a, 0x8f, 0x8c, 0x3b, 0xa7, 0x8f,
                                 0x6c, 0x4e, 0x32, 0x52, 0xdf, 0xf1, 0x12, 0x3a };
-Schedule programs[24] = {
+const int programLength = 24;
+Schedule programs[programLength] = {
   { false, 0, 0, 0, 10 },    // 12 AM to 12:10 AM
   { false, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
   { false, 2, 0, 2, 10 },    // 2 AM to 2:10 AM
@@ -46,12 +50,12 @@ Schedule programs[24] = {
   { false, 4, 0, 4, 20 },    // 4 AM to 4:20 AM
   { false, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
   { false, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
-  { true, 7, 0, 7, 15 },     // 7 AM to 7:15 AM
+  { false, 7, 0, 7, 10 },    // 7 AM to 7:10 AM
   { false, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
   { false, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
-  { false, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
+  { true, 10, 0, 10, 10 },   // 10 AM to 10:10 AM
   { false, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
-  { true, 12, 0, 12, 10 },   // 12 PM to 12:10 PM
+  { false, 12, 0, 12, 10 },  // 12 PM to 12:10 PM
   { false, 13, 0, 13, 10 },  // 1 PM to 1:10 PM
   { false, 14, 0, 14, 10 },  // 2 PM to 2:10 PM
   { false, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
@@ -67,40 +71,14 @@ Schedule programs[24] = {
 Adafruit_SHT4x sht4 = Adafruit_SHT4x();
 RTC_DS3231 rtc;
 Adafruit_INA3221 ina3221;
-// BLE services
-BLEUart bleuart;
 BLEUuid uuid = BLEUuid(CUSTOM_UUID);
 BLEDfu bledfu;  // OTA DFU service
 BLEBas blebas;  // battery
-
-struct RunLog {
-  String dateTime;
-  uint16_t durationMinutes;
-};
-
-struct PowerLog {
-  String dateTime;
-  float busVoltage;
-  float shuntCurrent;
-};
-
-RunLog runHistory[MAX_RUN_LOGS];
-int logIndex = 0;
-PowerLog powerHistory[MAX_POWER_LOGS];
-int powerIndex = 0;
-bool relayState = false;
-bool manualOverride = false;
-DateTime relayOnTime;
-
-float lastLoggedVoltage = 0.0;
-float lastLoggedCurrent = 0.0;
-uint32_t lastRunStart = 0;
+int manualOverride = 0;
 
 // Helper for consistent output
-void printToSerialAndBle(const String& msg) {
-  delay(10);
+void printToSerial(const String& msg) {
   Serial.println(msg);
-  bleuart.println(msg);
 }
 
 void checkI2CPorts() {
@@ -140,16 +118,6 @@ int isWithinSchedule(const DateTime& now, const Schedule& s) {
   }
 }
 
-void logRun(DateTime start, DateTime end) {
-  uint16_t durationMin = (uint16_t)((end - start).totalseconds() / 60);
-  if (durationMin < 1) return;
-  if (start.unixtime() == lastRunStart) return;
-  runHistory[logIndex % MAX_RUN_LOGS] = { start.toString(DATETIME_FORMAT),
-                                          durationMin };
-  lastRunStart = start.unixtime();
-  logIndex++;
-}
-
 float getAndLogPower() {
   float batteryVoltage = ina3221.getBusVoltage(LOAD_CHANNEL);
   batteryVoltage =
@@ -164,171 +132,13 @@ float getAndLogPower() {
   float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
   float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY) * 1000;
 
-  printToSerialAndBle("LOAD_CHANNEL: " + String(load_voltage, 2) + " V " + String(load_current, 1) + " mA");
-  printToSerialAndBle("SOLAR_IN: " + String(solar_in_voltage, 2) + " V " + String(solar_in_current, 1) + " mA");
-  printToSerialAndBle("TO_BATTERY: " + String(to_battery_voltage, 2) + " V " + String(to_battery_current, 1) + " mA");
-  printToSerialAndBle("BATTERY: " + String(batteryPercent, DEC) + "%");
-  bool significantChange =
-    fabs(load_voltage - lastLoggedVoltage) >= 0.5 || load_current >= 1.0;
-  if (significantChange) {
-    powerHistory[powerIndex % MAX_POWER_LOGS] = {
-      rtc.now().toString(DATETIME_FORMAT), load_voltage, load_current
-    };
-    powerIndex++;
-    lastLoggedVoltage = load_voltage;
-    lastLoggedCurrent = load_current;
-  }
+  printToSerial("LOAD_CHANNEL: " + String(load_voltage, 2) + " V " + String(load_current, 1) + " mA");
+  printToSerial("SOLAR_IN: " + String(solar_in_voltage, 2) + " V " + String(solar_in_current, 1) + " mA");
+  printToSerial("TO_BATTERY: " + String(to_battery_voltage, 2) + " V " + String(to_battery_current, 1) + " mA");
+  printToSerial("BATTERY: " + String(batteryPercent, DEC) + "%");
   return batteryPercent;
 }
 
-void exportPowerJson() {
-  JsonDocument doc;
-  JsonArray arr = doc["power_logs"].to<JsonArray>();
-  for (int i = 0; i < min(powerIndex, MAX_POWER_LOGS); i++) {
-    JsonObject entry = arr.add<JsonObject>();
-    entry["time"] = powerHistory[i].dateTime;
-    entry["voltage"] = powerHistory[i].busVoltage;
-    entry["current"] = powerHistory[i].shuntCurrent;
-  }
-  serializeJsonPretty(doc, bleuart);
-}
-
-void exportRunJson() {
-  JsonDocument doc;
-  JsonArray arr = doc["run_logs"].to<JsonArray>();
-  for (int i = 0; i < min(logIndex, MAX_RUN_LOGS); i++) {
-    JsonObject entry = arr.add<JsonObject>();
-    entry["start"] = runHistory[i].dateTime;
-    entry["duration_minutes"] = runHistory[i].durationMinutes;
-  }
-  serializeJsonPretty(doc, bleuart);
-}
-
-void clearRunLogs() {
-  logIndex = 0;
-  bleuart.print("Run logs cleared\n");
-}
-
-void clearPowerLogs() {
-  powerIndex = 0;
-  bleuart.print("Power logs cleared\n");
-}
-
-void checkSchedules(float cutoff) {
-  DateTime now = rtc.now();
-  String schedMsg = "Checking schedule, it is currently ";
-  schedMsg += daysOfTheWeek[now.dayOfTheWeek()];
-  schedMsg += " ";
-  schedMsg += String(now.day(), DEC) + "/";
-  schedMsg += String(now.month(), DEC) + "/";
-  schedMsg += String(now.year(), DEC) + " ";
-  schedMsg += String(now.hour(), DEC) + ":";
-  schedMsg += String(now.minute(), DEC) + ":";
-  schedMsg += String(now.second(), DEC);
-  printToSerialAndBle(schedMsg);
-
-  if (manualOverride) return;
-
-  bool shouldRun = false;
-  int nextRunInMin = -1;
-  int stopRunningInMin = -1;
-  for (int i = 0; i < 24; i++) {
-    if (!programs[i].enabled) continue;
-    int sched = isWithinSchedule(now, programs[i]);
-    if (sched == 0) {
-      // disable for the pump atm
-      // if (cutoff < BATTERY_CUTOFF_PERCENT) {
-      //   printToSerialAndBle("Voltage below 15%");
-      //   break;
-      // }
-      shouldRun = true;
-      int nowMin = now.hour() * 60 + now.minute();
-      int endMin = programs[i].endHour * 60 + programs[i].endMinute;
-      stopRunningInMin = endMin - nowMin;
-      break;
-    } else if (sched > 0) {
-      if (nextRunInMin == -1 || sched < nextRunInMin) nextRunInMin = sched;
-    }
-  }
-
-  if (shouldRun && !relayState) {
-    digitalWrite(RELAY_PIN, HIGH);
-    relayOnTime = now;
-    relayState = true;
-  } else if (!shouldRun && relayState) {
-    digitalWrite(RELAY_PIN, LOW);
-    logRun(relayOnTime, now);
-    relayState = false;
-  }
-
-  if (shouldRun && stopRunningInMin > 0) {
-    printToSerialAndBle("Schedule is running, will stop in " + String(stopRunningInMin) + " minutes.");
-  } else if (!shouldRun && nextRunInMin > 0) {
-    printToSerialAndBle("Next schedule will run in " + String(nextRunInMin) + " minutes.");
-  }
-}
-void parseCommand(String cmd) {
-  cmd.trim();
-  cmd.toUpperCase();
-  if (cmd.startsWith("SET TIME")) {
-    int y, M, d, h, m, s;
-    if (sscanf(cmd.c_str(), "SET TIME %d-%d-%d %d:%d:%d", &y, &M, &d, &h, &m,
-               &s)
-        == 6) {
-      rtc.adjust(DateTime(y, M, d, h, m, s));
-      bleuart.println("RTC SET");
-    } else {
-      bleuart.println("ERR");
-    }
-  } else if (cmd.startsWith("SET")) {
-    int pNum;
-    char state[4];
-    int sh, sm, eh, em;
-    if (sscanf(cmd.c_str(), "SET P%d %3s %d:%d %d:%d", &pNum, state, &sh, &sm,
-               &eh, &em)
-        >= 2) {
-      if (pNum >= 1 && pNum <= 24) {
-        programs[pNum - 1].enabled = (String(state) == "ON");
-        if (strlen(state) > 2) {
-          programs[pNum - 1].startHour = sh;
-          programs[pNum - 1].startMinute = sm;
-          programs[pNum - 1].endHour = eh;
-          programs[pNum - 1].endMinute = em;
-        }
-        bleuart.println("OK");
-        return;
-      }
-    }
-    bleuart.println("ERR");
-  } else if (cmd.startsWith("GET STATUS")) {
-    for (int i = 0; i < 3; i++) {
-      bleuart.printf("P%d: %s %02d:%02d-%02d:%02d\n", i + 1,
-                     programs[i].enabled ? "ON" : "OFF", programs[i].startHour,
-                     programs[i].startMinute, programs[i].endHour,
-                     programs[i].endMinute);
-    }
-  } else if (cmd.startsWith("GET LOG")) {
-    for (int i = 0; i < min(logIndex, MAX_RUN_LOGS); i++) {
-      RunLog log = runHistory[i];
-      bleuart.printf("Run at %s for %d min\n", log.dateTime.c_str(),
-                     log.durationMinutes);
-    }
-  } else if (cmd.startsWith("GET POWER")) {
-    for (int i = 0; i < min(powerIndex, MAX_POWER_LOGS); i++) {
-      PowerLog log = powerHistory[i];
-      bleuart.printf("Time %s: V=%.2fV I=%.3fA \n", log.dateTime.c_str(),
-                     log.busVoltage, log.shuntCurrent);
-    }
-  } else if (cmd.startsWith("GET POWER JSON")) {
-    exportPowerJson();
-  } else if (cmd.startsWith("GET RUN JSON")) {
-    exportRunJson();
-  } else if (cmd.startsWith("CLEAR RUNS")) {
-    clearRunLogs();
-  } else if (cmd.startsWith("CLEAR POWER")) {
-    clearPowerLogs();
-  }
-}
 void startAdv(void) {
   // Advertising packet
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
@@ -353,31 +163,30 @@ void startAdv(void) {
 }
 unsigned long lastISRmillis = 0L;
 void ISR_button_pressed(void) {
-  if (millis() > lastISRmillis + 200)  //200 mS debounce time
+  if (millis() > lastISRmillis + 200)  // 200 mS debounce time
   {
-    if (manualOverride) {
-      manualOverride = false;
-      if (relayState) logRun(relayOnTime, rtc.now());
+    if (manualOverride != 0) {
+      manualOverride = 0;
       digitalWrite(RELAY_PIN, LOW);
-      relayState = false;
     } else {
-      manualOverride = true;
-      relayOnTime = rtc.now();
+      manualOverride = 100;
       digitalWrite(RELAY_PIN, HIGH);
-      relayState = true;
     }
     lastISRmillis = millis();
   }
 }
 
-
 void setup() {
-  Serial.begin(115200);
+  pinMode(LED_RED, OUTPUT);
+  pinMode(LED_BLUE, OUTPUT);
   pinMode(LED_GREEN, OUTPUT);
+  // setup relay
   pinMode(RELAY_PIN, OUTPUT);
   digitalWrite(RELAY_PIN, LOW);
+  // setup button
   pinMode(MANUAL_BUTTON, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(MANUAL_BUTTON), ISR_button_pressed, RISING);
+  attachInterrupt(digitalPinToInterrupt(MANUAL_BUTTON), ISR_button_pressed,
+                  RISING);
   Wire.begin();
   rtc.begin();
   // Get build time as DateTime
@@ -435,10 +244,8 @@ void setup() {
   Bluefruit.setTxPower(14);
   Bluefruit.setName(device_name);
   bledfu.begin();
-  bleuart.begin();
   blebas.begin();
   blebas.write(100);
-
   startAdv();
 }
 
@@ -451,23 +258,36 @@ void loop() {
   Serial.print("Humidity: ");
   Serial.print(humidity.relative_humidity);
   Serial.println("% rH");
-
-  digitalWrite(LED_GREEN, HIGH);
-
-
-  checkI2CPorts();
-
   float battery = getAndLogPower();
   blebas.write(battery);
-  checkSchedules(battery);
-
-
-  if (bleuart.notifyEnabled()) {
-    String cmd = bleuart.readStringUntil('\n');
-    parseCommand(cmd);
+  digitalWrite(LED_GREEN, !digitalRead(LED_GREEN));
+  digitalWrite(LED_BLUE, !digitalRead(LED_BLUE));
+  bool relayStatus = digitalRead(RELAY_PIN);
+  bool shouldBeOn = false;
+  DateTime now = rtc.now();
+  for (int i = 0; i < programLength; i++) {
+    if (!programs[i].enabled) continue;
+    int sched = isWithinSchedule(now, programs[i]);
+    if (sched == 0) {
+      shouldBeOn = true;
+      break;
+    }
   }
+  if (relayStatus != shouldBeOn) {
+    printToSerial("Schedule change, going to go to " + String(shouldBeOn));
+    if (manualOverride > 0) {
+    } else {
+      digitalWrite(RELAY_PIN, shouldBeOn);
+    }
+  }
+  if (manualOverride > 0) {
+    printToSerial("Manual on is on for: " + String(manualOverride * DELAY_MS) + "S");
+  }
+  digitalWrite(LED_BLUE, !digitalRead(LED_BLUE));
+  digitalWrite(LED_GREEN, !digitalRead(LED_GREEN));
 
-  delay(30);
-  digitalWrite(LED_GREEN, LOW);
-  delay(3000);  // Check every 3 seconds
+  if (manualOverride > 0) {
+    manualOverride--;
+  }
+  delay(DELAY_MS);  // Check every 3 seconds
 }
