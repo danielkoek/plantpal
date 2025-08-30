@@ -4,7 +4,8 @@
 #include <RTClib.h>
 #include <Wire.h>
 #include <bluefruit.h>
-
+#include "BLECharacteristic.h"
+#include "BLEService.h"
 #include "Adafruit_SHT4x.h"
 
 const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
@@ -74,6 +75,18 @@ Adafruit_INA3221 ina3221;
 BLEUuid uuid = BLEUuid(CUSTOM_UUID);
 BLEDfu bledfu;  // OTA DFU service
 BLEBas blebas;  // battery
+BLEDis bledis;  // DIS (Device Information Service) helper class instance
+
+BLEService service = BLEService(0x2100);
+BLECharacteristic on_off_Characteristic = BLECharacteristic(0x0001);
+BLECharacteristic solar_in_voltage_Characteristic = BLECharacteristic(0x0111);
+BLECharacteristic solar_in_current_Characteristic = BLECharacteristic(0x0112);
+BLECharacteristic to_battery_voltage_Characteristic = BLECharacteristic(0x0121);
+BLECharacteristic to_battery_current_Characteristic = BLECharacteristic(0x0122);
+BLECharacteristic load_voltage_Characteristic = BLECharacteristic(0x0121);
+BLECharacteristic load_current_Characteristic = BLECharacteristic(0x0122);
+BLECharacteristic temperature_Characteristic = BLECharacteristic(0x0201);
+BLECharacteristic humidity_Characteristic = BLECharacteristic(0x0202);
 int manualOverride = 0;
 
 // Helper for consistent output
@@ -118,32 +131,17 @@ int isWithinSchedule(const DateTime& now, const Schedule& s) {
   }
 }
 
-float getAndLogPower() {
-  float batteryVoltage = ina3221.getBusVoltage(LOAD_CHANNEL);
-  batteryVoltage =
-    constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
-  int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100,
-                           maxBatteryVoltage * 100, 0, 100);
 
-  float load_voltage = ina3221.getBusVoltage(LOAD_CHANNEL);
-  float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL) * 1000;
-  float solar_in_voltage = ina3221.getBusVoltage(SOLAR_IN);
-  float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN) * 1000;
-  float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
-  float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY) * 1000;
-
-  printToSerial("LOAD_CHANNEL: " + String(load_voltage, 2) + " V " + String(load_current, 1) + " mA");
-  printToSerial("SOLAR_IN: " + String(solar_in_voltage, 2) + " V " + String(solar_in_current, 1) + " mA");
-  printToSerial("TO_BATTERY: " + String(to_battery_voltage, 2) + " V " + String(to_battery_current, 1) + " mA");
-  printToSerial("BATTERY: " + String(batteryPercent, DEC) + "%");
-  return batteryPercent;
-}
 
 void startAdv(void) {
+
   // Advertising packet
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
   Bluefruit.Advertising.addTxPower();
   Bluefruit.Advertising.addUuid(uuid);
+
+  // Include HRM Service UUID
+  Bluefruit.Advertising.addService(service);
 
   Bluefruit.Advertising.addName();
 
@@ -174,6 +172,101 @@ void ISR_button_pressed(void) {
     }
     lastISRmillis = millis();
   }
+}
+
+
+void connect_callback(uint16_t conn_handle) {
+  // Get the reference to current connection
+  BLEConnection* connection = Bluefruit.Connection(conn_handle);
+
+  char central_name[32] = { 0 };
+  connection->getPeerName(central_name, sizeof(central_name));
+
+  Serial.print("Connected to ");
+  Serial.println(central_name);
+}
+
+/**
+ * Callback invoked when a connection is dropped
+ * @param conn_handle connection where this event happens
+ * @param reason is a BLE_HCI_STATUS_CODE which can be found in ble_hci.h
+ */
+void disconnect_callback(uint16_t conn_handle, uint8_t reason) {
+  (void)conn_handle;
+  (void)reason;
+
+  Serial.print("Disconnected, reason = 0x");
+  Serial.println(reason, HEX);
+  Serial.println("Advertising!");
+}
+
+void cccd_notify_callback(uint16_t conn_hdl, BLECharacteristic* chr, uint16_t cccd_value) {
+  // Display the raw request packet
+  Serial.print("CCCD Updated: ");
+  Serial.print(cccd_value);
+  Serial.println("");
+
+  if (chr == &on_off_Characteristic) {
+    bool enabled = (cccd_value == 0x0001);
+    bool disabled = (cccd_value == 0x0000);
+    if (enabled)
+      manualOverride = 100;
+    if (disabled)
+      manualOverride = 100;
+  }
+}
+void SetupBleService(void) {
+  service.begin();
+
+  on_off_Characteristic.setProperties(CHR_PROPS_NOTIFY);
+  on_off_Characteristic.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  on_off_Characteristic.setFixedLen(1);
+  on_off_Characteristic.setCccdWriteCallback(cccd_notify_callback);
+  on_off_Characteristic.begin();
+
+
+  solar_in_voltage_Characteristic.setProperties(CHR_PROPS_NOTIFY);
+  solar_in_voltage_Characteristic.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  solar_in_voltage_Characteristic.setFixedLen(sizeof(float));
+  solar_in_voltage_Characteristic.begin();
+
+  solar_in_current_Characteristic.setProperties(CHR_PROPS_NOTIFY);
+  solar_in_current_Characteristic.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  solar_in_current_Characteristic.setFixedLen(sizeof(float));
+  solar_in_current_Characteristic.begin();
+
+
+  to_battery_voltage_Characteristic.setProperties(CHR_PROPS_NOTIFY);
+  to_battery_voltage_Characteristic.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  to_battery_voltage_Characteristic.setFixedLen(sizeof(float));
+  to_battery_voltage_Characteristic.begin();
+
+  to_battery_current_Characteristic.setProperties(CHR_PROPS_NOTIFY);
+  to_battery_current_Characteristic.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  to_battery_current_Characteristic.setFixedLen(sizeof(float));
+  to_battery_current_Characteristic.begin();
+
+
+  load_voltage_Characteristic.setProperties(CHR_PROPS_NOTIFY);
+  load_voltage_Characteristic.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  load_voltage_Characteristic.setFixedLen(sizeof(float));
+  load_voltage_Characteristic.begin();
+
+  load_current_Characteristic.setProperties(CHR_PROPS_NOTIFY);
+  load_current_Characteristic.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  load_current_Characteristic.setFixedLen(sizeof(float));
+  load_current_Characteristic.begin();
+
+
+  temperature_Characteristic.setProperties(CHR_PROPS_NOTIFY);
+  temperature_Characteristic.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  temperature_Characteristic.setFixedLen(sizeof(float));
+  temperature_Characteristic.begin();
+
+  humidity_Characteristic.setProperties(CHR_PROPS_NOTIFY);
+  humidity_Characteristic.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  humidity_Characteristic.setFixedLen(sizeof(float));
+  humidity_Characteristic.begin();
 }
 
 void setup() {
@@ -240,7 +333,20 @@ void setup() {
       Serial.println("Low heat for 0.1 second");
       break;
   }
+
+  // Config the peripheral connection with maximum bandwidth
+  // more SRAM required by SoftDevice
+  // Note: All config***() function must be called before begin()
+  Bluefruit.configPrphBandwidth(BANDWIDTH_MAX);
+  Bluefruit.configUuid128Count(15);
   Bluefruit.begin();
+  // Set the connect/disconnect callback handlers
+  Bluefruit.Periph.setConnectCallback(connect_callback);
+  Bluefruit.Periph.setDisconnectCallback(disconnect_callback);
+  bledis.setManufacturer("XIAO");
+  bledis.setModel("");
+  bledis.begin();
+  SetupBleService();
   Bluefruit.setTxPower(14);
   Bluefruit.setName(device_name);
   bledfu.begin();
@@ -248,20 +354,56 @@ void setup() {
   blebas.write(100);
   startAdv();
 }
+void updateSubscribedCharacteristics(void) {
+  if (on_off_Characteristic.notifyEnabled())
+    on_off_Characteristic.notify8(digitalRead(RELAY_PIN));
 
+
+  if (temperature_Characteristic.notifyEnabled() || humidity_Characteristic.notifyEnabled()) {
+    sensors_event_t humidity, temp;
+    sht4.getEvent(&humidity, &temp);
+    if (temperature_Characteristic.notifyEnabled())
+      temperature_Characteristic.notify32(temp.temperature);
+    if (humidity_Characteristic.notifyEnabled())
+      temperature_Characteristic.notify32(humidity.relative_humidity);
+  }
+
+
+  float solar_in_voltage = ina3221.getBusVoltage(SOLAR_IN);
+  float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN) * 1000;
+  printToSerial("SOLAR_IN: " + String(solar_in_voltage, 2) + " V " + String(solar_in_current, 1) + " mA");
+  if (solar_in_voltage_Characteristic.notifyEnabled())
+    solar_in_voltage_Characteristic.notify32(solar_in_voltage);
+  if (solar_in_current_Characteristic.notifyEnabled())
+    solar_in_current_Characteristic.notify32(solar_in_current);
+
+  float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
+  float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY) * 1000;
+  printToSerial("TO_BATTERY: " + String(to_battery_voltage, 2) + " V " + String(to_battery_current, 1) + " mA");
+  if (to_battery_voltage_Characteristic.notifyEnabled())
+    to_battery_voltage_Characteristic.notify32(to_battery_voltage);
+  if (to_battery_current_Characteristic.notifyEnabled())
+    to_battery_current_Characteristic.notify32(to_battery_current);
+
+  float load_voltage = ina3221.getBusVoltage(LOAD_CHANNEL);
+  float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL) * 1000;
+  printToSerial("LOAD_CHANNEL: " + String(load_voltage, 2) + " V " + String(load_current, 1) + " mA");
+  if (load_voltage_Characteristic.notifyEnabled())
+    load_voltage_Characteristic.notify32(load_voltage);
+  if (load_current_Characteristic.notifyEnabled())
+    load_current_Characteristic.notify32(load_current);
+  float batteryVoltage = load_voltage;
+  batteryVoltage = constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
+  int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100, maxBatteryVoltage * 100, 0, 100);
+  printToSerial("BATTERY: " + String(batteryPercent, DEC) + "%");
+  blebas.write(batteryPercent);
+}
 void loop() {
-  sensors_event_t humidity, temp;
-  sht4.getEvent(&humidity, &temp);
-  Serial.print("Temperature: ");
-  Serial.print(temp.temperature);
-  Serial.println(" degrees C");
-  Serial.print("Humidity: ");
-  Serial.print(humidity.relative_humidity);
-  Serial.println("% rH");
-  float battery = getAndLogPower();
-  blebas.write(battery);
   digitalWrite(LED_GREEN, !digitalRead(LED_GREEN));
   digitalWrite(LED_BLUE, !digitalRead(LED_BLUE));
+  if (Bluefruit.connected()) {
+    updateSubscribedCharacteristics();
+  }
   bool relayStatus = digitalRead(RELAY_PIN);
   bool shouldBeOn = false;
   DateTime now = rtc.now();
