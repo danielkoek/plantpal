@@ -54,11 +54,11 @@ Schedule programs[programLength] = {
   { false, 7, 0, 7, 10 },    // 7 AM to 7:10 AM
   { false, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
   { false, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
-  { true, 10, 0, 10, 10 },   // 10 AM to 10:10 AM
+  { false, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
   { false, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
-  { false, 12, 0, 12, 10 },  // 12 PM to 12:10 PM
-  { false, 13, 0, 13, 10 },  // 1 PM to 1:10 PM
-  { false, 14, 0, 14, 10 },  // 2 PM to 2:10 PM
+  { true, 12, 0, 12, 10 },   // 12 PM to 12:10 PM
+  { true, 13, 0, 13, 10 },   // 1 PM to 1:10 PM
+  { true, 14, 0, 14, 10 },   // 2 PM to 2:10 PM
   { false, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
   { false, 16, 0, 16, 10 },  // 4 PM to 4:10 PM
   { false, 17, 0, 17, 15 },  // 5 PM to 5:15 PM
