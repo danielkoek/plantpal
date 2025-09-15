@@ -114,29 +114,25 @@
 
 class BTHome {
 public:
-  void begin(String dname, uint8_t const* const key = NULL, bool trigger_based_device = false);
-  void begin(String dname, String key = "", bool trigger_based_device = false);
-  void setDeviceName(String dname = "");
-  void buildPaket();
+  void begin(const char* device_name);
+  void addPacketToAdv();
   void start(uint32_t duration = 0);
   void stop();
   bool isAdvertising();
   void resetMeasurement();
-  void sendPacket(uint32_t delay_ms = 1500);
   void addMeasurement_state(uint8_t sensor_id, uint8_t state, uint8_t steps = 0);
   void addMeasurement(uint8_t sensor_id, uint64_t value);
   void addMeasurement(uint8_t sensor_id, float value);
   void addMeasurement(uint8_t sensor_id, uint8_t* value, uint8_t size);
 
 private:
+  void sendPacket(uint32_t delay_ms = 1500);
   uint8_t getByteNumber(uint8_t sens);
   uint16_t getFactor(uint8_t sens);
   uint8_t m_sensorDataIdx;
   byte m_sensorData[MEASUREMENT_MAX_LEN] = { 0 };
   void sortSensorData();
   String dev_name;
-  bool m_triggerdevice;
-  uint8_t bindKey[BIND_KEY_LEN];
   bool m_sortEnable;
   byte last_object_id;
 };

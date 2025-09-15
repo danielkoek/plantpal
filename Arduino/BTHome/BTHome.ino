@@ -1,26 +1,14 @@
-/*
-   Based on Neil Kolban example for IDF: https://github.com/nkolban/esp32-snippets/blob/master/cpp_utils/tests/BLE%20Tests/SampleScan.cpp
-   Ported to Arduino ESP32 by pcbreflux
-   Modified to work with NimBLE
-   Modified for V2 by Chreece
-   Modified by countrysideboy: Code cleanups, Chop Data, Encryption
-   BLE advertisement format from https://bthome.io/
-
-*/
-
 #include "BTHome.h"
 
-#define DEVICE_NAME "DIY-sensor"  // The name of the sensor
+char device_name[] = "XIAO-AIRBT";
 BTHome bthome;
 
 void setup() {
   Serial.begin(115200);
-  bthome.begin(DEVICE_NAME, "", false);
+  bthome.begin(device_name);
 }
 
 void loop() {
-  //MEASUREMENT_MAX_LEN = 23, ENABLE_ENCRYPT will use extra 8 bytes, so each Measurement should smaller than 15
-
   // 1st method: just addMeasurement as much as you can, the code will split and send the adv packet automatically
   // each adv packet sending lasts for 1500ms
   bthome.resetMeasurement();
@@ -46,18 +34,15 @@ void loop() {
   // RAW data
   uint8_t raw[] = "123";
   bthome.addMeasurement(ID_RAW, raw, sizeof(raw) - 1);
-
-  bthome.sendPacket();
-  bthome.stop();
-
+  delay(1500);
+  bthome.addPacketToAdv();
   // 2nd method: make sure each measurement data length <=15 and start(stop) manually
   bthome.resetMeasurement();
   bthome.addMeasurement(ID_TEMPERATURE_PRECISE, 26.00f);  //3
   bthome.addMeasurement(ID_HUMIDITY_PRECISE, 70.00f);     //3
   bthome.addMeasurement(ID_PRESSURE, 1000.86f);           //4
   bthome.addMeasurement(ID_ILLUMINANCE, 1008.81f);        //4 bytes
-  bthome.buildPaket();
-  bthome.start();  //start the first adv data
+  bthome.addPacketToAdv();
   delay(1500);
 
   bthome.resetMeasurement();
@@ -66,10 +51,10 @@ void loop() {
   bthome.addMeasurement(ID_TVOC, (uint64_t)220);                     //3
   bthome.addMeasurement_state(EVENT_BUTTON, EVENT_BUTTON_PRESS);     //2, button press
   bthome.addMeasurement_state(EVENT_DIMMER, EVENT_DIMMER_RIGHT, 6);  //3, rotate right 6 steps
-  bthome.buildPaket();                                               //change the adv data
+  bthome.addPacketToAdv();                                           //change the adv data
   delay(1500);
+  
   bthome.stop();
-
   delay(10000);
 }
 

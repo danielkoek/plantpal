@@ -1,30 +1,32 @@
 #include "Arduino.h"
-#include "NimBLEDevice.h"
+#include <string>
+#include <vector>
+#include <bluefruit.h>
 #include "BTHome.h"
 
-static BLEAdvertising *pAdvertising;
 
-void BTHome::begin(String dname, bool encryption, uint8_t const *const key, bool trigger_based_device) {
-  BLEDevice::init("");
-  pAdvertising = BLEDevice::getAdvertising();
-  setDeviceName(dname);
-  this->m_encryptEnable = false;
-  this->m_triggerdevice = trigger_based_device;
+void BTHome::begin(const char* device_name) {
+  Bluefruit.begin();
+  Bluefruit.setName(device_name);
+  Bluefruit.ScanResponse.addName();
+  /* Start Advertising
+   * - Enable auto advertising if disconnected
+   * - Interval:  fast mode = 20 ms, slow mode = 152.5 ms
+   * - Timeout for fast mode is 30 seconds
+   * - Start(timeout) with timeout = 0 will advertise forever (until connected)
+   * 
+   * For recommended advertising interval
+   * https://developer.apple.com/library/content/qa/qa1931/_index.html   
+   */
+  Bluefruit.Advertising.restartOnDisconnect(true);
+  Bluefruit.Advertising.setInterval(32, 244);  // in unit of 0.625 ms
+  Bluefruit.Advertising.setFastTimeout(30);    // number of seconds in fast mode
+  Bluefruit.Advertising.start(0);              // 0 = Don't stop advertising after n seconds
+
+
   resetMeasurement();
 }
 
-void BTHome::begin(String dname, bool encryption, String key, bool trigger_based_device) {
-  uint8_t bind_key[BIND_KEY_LEN];
-  for (uint8_t i = 0; i < BIND_KEY_LEN; i++) {
-    bind_key[i] = strtol(key.substring(i * 2, i * 2 + 2).c_str(), NULL, BIND_KEY_LEN);
-  }
-  begin(dname, encryption, bind_key, trigger_based_device);
-}
-
-void BTHome::setDeviceName(String dname) {
-  if (!dname.isEmpty())
-    this->dev_name = dname;
-}
 
 void BTHome::resetMeasurement() {
   this->m_sensorDataIdx = 0;
@@ -33,7 +35,7 @@ void BTHome::resetMeasurement() {
 }
 
 void BTHome::addMeasurement_state(uint8_t sensor_id, uint8_t state, uint8_t steps) {
-  if ((this->m_sensorDataIdx + 2 + (steps > 0 ? 1 : 0)) <= (MEASUREMENT_MAX_LEN - (this->m_encryptEnable ? 8 : 0))) {
+  if ((this->m_sensorDataIdx + 2 + (steps > 0 ? 1 : 0)) <= MEASUREMENT_MAX_LEN - 0) {
     this->m_sensorData[this->m_sensorDataIdx] = static_cast<byte>(sensor_id & 0xff);
     this->m_sensorDataIdx++;
     this->m_sensorData[this->m_sensorDataIdx] = static_cast<byte>(state & 0xff);
@@ -55,7 +57,7 @@ void BTHome::addMeasurement_state(uint8_t sensor_id, uint8_t state, uint8_t step
 void BTHome::addMeasurement(uint8_t sensor_id, uint64_t value) {
   uint8_t size = getByteNumber(sensor_id);
   uint16_t factor = getFactor(sensor_id);
-  if ((this->m_sensorDataIdx + size + 1) <= (MEASUREMENT_MAX_LEN - (this->m_encryptEnable ? 8 : 0))) {
+  if ((this->m_sensorDataIdx + size + 1) <= MEASUREMENT_MAX_LEN) {
     this->m_sensorData[this->m_sensorDataIdx] = static_cast<byte>(sensor_id & 0xff);
     this->m_sensorDataIdx++;
     for (uint8_t i = 0; i < size; i++) {
@@ -75,7 +77,7 @@ void BTHome::addMeasurement(uint8_t sensor_id, uint64_t value) {
 void BTHome::addMeasurement(uint8_t sensor_id, float value) {
   uint8_t size = getByteNumber(sensor_id);
   uint16_t factor = getFactor(sensor_id);
-  if ((this->m_sensorDataIdx + size + 1) <= (MEASUREMENT_MAX_LEN - (this->m_encryptEnable ? 8 : 0))) {
+  if ((this->m_sensorDataIdx + size + 1) <= MEASUREMENT_MAX_LEN) {
     uint64_t value2 = static_cast<uint64_t>(value * factor);
     this->m_sensorData[this->m_sensorDataIdx] = static_cast<byte>(sensor_id & 0xff);
     this->m_sensorDataIdx++;
@@ -94,8 +96,8 @@ void BTHome::addMeasurement(uint8_t sensor_id, float value) {
 }
 
 // TEXT and RAW data
-void BTHome::addMeasurement(uint8_t sensor_id, uint8_t *value, uint8_t size) {
-  if ((this->m_sensorDataIdx + size + 1) <= (MEASUREMENT_MAX_LEN - (this->m_encryptEnable ? 8 : 0))) {
+void BTHome::addMeasurement(uint8_t sensor_id, uint8_t* value, uint8_t size) {
+  if ((this->m_sensorDataIdx + size + 1) <= MEASUREMENT_MAX_LEN) {
     // Add sensor id
     this->m_sensorData[this->m_sensorDataIdx] = static_cast<byte>(sensor_id & 0xff);
     this->m_sensorDataIdx++;
@@ -114,6 +116,14 @@ void BTHome::addMeasurement(uint8_t sensor_id, uint8_t *value, uint8_t size) {
   } else {
     sendPacket();
     addMeasurement(sensor_id, value, size);
+  }
+}
+void BTHome::sendPacket(uint32_t delay_ms) {
+  if (this->m_sensorDataIdx > 0) {
+    addPacketToAdv();
+    if (!isAdvertising()) start();
+    delay(delay_ms);
+    resetMeasurement();
   }
 }
 
@@ -171,13 +181,9 @@ void BTHome::sortSensorData() {
   }
 }
 
-void BTHome::buildPaket() {
+void BTHome::addPacketToAdv() {
   //the Object ids have to be applied in numerical order (from low to high)
   if (this->m_sortEnable) sortSensorData();
-
-  // Create the BLE Device
-  BLEAdvertisementData oAdvertisementData = BLEAdvertisementData();
-  BLEAdvertisementData oScanResponseData = BLEAdvertisementData();
 
   std::string payloadData = "";
   std::string serviceData = "";
@@ -187,83 +193,34 @@ void BTHome::buildPaket() {
   payloadData += FLAG1;
   payloadData += FLAG2;
   payloadData += FLAG3;
-  //local name: move to the response packet
-  /*
-    if (!device_name.isEmpty()) {
-    int dn_length = device_name.length() + 1;
-    if (this->m_encryptEnable) {
-      //deal with the device name to make sure the adv length <= 31
-      //18=3(FLAG)+1(device name length bit)+1(COMPLETE_NAME)+1(SERVICE_DATA)+2(UUID)+1(ENCRYPT)+4(nonce)+4(mic)+1(serviceData length bit)
-      if (dn_length > BLE_ADVERT_MAX_LEN - this->m_sensorDataIdx - 18)
-        dn_length = BLE_ADVERT_MAX_LEN - this->m_sensorDataIdx - 18;
-    }
-    else {
-      //10=3(FLAG)+1(device name length bit)+1(COMPLETE_NAME)+1(SERVICE_DATA)+2(UUID)+1(ENCRYPT)+1(serviceData length bit)
-      if (dn_length > BLE_ADVERT_MAX_LEN - this->m_sensorDataIdx - 10)
-        dn_length = BLE_ADVERT_MAX_LEN - this->m_sensorDataIdx - 10;
-    }
-    byte len_buf = dn_length;
-    char str_buf[dn_length];
-    //chop the device name if needed
-    device_name.substring(0, dn_length - 1).toCharArray(str_buf, dn_length);
-    payloadData += len_buf;         // Add the length of the Name
-    payloadData += COMPLETE_NAME;   // Complete_Name: Complete local name -- Short_Name: Shortened Name
-    payloadData += str_buf;         // Add the Name to the payload
-    }
-  */
 
   serviceData += SERVICE_DATA;  // DO NOT CHANGE -- Service Data - 16-bit UUID
   serviceData += UUID1;         // DO NOT CHANGE -- UUID
   serviceData += UUID2;         // DO NOT CHANGE -- UUID
-                                // The encryption
-
-  if (this->m_triggerdevice)
-    serviceData += NO_ENCRYPT_TRIGGER_BASE;
-  else
-    serviceData += NO_ENCRYPT;
+  serviceData += NO_ENCRYPT;
   for (i = 0; i < this->m_sensorDataIdx; i++) {
     serviceData += this->m_sensorData[i];  // Add the sensor data to the Service Data
   }
-
 
   byte sd_length = serviceData.length();  // Generate the length of the Service Data
   payloadData += sd_length;               // Add the length of the Service Data
   payloadData += serviceData;             // Finalize the packet
 
   std::vector<uint8_t> data(payloadData.begin(), payloadData.end());
-  oAdvertisementData.addData(data);
-  pAdvertising->setAdvertisementData(oAdvertisementData);
-
-  //fill the local name into oScanResponseData
-
-    int dn_length = this->dev_name.length() + 1;
-    if (dn_length > 28) dn_length = 28;  //BLE_ADVERT_MAX_LEN - FLAG = 31 - 3
-    oScanResponseData.setName(this->dev_name.substring(0, dn_length - 1).c_str());
-  
-  pAdvertising->setScanResponseData(oScanResponseData);
-
-  pAdvertising->setConnectableMode(0);
+  Bluefruit.Advertising.setData(data.data(), data.size());
 }
 
 void BTHome::stop() {
-  pAdvertising->stop();
+
+  Bluefruit.Advertising.stop();
 }
 
 void BTHome::start(uint32_t duration) {
-  pAdvertising->start(duration);
+  Bluefruit.Advertising.start(duration);
 }
 
 bool BTHome::isAdvertising() {
-  return pAdvertising->isAdvertising();
-}
-
-void BTHome::sendPacket(uint32_t delay_ms) {
-  if (this->m_sensorDataIdx > 0) {
-    buildPaket();
-    if (!isAdvertising()) start();
-    delay(delay_ms);
-    resetMeasurement();
-  }
+  return Bluefruit.Advertising.isRunning();
 }
 
 uint8_t BTHome::getByteNumber(uint8_t sens) {
