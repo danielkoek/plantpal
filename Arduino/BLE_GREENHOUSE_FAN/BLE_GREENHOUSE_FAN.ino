@@ -20,23 +20,12 @@ const int BATTERY_CUTOFF_PERCENT = 15;
 #define MAX_POWER_LOGS 50
 #define DELAY_MS 3000        //
 #define HOW_LONG_MANUAL 100  // HOW_LONG_MANUAL*DELAY_MS, for now 300s, or 5 min
-
-char DATETIME_FORMAT[20] = "DD-MM-YYYY hh:mm:ss";
 struct Schedule {
   bool enabled;
   uint8_t startHour;
   uint8_t startMinute;
   uint8_t endHour;
   uint8_t endMinute;
-};
-char daysOfTheWeek[7][12] = {
-  "Sunday",     // Sunday,
-  "Monday",     // Monday
-  "Tuesday",    // Tuesday
-  "Wednesday",  // Wednesday
-  "Thursday",   // Thursday
-  "Friday",     // Friday
-  "Saturday"    // Saturday
 };
 // Greenhouse FAN
 char device_name[] = "XIAO-GREENHOUSE-FAN";

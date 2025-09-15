@@ -1,10 +1,184 @@
 #include "BTHome.h"
+#include "Adafruit_SHT4x.h"
+#include <RTClib.h>
+#include <Adafruit_INA3221.h>
+const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
+const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
+const int BATTERY_CUTOFF_PERCENT = 15;
 
-char device_name[] = "XIAO-AIRBT";
+#define RELAY_PIN D1
+#define MANUAL_BUTTON D10
+#define LOAD_CHANNEL 1
+#define SOLAR_IN 0
+#define TO_BATTERY 2
+#define MAX_RUN_LOGS 144
+#define MAX_POWER_LOGS 50
+#define DELAY_MS 3000        //
+#define HOW_LONG_MANUAL 100  // HOW_LONG_MANUAL*DELAY_MS, for now 300s, or 5 min
+struct Schedule {
+  bool enabled;
+  uint8_t startHour;
+  uint8_t startMinute;
+  uint8_t endHour;
+  uint8_t endMinute;
+};
+// Greenhouse FAN
+char device_name[] = "XIAO-GREENHOUSE-FAN";
+const uint8_t CUSTOM_UUID[] = { 0x3c, 0x6e, 0x9a, 0x8f, 0x8c, 0x3b, 0xa7, 0x8f,
+                                0x6c, 0x4e, 0x32, 0x52, 0xdf, 0xf1, 0x12, 0x3a };
+const int programLength = 24;
+int manualOverride = 0;
+Schedule programs[programLength] = {
+  { false, 0, 0, 0, 10 },    // 12 AM to 12:10 AM
+  { false, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
+  { false, 2, 0, 2, 10 },    // 2 AM to 2:10 AM
+  { false, 3, 0, 3, 10 },    // 3 AM to 3:10 AM
+  { false, 4, 0, 4, 20 },    // 4 AM to 4:20 AM
+  { false, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
+  { false, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
+  { false, 7, 0, 7, 10 },    // 7 AM to 7:10 AM
+  { false, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
+  { false, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
+  { false, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
+  { false, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
+  { true, 12, 0, 12, 10 },   // 12 PM to 12:10 PM
+  { true, 13, 0, 13, 10 },   // 1 PM to 1:10 PM
+  { true, 14, 0, 14, 10 },   // 2 PM to 2:10 PM
+  { false, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
+  { false, 16, 0, 16, 10 },  // 4 PM to 4:10 PM
+  { false, 17, 0, 17, 15 },  // 5 PM to 5:15 PM
+  { false, 18, 0, 18, 10 },  // 6 PM to 6:10 PM
+  { false, 19, 0, 19, 10 },  // 7 PM to 7:10 PM
+  { false, 20, 0, 20, 10 },  // 8 PM to 8:10 PM
+  { false, 21, 0, 21, 10 },  // 9 PM to 9:10 PM
+  { false, 22, 0, 22, 10 },  // 10 PM to 10:10 PM
+  { false, 23, 0, 23, 10 }   // 11 PM to 11:10 PM
+};
+Adafruit_SHT4x sht4 = Adafruit_SHT4x();
+RTC_DS3231 rtc;
+Adafruit_INA3221 ina3221;
 BTHome bthome;
+// Helper for consistent output
+void printToSerial(const String& msg) {
+  Serial.println(msg);
+}
+
+void checkI2CPorts() {
+  byte error, address;
+  int nDevices = 0;
+  Serial.println("Scanning...");
+  for (address = 1; address < 127; address++) {
+    Wire.beginTransmission(address);
+    error = Wire.endTransmission();
+    if (error == 0) {
+      Serial.print("I2C device found at address 0x");
+      if (address < 16) Serial.print("0");
+      Serial.print(address, HEX);
+      Serial.println("  !");
+      nDevices++;
+    } else if (error == 4) {
+      Serial.print("Unknown error at address 0x");
+      if (address < 16) Serial.print("0");
+      Serial.println(address, HEX);
+    }
+  }
+  if (nDevices == 0) Serial.println("No I2C devices found\n");
+}
+
+unsigned long lastISRmillis = 0L;
+void ISR_button_pressed(void) {
+  if (millis() > lastISRmillis + 200)  // 200 mS debounce time
+  {
+    if (manualOverride != 0) {
+      manualOverride = 0;
+      digitalWrite(RELAY_PIN, LOW);
+    } else {
+      manualOverride = 100;
+      digitalWrite(RELAY_PIN, HIGH);
+    }
+    lastISRmillis = millis();
+  }
+}
+// Returns 0 if currently within schedule, >0 if minutes until next start, -1 if
+// not scheduled today
+int isWithinSchedule(const DateTime& now, const Schedule& s) {
+  int nowMin = now.hour() * 60 + now.minute();
+  int startMin = s.startHour * 60 + s.startMinute;
+  int endMin = s.endHour * 60 + s.endMinute;
+  if (nowMin >= startMin && nowMin < endMin) {
+    return 0;  // currently running
+  } else if (nowMin < startMin) {
+    return startMin - nowMin;  // minutes until next start
+  } else {
+    return -1;  // already passed for today
+  }
+}
 
 void setup() {
-  Serial.begin(115200);
+  pinMode(LED_RED, OUTPUT);
+  pinMode(LED_BLUE, OUTPUT);
+  pinMode(LED_GREEN, OUTPUT);
+  // setup relay
+  pinMode(RELAY_PIN, OUTPUT);
+  digitalWrite(RELAY_PIN, LOW);
+  // setup button
+  pinMode(MANUAL_BUTTON, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(MANUAL_BUTTON), ISR_button_pressed,
+                  RISING);
+  Wire.begin();
+  rtc.begin();
+  // Get build time as DateTime
+  DateTime buildTime(F(__DATE__), F(__TIME__));
+  DateTime now = rtc.now();
+
+  // If RTC lost power OR RTC time is before build time, set RTC to build time
+  if (rtc.lostPower() || now < buildTime) {
+    rtc.adjust(buildTime);
+  }
+  ina3221.begin(0x40, &Wire);
+  sht4.begin();
+  // You can have 3 different precisions, higher precision takes longer
+  sht4.setPrecision(SHT4X_HIGH_PRECISION);
+  switch (sht4.getPrecision()) {
+    case SHT4X_HIGH_PRECISION:
+      Serial.println("High precision");
+      break;
+    case SHT4X_MED_PRECISION:
+      Serial.println("Med precision");
+      break;
+    case SHT4X_LOW_PRECISION:
+      Serial.println("Low precision");
+      break;
+  }
+
+  // You can have 6 different heater settings
+  // higher heat and longer times uses more power
+  // and reads will take longer too!
+  sht4.setHeater(SHT4X_NO_HEATER);
+  switch (sht4.getHeater()) {
+    case SHT4X_NO_HEATER:
+      Serial.println("No heater");
+      break;
+    case SHT4X_HIGH_HEATER_1S:
+      Serial.println("High heat for 1 second");
+      break;
+    case SHT4X_HIGH_HEATER_100MS:
+      Serial.println("High heat for 0.1 second");
+      break;
+    case SHT4X_MED_HEATER_1S:
+      Serial.println("Medium heat for 1 second");
+      break;
+    case SHT4X_MED_HEATER_100MS:
+      Serial.println("Medium heat for 0.1 second");
+      break;
+    case SHT4X_LOW_HEATER_1S:
+      Serial.println("Low heat for 1 second");
+      break;
+    case SHT4X_LOW_HEATER_100MS:
+      Serial.println("Low heat for 0.1 second");
+      break;
+  }
+
   bthome.begin(device_name);
 }
 
@@ -12,50 +186,59 @@ void loop() {
   // 1st method: just addMeasurement as much as you can, the code will split and send the adv packet automatically
   // each adv packet sending lasts for 1500ms
   bthome.resetMeasurement();
-  // bthome.addMeasurement(sensorid, value) you can use the sensorids from the BTHome.h file
-  // the Object ids of addMeasurement have to be applied in numerical order (from low to high) in your advertisement
-  bthome.addMeasurement(ID_TEMPERATURE_PRECISE, 35.00f);             //3
-  bthome.addMeasurement(ID_HUMIDITY_PRECISE, 40.00f);                //3
-  bthome.addMeasurement(ID_PRESSURE, 1023.86f);                      //4
-  bthome.addMeasurement(ID_ILLUMINANCE, 50.81f);                     //4 bytes
-  bthome.addMeasurement_state(STATE_POWER_ON, STATE_ON);             //2
-  bthome.addMeasurement(ID_CO2, (uint64_t)1208);                     //3
-  bthome.addMeasurement(ID_TVOC, (uint64_t)350);                     //3
-  bthome.addMeasurement_state(EVENT_BUTTON, EVENT_BUTTON_PRESS);     //2 button press
-  bthome.addMeasurement_state(EVENT_DIMMER, EVENT_DIMMER_RIGHT, 6);  //3, rotate right 6 steps
+  float solar_in_voltage = ina3221.getBusVoltage(SOLAR_IN);
+  float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN) * 1000;
+  float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
+  float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY) * 1000;
+  float load_voltage = ina3221.getBusVoltage(LOAD_CHANNEL);
+  float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL) * 1000;
+  float batteryVoltage = load_voltage;
+  batteryVoltage = constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
+  int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100, maxBatteryVoltage * 100, 0, 100);
+  bthome.addMeasurement(ID_BATTERY, (uint64_t)batteryPercent);  //3
+  sensors_event_t humidity, temp;
+  sht4.getEvent(&humidity, &temp);
+  bthome.addMeasurement(ID_TEMPERATURE_PRECISE, temp.temperature);         //3
+  bthome.addMeasurement(ID_HUMIDITY_PRECISE, humidity.relative_humidity);  //3
 
-  // Timestamp data, represented as UTC epoch
-  bthome.addMeasurement(ID_TIMESTAMP, (uint64_t)1738797643);
+  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);    //3
+  bthome.addMeasurement(ID_CURRENT, solar_in_current);    //3
+  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  //3
+  bthome.addMeasurement(ID_CURRENT, to_battery_current);  //3
+  bthome.addMeasurement(ID_VOLTAGE, load_voltage);        //3
+  bthome.addMeasurement(ID_CURRENT, load_current);        //3
 
-  // TEXT data
-  String msg = "Sensor XYZ";
-  bthome.addMeasurement(ID_TEXT, (uint8_t *)msg.c_str(), msg.length());
-
-  // RAW data
-  uint8_t raw[] = "123";
-  bthome.addMeasurement(ID_RAW, raw, sizeof(raw) - 1);
-  delay(1500);
+  bool relayStatus = digitalRead(RELAY_PIN);
+  bthome.addMeasurement_state(STATE_POWER_ON, relayStatus);  //2
   bthome.addPacketToAdv();
-  // 2nd method: make sure each measurement data length <=15 and start(stop) manually
-  bthome.resetMeasurement();
-  bthome.addMeasurement(ID_TEMPERATURE_PRECISE, 26.00f);  //3
-  bthome.addMeasurement(ID_HUMIDITY_PRECISE, 70.00f);     //3
-  bthome.addMeasurement(ID_PRESSURE, 1000.86f);           //4
-  bthome.addMeasurement(ID_ILLUMINANCE, 1008.81f);        //4 bytes
-  bthome.addPacketToAdv();
-  delay(1500);
 
-  bthome.resetMeasurement();
-  bthome.addMeasurement_state(STATE_POWER_ON, STATE_OFF);            //2
-  bthome.addMeasurement(ID_CO2, (uint64_t)458);                      //3
-  bthome.addMeasurement(ID_TVOC, (uint64_t)220);                     //3
-  bthome.addMeasurement_state(EVENT_BUTTON, EVENT_BUTTON_PRESS);     //2, button press
-  bthome.addMeasurement_state(EVENT_DIMMER, EVENT_DIMMER_RIGHT, 6);  //3, rotate right 6 steps
-  bthome.addPacketToAdv();                                           //change the adv data
-  delay(1500);
-  
-  bthome.stop();
-  delay(10000);
+  bool shouldBeOn = false;
+  DateTime now = rtc.now();
+  for (int i = 0; i < programLength; i++) {
+    if (!programs[i].enabled) continue;
+    int sched = isWithinSchedule(now, programs[i]);
+    if (sched == 0) {
+      shouldBeOn = true;
+      break;
+    }
+  }
+  if (relayStatus != shouldBeOn) {
+    printToSerial("Schedule change, going to go to " + String(shouldBeOn));
+    if (manualOverride > 0) {
+    } else {
+      digitalWrite(RELAY_PIN, shouldBeOn);
+    }
+  }
+  if (manualOverride > 0) {
+    printToSerial("Manual on is on for: " + String(manualOverride * DELAY_MS) + "S");
+  }
+  digitalWrite(LED_BLUE, !digitalRead(LED_BLUE));
+  digitalWrite(LED_GREEN, !digitalRead(LED_GREEN));
+
+  if (manualOverride > 0) {
+    manualOverride--;
+  }
+  delay(DELAY_MS);  // Check every 3 seconds
 }
 
 //Object ids by order
