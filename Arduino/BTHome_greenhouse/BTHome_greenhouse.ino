@@ -198,8 +198,8 @@ void loop() {
   bthome.addMeasurement(ID_BATTERY, (uint64_t)batteryPercent);  //3
   sensors_event_t humidity, temp;
   sht4.getEvent(&humidity, &temp);
-  bthome.addMeasurement(ID_TEMPERATURE_PRECISE, temp.temperature);         //3
-  bthome.addMeasurement(ID_HUMIDITY_PRECISE, humidity.relative_humidity);  //3
+  bthome.addMeasurement(ID_TEMPERATURE, temp.temperature);         //3
+  bthome.addMeasurement(ID_HUMIDITY, humidity.relative_humidity);  //3
 
   bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);    //3
   bthome.addMeasurement(ID_CURRENT, solar_in_current);    //3

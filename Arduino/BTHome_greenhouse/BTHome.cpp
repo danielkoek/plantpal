@@ -165,27 +165,38 @@ void BTHome::sortSensorData() {
 }
 
 void BTHome::addPacketToAdv() {
-  //the Object ids have to be applied in numerical order (from low to high)
   if (this->m_sortEnable) sortSensorData();
 
-  std::string serviceData = "";
-  uint8_t i;
-  serviceData += UUID1;  // DO NOT CHANGE -- UUID
-  serviceData += UUID2;  // DO NOT CHANGE -- UUID
-  serviceData += NO_ENCRYPT;
-  for (i = 0; i < this->m_sensorDataIdx; i++) {
-    serviceData += this->m_sensorData[i];  // Add the sensor data to the Service Data
+  // Prepare serviceData as a uint8_t array
+  uint8_t serviceData[MEASUREMENT_MAX_LEN + 3];  // 3 bytes for UUID1, UUID2, NO_ENCRYPT
+  uint8_t idx = 0;
+  serviceData[idx++] = UUID1;  // DO NOT CHANGE -- UUID
+  serviceData[idx++] = UUID2;  // DO NOT CHANGE -- UUID
+  serviceData[idx++] = NO_ENCRYPT;
+  // Add the sensor data to the Service Data
+  for (uint8_t i = 0; i < this->m_sensorDataIdx; i++) {
+    serviceData[idx++] = this->m_sensorData[i];
   }
-
-  std::vector<uint8_t> data(serviceData.begin(), serviceData.end());
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
   Bluefruit.Advertising.clearData();
 
-  Bluefruit.Advertising.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, data.data(), data.size());
+  Bluefruit.Advertising.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, serviceData, idx);
 
-  Bluefruit.Advertising.setInterval(64, 244);
-  Bluefruit.Advertising.setFastTimeout(1);
+  // Print the data to Serial in HEX format
+  Serial.print("Service Data: ");
+  for (uint8_t i = 0; i < idx; i++) {
+    Serial.print("0x");
+    if (serviceData[i] < 0x10) Serial.print("0");  // pad single digit hex
+    Serial.print(serviceData[i], HEX);
+    Serial.print(" ");
+  }
+  Serial.println();
+
+  Bluefruit.Advertising.setInterval(32, 244);  // in unit of 0.625 ms
+  Bluefruit.Advertising.setFastTimeout(30);    // number of seconds in fast mode
   Bluefruit.Advertising.start(1);
+  delay(1500);
+  Bluefruit.Advertising.stop();
 }
 
 uint8_t BTHome::getByteNumber(uint8_t sens) {
