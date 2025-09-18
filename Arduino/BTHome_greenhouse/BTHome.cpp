@@ -9,21 +9,6 @@ void BTHome::begin(const char* device_name) {
   Bluefruit.begin();
   Bluefruit.setName(device_name);
   Bluefruit.ScanResponse.addName();
-  /* Start Advertising
-   * - Enable auto advertising if disconnected
-   * - Interval:  fast mode = 20 ms, slow mode = 152.5 ms
-   * - Timeout for fast mode is 30 seconds
-   * - Start(timeout) with timeout = 0 will advertise forever (until connected)
-   * 
-   * For recommended advertising interval
-   * https://developer.apple.com/library/content/qa/qa1931/_index.html   
-   */
-  Bluefruit.Advertising.restartOnDisconnect(true);
-  Bluefruit.Advertising.setInterval(32, 244);  // in unit of 0.625 ms
-  Bluefruit.Advertising.setFastTimeout(30);    // number of seconds in fast mode
-  Bluefruit.Advertising.start(0);              // 0 = Don't stop advertising after n seconds
-
-
   resetMeasurement();
 }
 
@@ -118,11 +103,9 @@ void BTHome::addMeasurement(uint8_t sensor_id, uint8_t* value, uint8_t size) {
     addMeasurement(sensor_id, value, size);
   }
 }
-void BTHome::sendPacket(uint32_t delay_ms) {
+void BTHome::sendPacket() {
   if (this->m_sensorDataIdx > 0) {
     addPacketToAdv();
-    if (!isAdvertising()) start();
-    delay(delay_ms);
     resetMeasurement();
   }
 }
@@ -185,42 +168,24 @@ void BTHome::addPacketToAdv() {
   //the Object ids have to be applied in numerical order (from low to high)
   if (this->m_sortEnable) sortSensorData();
 
-  std::string payloadData = "";
   std::string serviceData = "";
   uint8_t i;
-
-  //head
-  payloadData += FLAG1;
-  payloadData += FLAG2;
-  payloadData += FLAG3;
-
-  serviceData += SERVICE_DATA;  // DO NOT CHANGE -- Service Data - 16-bit UUID
-  serviceData += UUID1;         // DO NOT CHANGE -- UUID
-  serviceData += UUID2;         // DO NOT CHANGE -- UUID
+  serviceData += UUID1;  // DO NOT CHANGE -- UUID
+  serviceData += UUID2;  // DO NOT CHANGE -- UUID
   serviceData += NO_ENCRYPT;
   for (i = 0; i < this->m_sensorDataIdx; i++) {
     serviceData += this->m_sensorData[i];  // Add the sensor data to the Service Data
   }
 
-  byte sd_length = serviceData.length();  // Generate the length of the Service Data
-  payloadData += sd_length;               // Add the length of the Service Data
-  payloadData += serviceData;             // Finalize the packet
+  std::vector<uint8_t> data(serviceData.begin(), serviceData.end());
+  Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
+  Bluefruit.Advertising.clearData();
 
-  std::vector<uint8_t> data(payloadData.begin(), payloadData.end());
-  Bluefruit.Advertising.setData(data.data(), data.size());
-}
+  Bluefruit.Advertising.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, data.data(), data.size());
 
-void BTHome::stop() {
-
-  Bluefruit.Advertising.stop();
-}
-
-void BTHome::start(uint32_t duration) {
-  Bluefruit.Advertising.start(duration);
-}
-
-bool BTHome::isAdvertising() {
-  return Bluefruit.Advertising.isRunning();
+  Bluefruit.Advertising.setInterval(64, 244);
+  Bluefruit.Advertising.setFastTimeout(1);
+  Bluefruit.Advertising.start(1);
 }
 
 uint8_t BTHome::getByteNumber(uint8_t sens) {

@@ -115,10 +115,7 @@
 class BTHome {
 public:
   void begin(const char* device_name);
-  void addPacketToAdv();
-  void start(uint32_t duration = 0);
-  void stop();
-  bool isAdvertising();
+  void sendPacket();
   void resetMeasurement();
   void addMeasurement_state(uint8_t sensor_id, uint8_t state, uint8_t steps = 0);
   void addMeasurement(uint8_t sensor_id, uint64_t value);
@@ -126,7 +123,8 @@ public:
   void addMeasurement(uint8_t sensor_id, uint8_t* value, uint8_t size);
 
 private:
-  void sendPacket(uint32_t delay_ms = 1500);
+
+  void addPacketToAdv();
   uint8_t getByteNumber(uint8_t sens);
   uint16_t getFactor(uint8_t sens);
   uint8_t m_sensorDataIdx;

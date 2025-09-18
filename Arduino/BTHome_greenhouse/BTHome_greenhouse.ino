@@ -207,10 +207,11 @@ void loop() {
   bthome.addMeasurement(ID_CURRENT, to_battery_current);  //3
   bthome.addMeasurement(ID_VOLTAGE, load_voltage);        //3
   bthome.addMeasurement(ID_CURRENT, load_current);        //3
-
+  bthome.addMeasurement(ID_TIMESTAMP, (uint64_t)rtc.now().unixtime());
   bool relayStatus = digitalRead(RELAY_PIN);
   bthome.addMeasurement_state(STATE_POWER_ON, relayStatus);  //2
-  bthome.addPacketToAdv();
+  // make sure you sent it anyway
+  bthome.sendPacket();
 
   bool shouldBeOn = false;
   DateTime now = rtc.now();
