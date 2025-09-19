@@ -194,7 +194,7 @@ void BTHome::addPacketToAdv() {
 
   Bluefruit.Advertising.setInterval(32, 244);  // in unit of 0.625 ms
   Bluefruit.Advertising.setFastTimeout(30);    // number of seconds in fast mode
-  Bluefruit.Advertising.start(1);
+  Bluefruit.Advertising.start(15);             // *100 ms
   delay(1500);
   Bluefruit.Advertising.stop();
 }

@@ -5,23 +5,11 @@
 #define BIND_KEY_LEN 16
 #define NONCE_LEN 13
 #define MIC_LEN 4
-
-#define FLAG 0x020106
-#define FLAG1 0x02
-#define FLAG2 0x01
-#define FLAG3 0x06
 #define UUID 0xD2FC
 #define UUID1 0xD2
 #define UUID2 0xFC
-#define SERVICE_DATA 0x16
 
 #define NO_ENCRYPT 0x40
-#define NO_ENCRYPT_TRIGGER_BASE 0x44
-#define ENCRYPT 0x41
-#define ENCRYPT_TRIGGER_BASE 0x45
-
-#define SHORT_NAME 0x08
-#define COMPLETE_NAME 0x09
 
 #define ID_PACKET 0x00
 #define ID_BATTERY 0x01

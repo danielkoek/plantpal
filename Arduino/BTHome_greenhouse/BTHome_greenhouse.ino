@@ -8,9 +8,10 @@ const int BATTERY_CUTOFF_PERCENT = 15;
 
 #define RELAY_PIN D1
 #define MANUAL_BUTTON D10
-#define LOAD_CHANNEL 1
-#define SOLAR_IN 0
-#define TO_BATTERY 2
+#define LOAD_CHANNEL 0
+// #define SOLAR_IN 1
+// #define TO_BATTERY 2
+#define TEMP_HUM
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
 #define DELAY_MS 3000        //
@@ -27,7 +28,7 @@ char device_name[] = "XIAO-GREENHOUSE-FAN";
 const uint8_t CUSTOM_UUID[] = { 0x3c, 0x6e, 0x9a, 0x8f, 0x8c, 0x3b, 0xa7, 0x8f,
                                 0x6c, 0x4e, 0x32, 0x52, 0xdf, 0xf1, 0x12, 0x3a };
 const int programLength = 24;
-int manualOverride = 0;
+int manualOverride = 100;
 Schedule programs[programLength] = {
   { false, 0, 0, 0, 10 },    // 12 AM to 12:10 AM
   { false, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
@@ -120,7 +121,8 @@ void setup() {
   pinMode(LED_GREEN, OUTPUT);
   // setup relay
   pinMode(RELAY_PIN, OUTPUT);
-  digitalWrite(RELAY_PIN, LOW);
+  // default to high
+  digitalWrite(RELAY_PIN, HIGH);
   // setup button
   pinMode(MANUAL_BUTTON, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(MANUAL_BUTTON), ISR_button_pressed,
@@ -136,6 +138,7 @@ void setup() {
     rtc.adjust(buildTime);
   }
   ina3221.begin(0x40, &Wire);
+#ifdef TEMP_HUM
   sht4.begin();
   // You can have 3 different precisions, higher precision takes longer
   sht4.setPrecision(SHT4X_HIGH_PRECISION);
@@ -178,6 +181,7 @@ void setup() {
       Serial.println("Low heat for 0.1 second");
       break;
   }
+#endif
 
   bthome.begin(device_name);
 }
@@ -186,28 +190,35 @@ void loop() {
   // 1st method: just addMeasurement as much as you can, the code will split and send the adv packet automatically
   // each adv packet sending lasts for 1500ms
   bthome.resetMeasurement();
+#ifdef SOLAR_IN
   float solar_in_voltage = ina3221.getBusVoltage(SOLAR_IN);
-  float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN) * 1000;
+  float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN);
+  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  //3
+  bthome.addMeasurement(ID_CURRENT, solar_in_current);  //3
+#endif
+#ifdef TO_BATTERY
   float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
-  float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY) * 1000;
+  float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY);
+  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  //3
+  bthome.addMeasurement(ID_CURRENT, to_battery_current);  //3
+#endif
   float load_voltage = ina3221.getBusVoltage(LOAD_CHANNEL);
-  float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL) * 1000;
+  float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL);
   float batteryVoltage = load_voltage;
   batteryVoltage = constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
   int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100, maxBatteryVoltage * 100, 0, 100);
   bthome.addMeasurement(ID_BATTERY, (uint64_t)batteryPercent);  //3
+  bthome.addMeasurement(ID_VOLTAGE, load_voltage);              //3
+  bthome.addMeasurement(ID_CURRENT, load_current);              //3
+
+#ifdef TEMP_HUM
   sensors_event_t humidity, temp;
   sht4.getEvent(&humidity, &temp);
   bthome.addMeasurement(ID_TEMPERATURE, temp.temperature);         //3
   bthome.addMeasurement(ID_HUMIDITY, humidity.relative_humidity);  //3
+#endif
 
-  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);    //3
-  bthome.addMeasurement(ID_CURRENT, solar_in_current);    //3
-  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  //3
-  bthome.addMeasurement(ID_CURRENT, to_battery_current);  //3
-  bthome.addMeasurement(ID_VOLTAGE, load_voltage);        //3
-  bthome.addMeasurement(ID_CURRENT, load_current);        //3
-  bthome.addMeasurement(ID_TIMESTAMP, (uint64_t)rtc.now().unixtime());
+
   bool relayStatus = digitalRead(RELAY_PIN);
   bthome.addMeasurement_state(STATE_POWER_ON, relayStatus);  //2
   // make sure you sent it anyway
@@ -237,7 +248,8 @@ void loop() {
   digitalWrite(LED_GREEN, !digitalRead(LED_GREEN));
 
   if (manualOverride > 0) {
-    manualOverride--;
+    // makes it always on if you disable this line
+    //manualOverride--;
   }
   delay(DELAY_MS);  // Check every 3 seconds
 }
