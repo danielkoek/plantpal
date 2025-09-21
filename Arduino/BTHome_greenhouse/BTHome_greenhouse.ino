@@ -6,8 +6,8 @@ const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
 const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 const int BATTERY_CUTOFF_PERCENT = 15;
 
-#define RELAY_PIN D1
-#define MANUAL_BUTTON D10
+#define RELAY_PIN D8
+// #define MANUAL_BUTTON D10
 #define LOAD_CHANNEL 0
 // #define SOLAR_IN 1
 // #define TO_BATTERY 2
@@ -24,9 +24,7 @@ struct Schedule {
   uint8_t endMinute;
 };
 // Greenhouse FAN
-char device_name[] = "XIAO-GREENHOUSE-FAN";
-const uint8_t CUSTOM_UUID[] = { 0x3c, 0x6e, 0x9a, 0x8f, 0x8c, 0x3b, 0xa7, 0x8f,
-                                0x6c, 0x4e, 0x32, 0x52, 0xdf, 0xf1, 0x12, 0x3a };
+char device_name[] = "MINI-GREENHOUSE-FAN";
 const int programLength = 24;
 int manualOverride = 100;
 Schedule programs[programLength] = {
@@ -116,17 +114,13 @@ int isWithinSchedule(const DateTime& now, const Schedule& s) {
 }
 
 void setup() {
-  pinMode(LED_RED, OUTPUT);
+  pinMode(PIN_LED, OUTPUT);
   pinMode(LED_BLUE, OUTPUT);
-  pinMode(LED_GREEN, OUTPUT);
   // setup relay
   pinMode(RELAY_PIN, OUTPUT);
   // default to high
   digitalWrite(RELAY_PIN, HIGH);
-  // setup button
-  pinMode(MANUAL_BUTTON, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(MANUAL_BUTTON), ISR_button_pressed,
-                  RISING);
+
   Wire.begin();
   rtc.begin();
   // Get build time as DateTime
@@ -245,7 +239,7 @@ void loop() {
     printToSerial("Manual on is on for: " + String(manualOverride * DELAY_MS) + "S");
   }
   digitalWrite(LED_BLUE, !digitalRead(LED_BLUE));
-  digitalWrite(LED_GREEN, !digitalRead(LED_GREEN));
+  digitalWrite(PIN_LED, !digitalRead(PIN_LED));
 
   if (manualOverride > 0) {
     // makes it always on if you disable this line
