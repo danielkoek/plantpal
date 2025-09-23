@@ -1,17 +1,17 @@
-#include "BTHome.h"
-#include "Adafruit_SHT4x.h"
-#include <RTClib.h>
 #include <Adafruit_INA3221.h>
+#include <RTClib.h>
+
+#include "Adafruit_SHT4x.h"
+#include "BTHome.h"
 const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
 const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 const int BATTERY_CUTOFF_PERCENT = 15;
 
-#define RELAY_PIN D8
-// #define MANUAL_BUTTON D10
-#define LOAD_CHANNEL 0
-// #define SOLAR_IN 1
-// #define TO_BATTERY 2
-#define TEMP_HUM
+#define RELAY_PIN D1
+#define LOAD_CHANNEL 1
+#define SOLAR_IN 0
+#define TO_BATTERY 2
+//#define TEMP_HUM
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
 #define DELAY_MS 3000        //
@@ -28,39 +28,39 @@ char device_name[] = "MINI-GREENHOUSE-FAN";
 const int programLength = 24;
 int manualOverride = 100;
 Schedule programs[programLength] = {
-  { false, 0, 0, 0, 10 },    // 12 AM to 12:10 AM
-  { false, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
-  { false, 2, 0, 2, 10 },    // 2 AM to 2:10 AM
-  { false, 3, 0, 3, 10 },    // 3 AM to 3:10 AM
-  { false, 4, 0, 4, 20 },    // 4 AM to 4:20 AM
-  { false, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
-  { false, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
-  { false, 7, 0, 7, 10 },    // 7 AM to 7:10 AM
-  { false, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
-  { false, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
-  { false, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
-  { false, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
-  { true, 12, 0, 12, 10 },   // 12 PM to 12:10 PM
-  { true, 13, 0, 13, 10 },   // 1 PM to 1:10 PM
-  { true, 14, 0, 14, 10 },   // 2 PM to 2:10 PM
-  { false, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
-  { false, 16, 0, 16, 10 },  // 4 PM to 4:10 PM
-  { false, 17, 0, 17, 15 },  // 5 PM to 5:15 PM
-  { false, 18, 0, 18, 10 },  // 6 PM to 6:10 PM
-  { false, 19, 0, 19, 10 },  // 7 PM to 7:10 PM
-  { false, 20, 0, 20, 10 },  // 8 PM to 8:10 PM
-  { false, 21, 0, 21, 10 },  // 9 PM to 9:10 PM
-  { false, 22, 0, 22, 10 },  // 10 PM to 10:10 PM
-  { false, 23, 0, 23, 10 }   // 11 PM to 11:10 PM
+    {false, 0, 0, 0, 10},    // 12 AM to 12:10 AM
+    {false, 1, 0, 1, 10},    // 1 AM to 1:10 AM
+    {false, 2, 0, 2, 10},    // 2 AM to 2:10 AM
+    {false, 3, 0, 3, 10},    // 3 AM to 3:10 AM
+    {false, 4, 0, 4, 20},    // 4 AM to 4:20 AM
+    {false, 5, 0, 5, 10},    //  5 AM to 5:10 AM
+    {false, 6, 0, 6, 10},    // 6 AM to 6:10 AM
+    {false, 7, 0, 7, 10},    // 7 AM to 7:10 AM
+    {false, 8, 0, 8, 10},    // 8 AM to 8:10 AM
+    {false, 9, 0, 9, 10},    // 9 AM to 9:10 AM
+    {false, 10, 0, 10, 10},  // 10 AM to 10:10 AM
+    {false, 11, 0, 11, 10},  // 11 AM to 11:10 AM
+    {true, 12, 0, 12, 10},   // 12 PM to 12:10 PM
+    {true, 13, 0, 13, 10},   // 1 PM to 1:10 PM
+    {true, 14, 0, 14, 10},   // 2 PM to 2:10 PM
+    {false, 15, 0, 15, 10},  // 3 PM to 3:10 PM
+    {false, 16, 0, 16, 10},  // 4 PM to 4:10 PM
+    {false, 17, 0, 17, 15},  // 5 PM to 5:15 PM
+    {false, 18, 0, 18, 10},  // 6 PM to 6:10 PM
+    {false, 19, 0, 19, 10},  // 7 PM to 7:10 PM
+    {false, 20, 0, 20, 10},  // 8 PM to 8:10 PM
+    {false, 21, 0, 21, 10},  // 9 PM to 9:10 PM
+    {false, 22, 0, 22, 10},  // 10 PM to 10:10 PM
+    {false, 23, 0, 23, 10}   // 11 PM to 11:10 PM
 };
+#ifdef TEMP_HUM
 Adafruit_SHT4x sht4 = Adafruit_SHT4x();
+#endif
 RTC_DS3231 rtc;
 Adafruit_INA3221 ina3221;
 BTHome bthome;
 // Helper for consistent output
-void printToSerial(const String& msg) {
-  Serial.println(msg);
-}
+void printToSerial(const String& msg) { Serial.println(msg); }
 
 void checkI2CPorts() {
   byte error, address;
@@ -84,20 +84,6 @@ void checkI2CPorts() {
   if (nDevices == 0) Serial.println("No I2C devices found\n");
 }
 
-unsigned long lastISRmillis = 0L;
-void ISR_button_pressed(void) {
-  if (millis() > lastISRmillis + 200)  // 200 mS debounce time
-  {
-    if (manualOverride != 0) {
-      manualOverride = 0;
-      digitalWrite(RELAY_PIN, LOW);
-    } else {
-      manualOverride = 100;
-      digitalWrite(RELAY_PIN, HIGH);
-    }
-    lastISRmillis = millis();
-  }
-}
 // Returns 0 if currently within schedule, >0 if minutes until next start, -1 if
 // not scheduled today
 int isWithinSchedule(const DateTime& now, const Schedule& s) {
@@ -118,8 +104,8 @@ void setup() {
   pinMode(LED_BLUE, OUTPUT);
   // setup relay
   pinMode(RELAY_PIN, OUTPUT);
-  // default to high
-  digitalWrite(RELAY_PIN, HIGH);
+  // default to low
+  digitalWrite(RELAY_PIN, LOW);
 
   Wire.begin();
   rtc.begin();
@@ -181,40 +167,41 @@ void setup() {
 }
 
 void loop() {
-  // 1st method: just addMeasurement as much as you can, the code will split and send the adv packet automatically
-  // each adv packet sending lasts for 1500ms
+  // 1st method: just addMeasurement as much as you can, the code will split and
+  // send the adv packet automatically each adv packet sending lasts for 1500ms
   bthome.resetMeasurement();
 #ifdef SOLAR_IN
   float solar_in_voltage = ina3221.getBusVoltage(SOLAR_IN);
   float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN);
-  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  //3
-  bthome.addMeasurement(ID_CURRENT, solar_in_current);  //3
+  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  // 3
+  bthome.addMeasurement(ID_CURRENT, solar_in_current);  // 3
 #endif
 #ifdef TO_BATTERY
   float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
   float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY);
-  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  //3
-  bthome.addMeasurement(ID_CURRENT, to_battery_current);  //3
+  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  // 3
+  bthome.addMeasurement(ID_CURRENT, to_battery_current);  // 3
 #endif
   float load_voltage = ina3221.getBusVoltage(LOAD_CHANNEL);
   float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL);
   float batteryVoltage = load_voltage;
-  batteryVoltage = constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
-  int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100, maxBatteryVoltage * 100, 0, 100);
-  bthome.addMeasurement(ID_BATTERY, (uint64_t)batteryPercent);  //3
-  bthome.addMeasurement(ID_VOLTAGE, load_voltage);              //3
-  bthome.addMeasurement(ID_CURRENT, load_current);              //3
+  batteryVoltage =
+      constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
+  int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100,
+                           maxBatteryVoltage * 100, 0, 100);
+  bthome.addMeasurement(ID_BATTERY, (uint64_t)batteryPercent);  // 3
+  bthome.addMeasurement(ID_VOLTAGE, load_voltage);              // 3
+  bthome.addMeasurement(ID_CURRENT, load_current);              // 3
 
 #ifdef TEMP_HUM
   sensors_event_t humidity, temp;
   sht4.getEvent(&humidity, &temp);
-  bthome.addMeasurement(ID_TEMPERATURE, temp.temperature);         //3
-  bthome.addMeasurement(ID_HUMIDITY, humidity.relative_humidity);  //3
+  bthome.addMeasurement(ID_TEMPERATURE, temp.temperature);         // 3
+  bthome.addMeasurement(ID_HUMIDITY, humidity.relative_humidity);  // 3
 #endif
 
-
   bool relayStatus = digitalRead(RELAY_PIN);
-  bthome.addMeasurement_state(STATE_POWER_ON, relayStatus);  //2
+  bthome.addMeasurement_state(STATE_POWER_ON, relayStatus);  // 2
   // make sure you sent it anyway
   bthome.sendPacket();
 
@@ -224,6 +211,10 @@ void loop() {
     if (!programs[i].enabled) continue;
     int sched = isWithinSchedule(now, programs[i]);
     if (sched == 0) {
+      if (batteryPercent < BATTERY_CUTOFF_PERCENT) {
+        printToSerial("Voltage below 15%");
+        break;
+      }
       shouldBeOn = true;
       break;
     }
@@ -236,19 +227,20 @@ void loop() {
     }
   }
   if (manualOverride > 0) {
-    printToSerial("Manual on is on for: " + String(manualOverride * DELAY_MS) + "S");
+    printToSerial("Manual on is on for: " + String(manualOverride * DELAY_MS) +
+                  "S");
   }
   digitalWrite(LED_BLUE, !digitalRead(LED_BLUE));
   digitalWrite(PIN_LED, !digitalRead(PIN_LED));
 
   if (manualOverride > 0) {
     // makes it always on if you disable this line
-    //manualOverride--;
+    // manualOverride--;
   }
   delay(DELAY_MS);  // Check every 3 seconds
 }
 
-//Object ids by order
+// Object ids by order
 #if 0
 #define ID_PACKET 0x00
 #define ID_BATTERY 0x01
