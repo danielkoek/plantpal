@@ -7,9 +7,10 @@
 
 void BTHome::begin(const char* device_name) {
   Bluefruit.begin();
+  Bluefruit.setTxPower(4);
   Bluefruit.setName(device_name);
-  Bluefruit.ScanResponse.addName();
   resetMeasurement();
+  startAdv();
 }
 
 
@@ -105,7 +106,7 @@ void BTHome::addMeasurement(uint8_t sensor_id, uint8_t* value, uint8_t size) {
 }
 void BTHome::sendPacket() {
   if (this->m_sensorDataIdx > 0) {
-    addPacketToAdv();
+    startAdv();
     resetMeasurement();
   }
 }
@@ -164,7 +165,7 @@ void BTHome::sortSensorData() {
   }
 }
 
-void BTHome::addPacketToAdv() {
+void BTHome::startAdv() {
   if (this->m_sortEnable) sortSensorData();
 
   // Prepare serviceData as a uint8_t array
@@ -177,10 +178,15 @@ void BTHome::addPacketToAdv() {
   for (uint8_t i = 0; i < this->m_sensorDataIdx; i++) {
     serviceData[idx++] = this->m_sensorData[i];
   }
-  Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
+  if (Bluefruit.Advertising.isRunning()) {
+    Serial.println("Stopping Advertising since it is running");
+    Bluefruit.Advertising.stop();
+  }
   Bluefruit.Advertising.clearData();
-
+  Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
+  Bluefruit.Advertising.addTxPower();
   Bluefruit.Advertising.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, serviceData, idx);
+  Bluefruit.Advertising.addName();
 
   // Print the data to Serial in HEX format
   Serial.print("Service Data: ");
@@ -191,12 +197,20 @@ void BTHome::addPacketToAdv() {
     Serial.print(" ");
   }
   Serial.println();
-
+  Bluefruit.Advertising.restartOnDisconnect(true);
   Bluefruit.Advertising.setInterval(32, 244);  // in unit of 0.625 ms
   Bluefruit.Advertising.setFastTimeout(30);    // number of seconds in fast mode
-  Bluefruit.Advertising.start(1500);
-  delay(1500);
-  Bluefruit.Advertising.stop();
+  uint8_t* data = Bluefruit.Advertising.getData();
+  uint16_t len = Bluefruit.Advertising.count();
+  Serial.print("Raw: ");
+  for (uint8_t i = 0; i < len; i++) {
+    Serial.print("0x");
+    if (data[i] < 0x10) Serial.print("0");  // pad single digit hex
+    Serial.print(data[i], HEX);
+    Serial.print(" ");
+  }
+  Serial.println();
+  Bluefruit.Advertising.start(150);  // 0 = Don't stop advertising after n seconds
 }
 
 uint8_t BTHome::getByteNumber(uint8_t sens) {

@@ -112,7 +112,7 @@ public:
 
 private:
 
-  void addPacketToAdv();
+  void startAdv();
   uint8_t getByteNumber(uint8_t sens);
   uint16_t getFactor(uint8_t sens);
   uint8_t m_sensorDataIdx;
