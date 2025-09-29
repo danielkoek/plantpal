@@ -69,17 +69,28 @@ void loop() {
   sensors.requestTemperatures();
   float tempC = sensors.getTempCByIndex(0);
   if (tempC != DEVICE_DISCONNECTED_C) {
+    Serial.print("Temperature is: ");
+    Serial.print(tempC);
+    Serial.println("°C");
     bthome.addMeasurement(ID_TEMPERATURE, tempC);  // 3
   }
   float vbat_mv = readBattery();
   uint8_t vbat_per = battteryToPercent(vbat_mv);
   float batteryV = vbat_mv / 1000.0F;
+  Serial.print("LIPO = ");
+  Serial.print(batteryV);
+  Serial.print(" V (");
+  Serial.print(vbat_per);
+  Serial.println("%)");
   bthome.addMeasurement(ID_VOLTAGE, batteryV);            // 3
   bthome.addMeasurement(ID_BATTERY, (uint64_t)vbat_per);  // 3
   int distance = readJSNSR04T();
 
   if (distance != -1) {
-    bthome.addMeasurement(ID_DISTANCE, (uint64_t)distance);  // 3
+    Serial.print("Distance is ");
+    Serial.print(distance);
+    Serial.println(" mm ");
+    //bthome.addMeasurement(ID_DISTANCE, distance);  // 2
   }
   bthome.sendPacket();
 

@@ -9,8 +9,6 @@ void BTHome::begin(const char* device_name) {
   Bluefruit.begin();
   Bluefruit.setTxPower(4);
   Bluefruit.setName(device_name);
-  resetMeasurement();
-  startAdv();
 }
 
 
@@ -167,50 +165,66 @@ void BTHome::sortSensorData() {
 
 void BTHome::startAdv() {
   if (this->m_sortEnable) sortSensorData();
-
-  // Prepare serviceData as a uint8_t array
-  uint8_t serviceData[MEASUREMENT_MAX_LEN + 3];  // 3 bytes for UUID1, UUID2, NO_ENCRYPT
-  uint8_t idx = 0;
-  serviceData[idx++] = UUID1;  // DO NOT CHANGE -- UUID
-  serviceData[idx++] = UUID2;  // DO NOT CHANGE -- UUID
-  serviceData[idx++] = NO_ENCRYPT;
+  struct ATTR_PACKED {
+    uint16_t bthome_uuid;
+    uint8_t encrypt;
+    uint8_t sensor_measurements[MEASUREMENT_MAX_LEN];
+  } bthome = {
+    .bthome_uuid = UUID16_SVC_BTHOME,
+    .encrypt = NO_ENCRYPT,
+  };
+  uint8_t len = 0;
   // Add the sensor data to the Service Data
   for (uint8_t i = 0; i < this->m_sensorDataIdx; i++) {
-    serviceData[idx++] = this->m_sensorData[i];
+    bthome.sensor_measurements[len++] = this->m_sensorData[i];
   }
-  if (Bluefruit.Advertising.isRunning()) {
-    Serial.println("Stopping Advertising since it is running");
-    Bluefruit.Advertising.stop();
-  }
-  Bluefruit.Advertising.clearData();
-  Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
-  Bluefruit.Advertising.addTxPower();
-  Bluefruit.Advertising.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, serviceData, idx);
-  Bluefruit.Advertising.addName();
-
   // Print the data to Serial in HEX format
+  Serial.print("Data lenght:");
+  Serial.println(len);
   Serial.print("Service Data: ");
-  for (uint8_t i = 0; i < idx; i++) {
+  for (uint8_t i = 0; i < len; i++) {
     Serial.print("0x");
-    if (serviceData[i] < 0x10) Serial.print("0");  // pad single digit hex
-    Serial.print(serviceData[i], HEX);
+    if (bthome.sensor_measurements[i] < 0x10) Serial.print("0");  // pad single digit hex
+    Serial.print(bthome.sensor_measurements[i], HEX);
     Serial.print(" ");
   }
   Serial.println();
+  if (Bluefruit.Advertising.isRunning()) {
+    Serial.println("Stopping");
+    if (Bluefruit.Advertising.stop()) {
+      Serial.println("Stopped sucessfull");
+      Bluefruit.Advertising.clearData();
+      Bluefruit.ScanResponse.clearData();
+    }
+  }
+  Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
+  if (!Bluefruit.Advertising.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, &bthome, len + 3)) {
+    Serial.println("Couldn't add serviceData");
+  }
+  Bluefruit.ScanResponse.addName();
   Bluefruit.Advertising.restartOnDisconnect(true);
-  Bluefruit.Advertising.setInterval(32, 244);  // in unit of 0.625 ms
-  Bluefruit.Advertising.setFastTimeout(30);    // number of seconds in fast mode
+  Bluefruit.Advertising.setInterval(160, 160);  // in unit of 0.625 ms
+  Bluefruit.Advertising.setFastTimeout(30);
   uint8_t* data = Bluefruit.Advertising.getData();
-  uint16_t len = Bluefruit.Advertising.count();
+  uint16_t count = Bluefruit.Advertising.count();
+  Serial.print("TotalLength: ");
+  Serial.println(count);
   Serial.print("Raw: ");
-  for (uint8_t i = 0; i < len; i++) {
+  for (uint8_t i = 0; i < count; i++) {
     Serial.print("0x");
     if (data[i] < 0x10) Serial.print("0");  // pad single digit hex
     Serial.print(data[i], HEX);
     Serial.print(" ");
   }
   Serial.println();
-  Bluefruit.Advertising.start(150);  // 0 = Don't stop advertising after n seconds
+  if (Bluefruit.Advertising.start(0)) {
+    Serial.println("Started successfully");
+  } else {
+    Serial.println("Couldn't start");
+    Bluefruit.Advertising.clearData();
+    Bluefruit.ScanResponse.clearData();
+  }
+  //}
 }
 
 uint8_t BTHome::getByteNumber(uint8_t sens) {

@@ -4,8 +4,7 @@
 #define MEASUREMENT_MAX_LEN 23  //23=31(BLE_ADVERT_MAX_LEN)-3(FLAG)-1(SERVICE_DATA)-2(UUID)-1(ENCRYPT)-1(serviceData length bit)
 #define BIND_KEY_LEN 16
 #define NONCE_LEN 13
-#define MIC_LEN 4
-#define UUID 0xD2FC
+#define UUID16_SVC_BTHOME 0xD2FC
 #define UUID1 0xD2
 #define UUID2 0xFC
 
