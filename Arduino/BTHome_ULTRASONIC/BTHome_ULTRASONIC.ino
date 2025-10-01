@@ -90,7 +90,7 @@ void loop() {
     Serial.print("Distance is ");
     Serial.print(distance);
     Serial.println(" mm ");
-    //bthome.addMeasurement(ID_DISTANCE, distance);  // 2
+    bthome.addMeasurement(ID_DISTANCE, (uint64_t)distance);  // 3
   }
   bthome.sendPacket();
 
