@@ -14,7 +14,7 @@ const int BATTERY_CUTOFF_PERCENT = 15;
 //#define TEMP_HUM
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
-#define DELAY_MS 3000        //
+#define DELAY_MS 10000        // 10s
 #define HOW_LONG_MANUAL 100  // HOW_LONG_MANUAL*DELAY_MS, for now 300s, or 5 min
 struct Schedule {
   bool enabled;
@@ -26,7 +26,6 @@ struct Schedule {
 // AIR, the air pump
 char device_name[] = "AIR-PUMP";
 const int programLength = 24;
-int manualOverride = 100;
 Schedule programs[24] = {
   { true, 0, 0, 0, 10 },    // 12 AM to 12:10 AM
   { true, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
@@ -64,38 +63,16 @@ void printToSerial(const String& msg) {
   Serial.println(msg);
 }
 
-void checkI2CPorts() {
-  byte error, address;
-  int nDevices = 0;
-  Serial.println("Scanning...");
-  for (address = 1; address < 127; address++) {
-    Wire.beginTransmission(address);
-    error = Wire.endTransmission();
-    if (error == 0) {
-      Serial.print("I2C device found at address 0x");
-      if (address < 16) Serial.print("0");
-      Serial.print(address, HEX);
-      Serial.println("  !");
-      nDevices++;
-    } else if (error == 4) {
-      Serial.print("Unknown error at address 0x");
-      if (address < 16) Serial.print("0");
-      Serial.println(address, HEX);
-    }
-  }
-  if (nDevices == 0) Serial.println("No I2C devices found\n");
-}
-
 // Returns 0 if currently within schedule, >0 if minutes until next start, -1 if
 // not scheduled today
-int isWithinSchedule(const DateTime& now, const Schedule& s) {
+int whenIsNextSheduleInSeconds(const DateTime& now, const Schedule& s) {
   int nowMin = now.hour() * 60 + now.minute();
   int startMin = s.startHour * 60 + s.startMinute;
   int endMin = s.endHour * 60 + s.endMinute;
   if (nowMin >= startMin && nowMin < endMin) {
     return 0;  // currently running
   } else if (nowMin < startMin) {
-    return startMin - nowMin;  // minutes until next start
+    return (startMin - nowMin) * 60;  // minutes until next start
   } else {
     return -1;  // already passed for today
   }
@@ -120,69 +97,21 @@ void setup() {
     rtc.adjust(buildTime);
   }
   ina3221.begin(0x40, &Wire);
-#ifdef TEMP_HUM
-  sht4.begin();
-  // You can have 3 different precisions, higher precision takes longer
-  sht4.setPrecision(SHT4X_HIGH_PRECISION);
-  switch (sht4.getPrecision()) {
-    case SHT4X_HIGH_PRECISION:
-      Serial.println("High precision");
-      break;
-    case SHT4X_MED_PRECISION:
-      Serial.println("Med precision");
-      break;
-    case SHT4X_LOW_PRECISION:
-      Serial.println("Low precision");
-      break;
-  }
-
-  // You can have 6 different heater settings
-  // higher heat and longer times uses more power
-  // and reads will take longer too!
-  sht4.setHeater(SHT4X_NO_HEATER);
-  switch (sht4.getHeater()) {
-    case SHT4X_NO_HEATER:
-      Serial.println("No heater");
-      break;
-    case SHT4X_HIGH_HEATER_1S:
-      Serial.println("High heat for 1 second");
-      break;
-    case SHT4X_HIGH_HEATER_100MS:
-      Serial.println("High heat for 0.1 second");
-      break;
-    case SHT4X_MED_HEATER_1S:
-      Serial.println("Medium heat for 1 second");
-      break;
-    case SHT4X_MED_HEATER_100MS:
-      Serial.println("Medium heat for 0.1 second");
-      break;
-    case SHT4X_LOW_HEATER_1S:
-      Serial.println("Low heat for 1 second");
-      break;
-    case SHT4X_LOW_HEATER_100MS:
-      Serial.println("Low heat for 0.1 second");
-      break;
-  }
-#endif
-
   bthome.begin(device_name);
 }
 
 void loop() {
-  // 1st method: just addMeasurement as much as you can, the code will split and
-  // send the adv packet automatically each adv packet sending lasts for 1500ms
-  bthome.resetMeasurement();
 #ifdef SOLAR_IN
   float solar_in_voltage = ina3221.getBusVoltage(SOLAR_IN);
   float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN);
-  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  // 3
-  bthome.addMeasurement(ID_CURRENT, solar_in_current);  // 3
+  // bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  // 3
+  // bthome.addMeasurement(ID_CURRENT, solar_in_current);  // 3
 #endif
 #ifdef TO_BATTERY
   float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
   float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY);
-  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  // 3
-  bthome.addMeasurement(ID_CURRENT, to_battery_current);  // 3
+// bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  // 3
+// bthome.addMeasurement(ID_CURRENT, to_battery_current);  // 3
 #endif
   float load_voltage = ina3221.getBusVoltage(LOAD_CHANNEL);
   float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL);
@@ -192,8 +121,8 @@ void loop() {
   int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100,
                            maxBatteryVoltage * 100, 0, 100);
   bthome.addMeasurement(ID_BATTERY, (uint64_t)batteryPercent);  // 3
-  bthome.addMeasurement(ID_VOLTAGE, load_voltage);              // 3
-  bthome.addMeasurement(ID_CURRENT, load_current);              // 3
+  bthome.addMeasurement(ID_VOLTAGE, load_voltage);  // 3
+  bthome.addMeasurement(ID_CURRENT, load_current);  // 3
 
 #ifdef TEMP_HUM
   sensors_event_t humidity, temp;
@@ -201,115 +130,44 @@ void loop() {
   bthome.addMeasurement(ID_TEMPERATURE, temp.temperature);         // 3
   bthome.addMeasurement(ID_HUMIDITY, humidity.relative_humidity);  // 3
 #endif
-
   bool relayStatus = digitalRead(RELAY_PIN);
-  bthome.addMeasurement_state(STATE_POWER_ON, relayStatus);  // 2
-  // make sure you sent it anyway
-  bthome.sendPacket();
-
   bool shouldBeOn = false;
   DateTime now = rtc.now();
+  int soonest = 0;
   for (int i = 0; i < programLength; i++) {
     if (!programs[i].enabled) continue;
-    int sched = isWithinSchedule(now, programs[i]);
-    if (sched == 0) {
+    int when = whenIsNextSheduleInSeconds(now, programs[i]);
+    //if zero then we should run now
+    if (when == 0) {
       if (batteryPercent < BATTERY_CUTOFF_PERCENT) {
         printToSerial("Voltage below 15%");
         break;
       }
       shouldBeOn = true;
       break;
+    } else {
+      //-1 means not today or already happened
+      if (when != -1) {
+        if (soonest == 0) {
+          soonest = when;
+        }
+        if (when < soonest) {
+          soonest = when;
+        }
+      }
     }
+  }
+  if (soonest != 0) {
+    bthome.addMeasurement(ID_DURATION, (uint64_t)soonest);  // 3
   }
   if (relayStatus != shouldBeOn) {
-    printToSerial("Schedule change, going to go to " + String(shouldBeOn));
-    if (manualOverride > 0) {
-    } else {
-      digitalWrite(RELAY_PIN, shouldBeOn);
-    }
+    digitalWrite(RELAY_PIN, shouldBeOn);
   }
-  if (manualOverride > 0) {
-    printToSerial("Manual on is on for: " + String(manualOverride * DELAY_MS) + "S");
-  }
-  digitalWrite(LED_BLUE, !digitalRead(LED_BLUE));
+  bthome.addMeasurement_state(STATE_POWER_ON, digitalRead(RELAY_PIN));  // 1
+  // make sure you sent it anyway
+  bthome.sendPacket();
+
   digitalWrite(PIN_LED, !digitalRead(PIN_LED));
 
-  if (manualOverride > 0) {
-    // makes it always on if you disable this line
-    // manualOverride--;
-  }
   delay(DELAY_MS);  // Check every 3 seconds
 }
-
-// Object ids by order
-#if 0
-#define ID_PACKET 0x00
-#define ID_BATTERY 0x01
-#define ID_TEMPERATURE_PRECISE 0x02
-#define ID_HUMIDITY_PRECISE 0x03
-#define ID_PRESSURE 0x04
-#define ID_ILLUMINANCE 0x05
-#define ID_MASS 0x06
-#define ID_MASSLB 0x07
-#define ID_DEWPOINT 0x08
-#define ID_COUNT 0x09
-#define ID_ENERGY 0x0A
-#define ID_POWER 0x0B
-#define ID_VOLTAGE 0x0C
-#define ID_PM25 0x0D
-#define ID_PM10 0x0E
-#define STATE_GENERIC_BOOLEAN 0x0F
-#define STATE_POWER_ON 0x10
-#define STATE_OPENING 0x11
-#define ID_CO2 0x12
-#define ID_TVOC 0x13
-#define ID_MOISTURE_PRECISE 0x14
-#define STATE_BATTERY_LOW 0x15
-#define STATE_BATTERY_CHARHING 0x16
-#define STATE_CO 0x17
-#define STATE_COLD 0x18
-#define STATE_CONNECTIVITY 0x19
-#define STATE_DOOR 0x1A
-#define STATE_GARAGE_DOOR 0x1B
-#define STATE_GAS_DETECTED 0x1C
-#define STATE_HEAT 0x1D
-#define STATE_LIGHT 0x1E
-#define STATE_LOCK 0x1F
-#define STATE_MOISTURE 0x20
-#define STATE_MOTION 0x21
-#define STATE_MOVING 0x22
-#define STATE_OCCUPANCY 0x23
-#define STATE_PLUG 0x24
-#define STATE_PRESENCE 0x25
-#define STATE_PROBLEM 0x26
-#define STATE_RUNNING 0x27
-#define STATE_SAFETY 0x28
-#define STATE_SMOKE 0x29
-#define STATE_SOUND 0x2A
-#define STATE_TAMPER 0x2B
-#define STATE_VIBRATION 0x2C
-#define STATE_WINDOW 0x2D
-#define ID_HUMIDITY 0x2E
-#define ID_MOISTURE 0x2F
-#define EVENT_BUTTON 0x3A
-#define EVENT_DIMMER 0x3C
-#define ID_COUNT2 0x3D
-#define ID_COUNT4 0x3E
-#define ID_ROTATION 0x3F
-#define ID_DISTANCE 0x40
-#define ID_DISTANCEM 0x41
-#define ID_DURATION 0x42
-#define ID_CURRENT 0x43
-#define ID_SPD 0x44
-#define ID_TEMPERATURE 0x45
-#define ID_UV 0x46
-#define ID_VOLUME1 0x47
-#define ID_VOLUME2 0x48
-#define ID_VOLUMEFR 0x49
-#define ID_VOLTAGE1 0x4A
-#define ID_GAS 0x4B
-#define ID_GAS4 0x4C
-#define ID_ENERGY4 0x4D
-#define ID_VOLUME 0x4E
-#define ID_WATER 0x4F
-#endif
