@@ -1,0 +1,11 @@
+services:
+  esphome:
+    container_name: esphome
+    image: ghcr.io/esphome/esphome
+    volumes:
+      - ./config:/config:rw
+    ports:
+      - 6052:6052
+    restart: unless-stopped
+    privileged: true
+    # network_mode: host
