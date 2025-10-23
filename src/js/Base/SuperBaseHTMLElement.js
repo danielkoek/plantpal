@@ -72,7 +72,7 @@ const styleInjector = new StyleInjector();
  * Pure Web Component base class with automatic Tailwind CSS injection
  * Inspired by TailwindPlus Elements but built for vanilla Web Components
  */
-export class SuperElement extends HTMLElement {
+export class SuperBaseHTMLElement extends HTMLElement {
   constructor() {
     super();
 

@@ -8,9 +8,9 @@
  * 4. Pure Web Components without Lit dependency
  */
 
-import { SuperElement } from "./SuperElementNew.js";
+import { SuperBaseHTMLElement } from "./SuperBaseHTMLElement.js";
 
-export default class StyleInjectionExample extends SuperElement {
+export default class StyleInjectionExample extends SuperBaseHTMLElement {
   static get properties() {
     return { showExample: { type: Boolean, default: false } };
   }
@@ -85,7 +85,7 @@ export default class StyleInjectionExample extends SuperElement {
           </div>
 
           <!-- Interactive example -->
-          <button class="demo-button" data-action="toggle">
+          <button class="demo-button" data-action="toggle" onclick="console.log('Direct onclick works!')">
             ${this.showExample ? "Hide" : "Show"} Animation Example
           </button>
 
@@ -122,29 +122,66 @@ export default class StyleInjectionExample extends SuperElement {
 
   connectedCallback() {
     super.connectedCallback();
-
-    // Set up event listeners after component is connected
-    this.addEventListener("click", this.handleClick.bind(this));
+    this._setupEventListeners();
   }
 
   disconnectedCallback() {
-    // Clean up event listeners
-    this.removeEventListener("click", this.handleClick);
+    this._cleanupEventListeners();
+  }
+
+  _setupEventListeners() {
+    // Clean up existing listeners first
+    this._cleanupEventListeners();
+
+    // Add event listener to shadow root to catch clicks from inside
+    if (this.shadowRoot) {
+      this._boundHandleClick = this.handleClick.bind(this);
+      this.shadowRoot.addEventListener("click", this._boundHandleClick);
+    }
+  }
+
+  _cleanupEventListeners() {
+    if (this.shadowRoot && this._boundHandleClick) {
+      this.shadowRoot.removeEventListener("click", this._boundHandleClick);
+    }
+  }
+
+  // Override the render cycle to ensure event listeners are set up after each render
+  _performRender() {
+    // Call parent render method
+    if (this.shadowRoot) {
+      try {
+        const content = this.render();
+        if (typeof content === "string") {
+          this.shadowRoot.innerHTML = content;
+        }
+        // Re-setup event listeners after DOM update
+        this._setupEventListeners();
+      } catch (error) {
+        console.error("Render error in", this.constructor.name, error);
+      }
+    }
   }
 
   /**
    * @param {Event} event
    */
   handleClick(event) {
+    console.log("Click event received:", event);
     const target = /** @type {HTMLElement} */ (event.target);
+    console.log("Click target:", target, "tagName:", target?.tagName);
+
     // Handle button clicks using event delegation
     if (target && target.hasAttribute && target.hasAttribute("data-action")) {
       const action = target.getAttribute("data-action");
+      console.log("Action found:", action);
       switch (action) {
         case "toggle":
           this.toggleExample();
           break;
       }
+    } else {
+      console.log("No data-action attribute found on target");
     }
   }
 

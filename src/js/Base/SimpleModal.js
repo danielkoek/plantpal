@@ -1,15 +1,9 @@
 import { SuperElement, html } from "../Base/SuperElement.js";
-//@ts-ignore
-import tailwind from "../../css/tailwind.js";
 import "./Custom/CustomButton.js";
 import "./BaseComponent.js";
 import DeniedIcon from "../SVG/DeniedIcon.js";
 
 export default class SimpleModal extends SuperElement {
-  static get styles() {
-    return [tailwind];
-  }
-
   static get properties() {
     return {
       disabled: { type: Boolean },
@@ -101,20 +95,20 @@ export default class SimpleModal extends SuperElement {
         <!--Background overlay -->
         <div
           id="overlay"
-          class="fixed left-0 top-0 z-10 h-screen w-screen bg-gray-200 opacity-80"
+          class="fixed top-0 left-0 z-10 h-screen w-screen bg-gray-200 opacity-80"
         ></div>
         <!--Positioning modal box + fixing opacity -->
         <div
           id="overlay"
           @click=${(/** @type {CustomChangeEvent<HTMLInputElement>} */ e) =>
             this.checkHide(e)}
-          class="fixed left-0 top-0 z-20 flex h-full w-full items-center justify-center"
+          class="fixed top-0 left-0 z-20 flex h-full w-full items-center justify-center"
         >
           <base-component class="min-w-1-3">
             <div class="relative">
               <div
                 id="${keyId}Close_Icon"
-                class="absolute right-0 top-0 h-6 w-6 cursor-pointer"
+                class="absolute top-0 right-0 h-6 w-6 cursor-pointer"
                 title="Close"
                 @click=${() => this.toggleAndDispatch()}
               >
