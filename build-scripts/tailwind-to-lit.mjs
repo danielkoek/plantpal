@@ -3,7 +3,7 @@ import fse from "fs-extra";
 import path from "path";
 import process from "process";
 import postcss from "postcss";
-import tailwindcss from "tailwindcss";
+import tailwindcss from "@tailwindcss/postcss";
 import cssnano from "cssnano";
 // 1m means bold, 0m reset whatever was previous, 32m is green %s next string
 const format = "\x1b[1m[tailwind-to-lit]\x1b[0m \x1b[32m%s\x1b[0m";
@@ -13,16 +13,7 @@ export default css\`${cssText.replace(/\\/g, "")}\`; `;
 const processCSS = (css, from) =>
   postcss([
     tailwindcss,
-    cssnano({
-      preset: [
-        "default",
-        {
-          discardComments: {
-            removeAll: true,
-          },
-        },
-      ],
-    }),
+    cssnano({ preset: ["default", { discardComments: { removeAll: true } }] }),
   ]).process(css, { from: from });
 export default class Build {
   constructor() {

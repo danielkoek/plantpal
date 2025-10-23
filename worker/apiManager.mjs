@@ -24,16 +24,10 @@ apiManager.onError((err, c) => {
 apiManager.openAPIRegistry.registerComponent(
   "securitySchemes",
   "AuthorizationBearer",
-  {
-    type: "http",
-    scheme: "bearer",
-    bearerFormat: "JWT",
-  }
+  { type: "http", scheme: "bearer", bearerFormat: "JWT" }
 );
 const UnauthorizedInfo = z
-  .object({
-    Reason: z.string(),
-  })
+  .object({ Reason: z.string() })
   .openapi("UnauthorizedInfo");
 
 apiManager = PlantInfo.AddList(apiManager);
@@ -48,9 +42,6 @@ apiManager = Users.AddUser(apiManager, UnauthorizedInfo);
 
 apiManager.doc("/swagger.json", {
   openapi: "3.1.0",
-  info: {
-    version: "1.0.0",
-    title: "PlantPal API",
-  },
+  info: { version: "1.0.0", title: "PlantPal API" },
 });
 export default apiManager;
