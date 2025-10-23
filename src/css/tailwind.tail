@@ -1,4 +1,9 @@
-@tailwind base;
+@import "tailwindcss";
+@theme {
+  --font-barlow: "Barlow", "sans-serif";
+  --color-loulou: #532949;
+  --color-equator: #e1b965;
+}
 body {
   @apply font-barlow;
 }
@@ -40,9 +45,6 @@ a {
 a:hover {
   @apply text-blue-400;
 }
-@tailwind components;
-
-@tailwind utilities;
 /*
     Be aware that we make use of purge css.
     Any js file using compromised of css + variables might be affected

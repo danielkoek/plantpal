@@ -1,4 +1,3 @@
-import { css } from "https://cdn.jsdelivr.net/gh/lit/dist/core/lit-core.min.js";
 import { SuperElement, html } from "../Base/SuperElement.js";
 
 /**
@@ -9,7 +8,7 @@ export default class BaseComponent extends SuperElement {
     super();
     this.header = this.header || "";
     this.background = this.background || "white";
-    this.textColor == this.textColor || "black";
+    this.textColor = this.textColor || "black";
   }
   static get properties() {
     return {
@@ -23,7 +22,7 @@ export default class BaseComponent extends SuperElement {
     return html` <!--Component-->
       <div
         class="bg-${this.background} text-${this.textColor} divide-${this
-          .textColor} mb-8 mt-2 divide-y overflow-hidden font-barlow shadow-lg ring-1 ring-black ring-opacity-5 sm_rounded"
+          .textColor} font-barlow ring-opacity-5 sm_rounded mt-2 mb-8 divide-y overflow-hidden shadow-lg ring-1 ring-black"
       >
         ${this.header
           ? html`<div class="text-${this.textColor} m-1 p-2 text-center">
