@@ -1,11 +1,24 @@
 import "./BaseComponent.js";
 import "./Custom/CustomSelect.js";
-import LeftArrow from "../SVG/LeftArrow.js";
-import DoubleLeftArrow from "../SVG/DoubleLeftArrow.js";
+
+const DoubleLeftArrow = () =>
+  html`<svg viewBox="0 0 15 16" class="fill-gray-500">
+    <path
+      d="M6.7 8.4l6.8 6.8.9-.9-6.2-6.4 6.3-6.3-.9-.9-6.9 6.8c-.1.1-.2.3-.2.4 0 .2.1.4.2.5z"
+    />
+    <path
+      d="M.7 8.4l6.8 6.8.9-.9-6.2-6.4 6.3-6.3-1-.9L.7 7.5c-.1.1-.2.3-.2.4 0 .2.1.4.2.5z"
+    />
+  </svg> `;
 import Loading from "./Loading.js";
 import { IsNotNull } from "../Service/NullHelper.js";
 import { html, SuperElement } from "./SuperElement.js";
-
+const LeftArrow = () =>
+  html`<svg viewBox="0 0 10 16" class="fill-gray-500">
+    <path
+      d="M0.7,8.4l6.8,6.8l0.9-0.9L2.2,7.9l6.3-6.3L7.5,0.7L0.7,7.5C0.6,7.6,0.5,7.8,0.5,7.9C0.5,8.1,0.6,8.3,0.7,8.4z"
+    />
+  </svg> `;
 export default class TableResults extends SuperElement {
   static get properties() {
     return {
@@ -140,14 +153,14 @@ export default class TableResults extends SuperElement {
             }
           </style>
           <div
-            class="${rowId} print_max-w-auto-important grid grid-cols-2 md_flex md_flex-grow md_flex-col print_flex print_flex-grow print_flex-col"
+            class="${rowId} print_max-w-auto-important md_flex md_flex-grow md_flex-col print_flex print_flex-grow print_flex-col grid grid-cols-2"
           >
             <div
               id="${keyId}_${extraId}_${rowNumber}_Header"
               class="${rowNumber === 0 ? "" : "md_hidden"} ${this
                 .nonLabelColumnsRightAligned && columnIndex > 0
                 ? "text-right"
-                : ""} ${extraCss} h-10 border-b border-t border-gray-500 bg-gray-100 p-1 font-semibold md_whitespace-nowrap"
+                : ""} ${extraCss} md_whitespace-nowrap h-10 border-t border-b border-gray-500 bg-gray-100 p-1 font-semibold"
             >
               ${label}
             </div>
@@ -155,7 +168,7 @@ export default class TableResults extends SuperElement {
               class="${someStyle} ${styleStrong} ${this
                 .nonLabelColumnsRightAligned && columnIndex > 0
                 ? "text-right"
-                : ""} p-1 md_whitespace-nowrap"
+                : ""} md_whitespace-nowrap p-1"
               id="${keyId}_${extraId}_${rowNumber}_Value"
               title=${IsNotNull(column.Title) ? (column.Title ?? "") : ""}
             >
@@ -165,7 +178,7 @@ export default class TableResults extends SuperElement {
         `;
       });
       return html`<div
-        class="print_no-wrap grid grid-cols-1 pb-8 md_flex md_flex-nowrap md_pb-0 print_flex print_pb-0"
+        class="print_no-wrap md_flex md_flex-nowrap md_pb-0 print_flex print_pb-0 grid grid-cols-1 pb-8"
       >
         ${col}
       </div>`;
@@ -272,7 +285,7 @@ export default class TableResults extends SuperElement {
     // could be floor or ceil, we chose ceil just to really make it jump
     let bigStep = Math.ceil(totalPages / 10);
     const keyId = this.id.replace(/( |\(|\))/g, "_");
-    return html` <div class="absolute bottom--4 right-0">
+    return html` <div class="bottom--4 absolute right-0">
       <button
         id="${keyId}_BigBack_Button"
         @click="${() => {
