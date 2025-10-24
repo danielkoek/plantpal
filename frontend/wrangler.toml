@@ -2,7 +2,7 @@
 compatibility_date = "2025-10-24"
 name = "plantpal"
 account_id = "9acd6fded49e7cb72488fdfab702bcfb"
-main = "worker/server.mjs"
+main = "./worker/server.mjs"
 workers_dev = false
 routes = [{ pattern = "plantpal.ie", custom_domain = true }]
 kv_namespaces = [
