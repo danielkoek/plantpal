@@ -8,24 +8,25 @@ jobs:
   front-end:
     name: "Build and deploy front-end"
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash
-        working-directory: ./frontend
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v5
-      - name: Use Node.js
+      - name: Use Node.js 25.x
         uses: actions/setup-node@v6
         with:
+          node-version: 25.x
+          cache-dependency-path: ./frontend/package-lock.json
           cache: "npm" # cache ~/.npm in case 'npm ci' needs to run
       - name: Install NPM Dependencies
+        working-directory: ./frontend
         run: npm ci
       - name: Run builds
+        working-directory: ./frontend
         run: npm run build
         env:
           NODE_ENV: "production"
       - name: Deploy
+        working-directory: ./frontend
         run: npm run deploy-dev
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
