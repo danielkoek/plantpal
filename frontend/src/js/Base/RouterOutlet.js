@@ -1,21 +1,22 @@
-import {
-  html,
-  unsafeStatic,
-} from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
-
 import AuthManager from "../API/AuthManager.js";
 import { currentRoutes } from "../Service/RouteHelper.js";
 import RouteManager from "../API/RouteManger.js";
 import Loading from "./Loading.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
-import { SuperElement } from "./SuperElement.js";
+import { SuperBaseHTMLElement } from "./SuperBaseHTMLElement.js";
 import "./BaseComponent.js";
 
 /**
  * RouteOutlet, used to display the main content blocks for the user
  * It also blocks users from pages that they can't see because they aren't logged in
  */
-export default class RouterOutlet extends SuperElement {
+export default class RouterOutlet extends SuperBaseHTMLElement {
+  static get properties() {
+    return {
+      loading: { type: Boolean, default: true },
+      showExpireWarning: { type: Boolean, default: false },
+    };
+  }
   constructor() {
     super();
     this.routeManager = new RouteManager();
@@ -23,32 +24,26 @@ export default class RouterOutlet extends SuperElement {
     this.googleAuth = new GoogleAuthentication();
     this.showExpireWarning = false;
     this.loading = true;
-    this.requestUpdate();
   }
   async connectedCallback() {
     super.connectedCallback();
     this.allRoutes = await this.routeManager.getRoutes();
     await this.renderRoute();
     this.loading = false;
-    this.requestUpdate();
     // @ts-ignore its okay custom event expected
     window.addEventListener(
       "new-routes",
       async (/** @type {CustomEvent} */ e) => {
         this.loading = true;
-        this.requestUpdate();
         this.allRoutes = e.detail.routes;
         await this.renderRoute();
         this.loading = false;
-        this.requestUpdate();
       }
     );
     window.addEventListener("route", async () => {
       this.loading = true;
-      this.requestUpdate();
       await this.renderRoute();
       this.loading = false;
-      this.requestUpdate();
     });
 
     window.onpopstate = () => {
@@ -63,9 +58,7 @@ export default class RouterOutlet extends SuperElement {
       var pageClass = (await import(route.js)).default;
       const tag = pageClass.getTagName;
       if (!tag) console.error("Could not find tag");
-      this.template = html`   
-        <${unsafeStatic(tag)} >    
-        </${unsafeStatic(tag)}>`;
+      this.template = `<${tag}></${tag}>`;
     } else this.template = route;
   }
   /**
@@ -76,8 +69,8 @@ export default class RouterOutlet extends SuperElement {
     if (routes.length > 1) console.warn("More then one route", routes);
     // page was not found
     if (routes.length === 0)
-      return html` <base-component header="Error">
-        <div class="p-8 text-center text-lg">
+      return ` <base-component header="Error">
+        <div class="p-8 text-lg text-center">
           Can't find the page: ${new URL(location.href).pathname}
         </div>
       </base-component>`;
@@ -90,16 +83,18 @@ export default class RouterOutlet extends SuperElement {
    * Standard render, simple container to make it a nice size
    */
   render() {
-    return html`
+    return `
       <!--General Styling-->
       <div
-        class="font-barlow print_w-full print_max-w-full container mx-auto min-w-screen pb-8"
+        class="container pb-8 mx-auto font-barlow print:w-full print:max-w-full min-w-screen"
       >
-        ${this.loading || this.template == null
-          ? html`<base-component class="min-h-screen">
+        ${
+          this.loading || this.template == null
+            ? `<base-component class="min-h-screen">
               ${Loading()}
             </base-component>`
-          : this.template}
+            : this.template
+        }
       </div>
     `;
   }
