@@ -8,7 +8,7 @@ import { currentRoutes } from "../Service/RouteHelper.js";
 import RouteManager from "../API/RouteManger.js";
 import Loading from "./Loading.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
-import { SuperElement } from "../Base/SuperElement.js";
+import { SuperElement } from "./SuperElement.js";
 import "./BaseComponent.js";
 
 /**
@@ -93,7 +93,7 @@ export default class RouterOutlet extends SuperElement {
     return html`
       <!--General Styling-->
       <div
-        class="min-w-screen container mx-auto pb-8 font-barlow print_w-full print_max-w-full"
+        class="font-barlow print_w-full print_max-w-full container mx-auto min-w-screen pb-8"
       >
         ${this.loading || this.template == null
           ? html`<base-component class="min-h-screen">

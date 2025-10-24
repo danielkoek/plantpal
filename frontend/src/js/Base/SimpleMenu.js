@@ -9,7 +9,7 @@ import {
 } from "../Service/RouteHelper.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
 import RouteManager from "../API/RouteManger.js";
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperElement, html } from "./SuperElement.js";
 
 export default class SimpleMenu extends SuperElement {
   constructor() {

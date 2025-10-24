@@ -1,4 +1,4 @@
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperElement, html } from "./SuperElement.js";
 
 export default class BurgerIcon extends SuperElement {
   static get properties() {
@@ -16,7 +16,7 @@ export default class BurgerIcon extends SuperElement {
       "absolute left-0 block h-1 duration-200 ease-in-out transform rounded bg-green-400";
     return html`
       <button
-        class="flex items-center px-2 py-2 focus_outline-none"
+        class="focus_outline-none flex items-center px-2 py-2"
         aria-label="menu-mobile"
       >
         <div class="relative h-6 w-5">

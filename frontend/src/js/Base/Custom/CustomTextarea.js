@@ -1,6 +1,6 @@
-import { SuperElement, html } from "../../Base/SuperElement.js";
+import { SuperElement, html } from "../SuperElement.js";
 
-export default class CustomInput extends SuperElement {
+export default class CustomTextarea extends SuperElement {
   static get properties() {
     return {
       /**
@@ -9,27 +9,22 @@ export default class CustomInput extends SuperElement {
        */
       label: { type: String },
       /**
-       * if you want to disable the input
+       * if set, field is disabled
        * @attr
        */
       disabled: { type: Boolean },
-      /**
-       * if this is set an red line will appear indicating an error
-       * @attr
-       */
-      error: { type: Boolean },
       /**
        * value of the item, this will be automatically updated.
        * @attr
        */
       value: { type: String },
       /**
-       * hint of the element
+       * hint to display to the user
        * @attr
        */
       hint: { type: String },
       /**
-       * id of the item
+       * id for testing purposes
        * @attr
        */
       id: { type: String },
@@ -49,7 +44,6 @@ export default class CustomInput extends SuperElement {
     super();
     this.label = this.label || "";
     this.disabled = this.disabled || false;
-    this.error = this.error || false;
     this.hint = this.hint || "";
     this.value = this.value || "";
     this.id = this.id || "";
@@ -97,27 +91,16 @@ export default class CustomInput extends SuperElement {
   render() {
     const keyId = this.id.replace(/( |\(|\))/g, "_");
     return html`
-      <div
-        class="${this.error
-          ? " text-red-900"
-          : ""} relative mt-6 block font-barlow text-sm font-medium leading-6"
-      >
-        <label
-          for="${keyId}_Input"
-          class="${this.focused
-            ? "-top-7"
-            : "top-0 text-gray-400"} transition-moving-text absolute left-1 block py-1-5 font-medium leading-6 duration-300"
-        >
-          ${this.label}
-        </label>
-        <input
-          type="text"
-          id="${keyId}_Input"
+      <div class="font-barlow relative font-semibold text-blue-700">
+        <textarea
+          id="${keyId}"
           ?disabled=${this.disabled}
           .value=${this.value}
-          class="${this.error
-            ? " text-red-900 ring-red-300 focus_ring-2 focus_ring-inset focus_ring-red-500"
-            : ""} block w-full rounded-md border-0 py-1-5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus_ring-1 focus_ring-inset focus_ring-green-400 disabled_cursor-not-allowed disabled_bg-gray-50 disabled_text-gray-500 disabled_ring-gray-200 sm_text-sm sm_leading-6"
+          class="${this.focused
+            ? " border-green-400"
+            : " border-gray-200"} ${this.disabled
+            ? "rounded bg-gray-200"
+            : ""} focus_outline-none h-32 w-full border p-1 font-semibold text-blue-700"
           @change=${
             /**
              * @param {CustomChangeEvent<HTMLInputElement>} e
@@ -134,11 +117,11 @@ export default class CustomInput extends SuperElement {
              * @param {KeyboardEvent<HTMLInputElement>} e
              */ e => this.keyUp(e)
           }
-        />
+        >
+        </textarea>
       </div>
-      <div class="text-sm italic text-gray-500">${this.hint}</div>
     `;
   }
 }
 
-customElements.define("custom-input", CustomInput);
+customElements.define("custom-textarea", CustomTextarea);

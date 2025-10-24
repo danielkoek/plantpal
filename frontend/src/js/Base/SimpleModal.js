@@ -1,4 +1,4 @@
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperElement, html } from "./SuperElement.js";
 import "./Custom/CustomButton.js";
 import "./BaseComponent.js";
 const DeniedIcon = (fill = "fill-red-500") => html`

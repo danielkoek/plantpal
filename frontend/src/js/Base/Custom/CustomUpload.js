@@ -1,4 +1,4 @@
-import { SuperElement, html } from "../../Base/SuperElement.js";
+import { SuperElement, html } from "../SuperElement.js";
 
 export default class CustomUpload extends SuperElement {
   render() {
@@ -20,7 +20,7 @@ export default class CustomUpload extends SuperElement {
         @change=${(/** @type {Event} */ e) => this.handleChange(e)}
       />
       <label for="file">
-        <span class="font-bold hover_text-green-400">Chose file</span>
+        <span class="hover_text-green-400 font-bold">Chose file</span>
         <span> or Drag</span>
       </label>
     </div>`;

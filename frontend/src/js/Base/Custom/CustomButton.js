@@ -1,5 +1,5 @@
 import LoadingIcon from "../../SVG/LoadingIcon.js";
-import { SuperElement, html } from "../../Base/SuperElement.js";
+import { SuperElement, html } from "../SuperElement.js";
 
 export default class CustomButton extends SuperElement {
   static get properties() {

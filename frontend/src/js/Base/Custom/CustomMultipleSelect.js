@@ -1,4 +1,4 @@
-import { SuperElement, html } from "../../Base/SuperElement.js";
+import { SuperElement, html } from "../SuperElement.js";
 
 import LoadingIcon from "../../SVG/LoadingIcon.js";
 export default class CustomMultipleSelect extends SuperElement {
@@ -115,7 +115,7 @@ export default class CustomMultipleSelect extends SuperElement {
             ${this.label}
           </label>`
         : ""}
-      <div class="flex font-barlow">
+      <div class="font-barlow flex">
         <!-- begin select-->
 
         <select
@@ -125,7 +125,7 @@ export default class CustomMultipleSelect extends SuperElement {
             ? "rounded bg-gray-200"
             : this.doNotShowFocusOnValue
               ? ""
-              : "border-green-400 border-b-2"} bg-white-1000 w-full font-barlow font-semibold text-blue-700 focus_outline-none"
+              : "border-green-400 border-b-2"} bg-white-1000 font-barlow focus_outline-none w-full font-semibold text-blue-700"
           @change=${
             /**
              * @param {CustomChangeEvent<HTMLSelectElement>} e
@@ -151,7 +151,7 @@ export default class CustomMultipleSelect extends SuperElement {
         </select>
 
         <!-- end select-->
-        <span class="${this.loading ? "block" : "hidden"} ml-1 mt-1 h-7 w-7">
+        <span class="${this.loading ? "block" : "hidden"} mt-1 ml-1 h-7 w-7">
           ${LoadingIcon()}
         </span>
       </div>

@@ -1,4 +1,4 @@
-import { SuperElement, html } from "../../Base/SuperElement.js";
+import { SuperElement, html } from "../SuperElement.js";
 
 /**
  * CustomNotification, for popping up a notification
@@ -98,9 +98,9 @@ export default class CustomNotification extends SuperElement {
     }
     return html`<div
       aria-live="assertive"
-      class="pointer-events-none fixed inset-0 z-30 flex items-end px-4 py-6 sm_items-start sm_p-6"
+      class="sm_items-start sm_p-6 pointer-events-none fixed inset-0 z-30 flex items-end px-4 py-6"
     >
-      <div class="flex w-full flex-col items-center space-y-4 sm_items-end">
+      <div class="sm_items-end flex w-full flex-col items-center space-y-4">
         <!--
         Notification panel, dynamically insert this into the live region when it needs to be displayed
   
@@ -112,7 +112,7 @@ export default class CustomNotification extends SuperElement {
           To: "opacity-0"
       -->
         <div
-          class="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-black ring-opacity-5"
+          class="ring-opacity-5 pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-black"
         >
           <div class="p-4">
             <div class="flex items-start">
@@ -126,7 +126,7 @@ export default class CustomNotification extends SuperElement {
                     this.requestUpdate("textToShow", old);
                   }}"
                   type="button"
-                  class="inline-flex rounded-md bg-white text-gray-400 hover_text-gray-500 focus_outline-none focus_ring-2 focus_ring-indigo-500 focus_ring-offset-2"
+                  class="hover_text-gray-500 focus_outline-none focus_ring-2 focus_ring-indigo-500 focus_ring-offset-2 inline-flex rounded-md bg-white text-gray-400"
                 >
                   <span class="sr-only">Close</span>
                   <svg

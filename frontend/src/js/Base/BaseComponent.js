@@ -1,4 +1,4 @@
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperElement, html } from "./SuperElement.js";
 
 /**
  * Renders a base component, this includes a header and a box to put stuff into
