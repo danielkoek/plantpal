@@ -1,6 +1,0 @@
-.pio
-# ignore vscode IDE settings files
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/extensions.json

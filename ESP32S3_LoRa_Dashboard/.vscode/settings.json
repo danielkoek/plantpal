@@ -1,7 +1,0 @@
-{
-  "files.associations": {
-    "*.html": "html",
-    "*.mdx": "mdx",
-    "string": "cpp"
-  }
-}
