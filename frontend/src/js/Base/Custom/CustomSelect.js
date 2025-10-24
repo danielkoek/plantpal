@@ -144,6 +144,11 @@ export default class CustomSelect extends SuperBaseHTMLElement {
   };
 
   render() {
+    // Safety check - ensure selectValues is initialized
+    if (!this.selectValues) {
+      this.selectValues = [];
+    }
+
     const keyId = this.id.replace(/( |\(|\))/g, "_");
     return `
       ${

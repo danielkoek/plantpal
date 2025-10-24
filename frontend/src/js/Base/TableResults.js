@@ -364,6 +364,11 @@ export default class TableResults extends SuperBaseHTMLElement {
   };
 
   render() {
+    // Safety check - ensure results is initialized
+    if (!this.results) {
+      this.results = { Items: [], TotalCount: 0, Offset: 0, Limit: 25 };
+    }
+
     const keyId = this.id.replace(/( |\(|\))/g, "_");
     //tailwind-add: border-l rounded-l-lg border-r rounded-r-lg
     const minHeight = `min-h-${(40 / 16) * 4 * (this.results.Limit ?? 100)}`;
