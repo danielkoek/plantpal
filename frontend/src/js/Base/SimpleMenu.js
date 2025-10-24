@@ -9,9 +9,15 @@ import {
 } from "../Service/RouteHelper.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
 import RouteManager from "../API/RouteManger.js";
-import { SuperElement, html } from "./SuperElement.js";
+import { SuperBaseHTMLElement } from "./SuperBaseHTMLElement.js";
 
-export default class SimpleMenu extends SuperElement {
+export default class SimpleMenu extends SuperBaseHTMLElement {
+  static get properties() {
+    return {
+      collapse: { type: Boolean, default: false },
+      loading: { type: Boolean, default: false },
+    };
+  }
   constructor() {
     super();
     this.routeManager = new RouteManager();
@@ -33,7 +39,6 @@ export default class SimpleMenu extends SuperElement {
   }
   async connectedCallback() {
     this.loading = true;
-    this.requestUpdate();
     this.allRoutes = await this.routeManager.getRoutes();
     super.connectedCallback();
     await this.buildMenu();
@@ -48,25 +53,27 @@ export default class SimpleMenu extends SuperElement {
     // when we know we are going to get new routes, lets trigger this
     window.addEventListener("getting-new-routes", async () => {
       this.loading = true;
-      this.requestUpdate();
     });
     window.addEventListener("route", async () => {
       await this.buildMenu();
     });
+
+    this._setupEventListeners();
   }
 
   async buildMenu() {
     this.loading = true;
-    this.requestUpdate();
     this.menu = [];
     this.breadCrumbs = [];
     let routes = this.allRoutes;
     routes = filterNonEmptyName(routes);
     routes.map(route => {
-      this.menu.push(this.getMenuItems(route));
+      const menuItem = this.getMenuItems(route);
+      if (menuItem) {
+        this.menu.push(menuItem);
+      }
     });
     this.loading = false;
-    this.requestUpdate();
   }
 
   /**
@@ -80,7 +87,7 @@ export default class SimpleMenu extends SuperElement {
       this.breadCrumbs.push({ link: route.link ?? "", text: route.name ?? "" });
 
     /**
-     * @type {html}
+     * @type {string[]}
      */
     let submenuItems = [];
     // build the submenu
@@ -93,35 +100,35 @@ export default class SimpleMenu extends SuperElement {
       if (route.link === null) return;
     }
 
-    return html`<a
-      class="group bg-white text-blue-500"
-      @click=${(/** @type {Event} */ e) => {
-        e.preventDefault();
-        if (route.link) this.route(e, route.link, route.name ?? "");
-      }}
+    return `<a
+      class="text-blue-500 bg-white group"
+      data-link="${route.link ?? ""}"
+      data-name="${route.name ?? ""}"
       href="${route.link ?? ""}"
       ><div
         id="Navbar_${route?.name?.replace(/ /g, "_")}"
-        class="${active
-          ? "border-indigo-500"
-          : "border-transparent"} hover_text-blue-700 group-hover_border-gray-500 cursor-pointer border-b-2 bg-white px-3 py-2"
+        class="${
+          active ? "border-indigo-500" : "border-transparent"
+        } hover:text-blue-700 group-hover:border-gray-500 cursor-pointer border-b-2 bg-white px-3 py-2"
       >
         ${route.name}
       </div>
-      ${submenuItems.length > 0
-        ? html`
+      ${
+        submenuItems.length > 0
+          ? `
             <div
-              class="group-hover_block md_absolute md_hidden z-10 bg-white pl-8"
+              class="z-10 pl-8 bg-white group-hover:block md:absolute md:hidden"
             >
-              ${submenuItems.map((/** @type {html} */ item) => item)}
+              ${submenuItems.map(item => item).join("")}
             </div>
           `
-        : ``}
+          : ``
+      }
     </a>`;
   }
   /**
    * @param {Route} route
-   * @returns {html}
+   * @returns {string}
    */
   getSubmenuItem(route) {
     let active = currentRoutes([route]).length === 1;
@@ -131,23 +138,21 @@ export default class SimpleMenu extends SuperElement {
     if (route.routes != null)
       submenu = route.routes.map(r => this.getSubmenuItem(r));
     //if (route.link == null) return;
-    return html`<a
-        class="hover_bg-blue-200 bg-white text-blue-500"
-        @click=${(/** @type {Event} */ e) => {
-          e.preventDefault();
-          if (route.link) this.route(e, route.link, route.name ?? "");
-        }}
+    return `<a
+        class="text-blue-500 bg-white hover:bg-blue-200"
+        data-link="${route.link ?? "#"}"
+        data-name="${route.name ?? ""}"
         href="${route.link ?? "#"}"
         ><div
           id="Navbar_${route?.name?.replace(/ /g, "_")}"
-          class="${active
-            ? "border-indigo-500"
-            : "border-transparent"} hover_border-gray-500 hover_text-blue-700 cursor-pointer rounded-sm border-b-2 bg-white px-3 py-2"
+          class="${
+            active ? "border-indigo-500" : "border-transparent"
+          } hover:border-gray-500 hover:text-blue-700 cursor-pointer rounded-sm border-b-2 bg-white px-3 py-2"
         >
           ${route.name}
         </div>
       </a>
-      ${submenu ? html`<div class="pl-4">${submenu}</div>` : ""}`;
+      ${submenu ? `<div class="pl-4">${submenu.join("")}</div>` : ""}`;
   }
 
   /**
@@ -166,17 +171,92 @@ export default class SimpleMenu extends SuperElement {
   }
   burgerClicked() {
     this.collapse = !this.collapse;
-    this.requestUpdate("collapse", !this.collapse);
+  }
+
+  disconnectedCallback() {
+    this._cleanupEventListeners();
+  }
+
+  _setupEventListeners() {
+    this._cleanupEventListeners();
+
+    if (this.shadowRoot) {
+      this._boundHandleClick = this.handleClick.bind(this);
+      this.shadowRoot.addEventListener("click", this._boundHandleClick);
+    }
+  }
+
+  _cleanupEventListeners() {
+    if (this.shadowRoot && this._boundHandleClick) {
+      this.shadowRoot.removeEventListener("click", this._boundHandleClick);
+    }
+  }
+
+  /**
+   * @param {Event} event
+   */
+  handleClick(event) {
+    const target = /** @type {HTMLElement} */ (event.target);
+
+    // Handle logo click
+    if (target.closest("#Navbar_Logo")) {
+      event.preventDefault();
+      this.route(event, "/", "Home");
+      return;
+    }
+
+    // Handle burger icon click
+    if (target.closest("burger-icon")) {
+      this.burgerClicked();
+      return;
+    }
+
+    // Handle menu item clicks
+    const menuLink = target.closest("a[data-link]");
+    if (menuLink) {
+      event.preventDefault();
+      const link = menuLink.getAttribute("data-link");
+      const name = menuLink.getAttribute("data-name");
+      if (link) {
+        this.route(event, link, name ?? "");
+      }
+      return;
+    }
+
+    // Handle custom button clicks
+    const customButton = target.closest("custom-button");
+    if (customButton) {
+      const buttonId = customButton.getAttribute("id");
+      if (buttonId === "Navbar_Login") {
+        this.login();
+      } else if (buttonId === "Navbar_Logout") {
+        this.authManager.logout();
+      }
+      return;
+    }
+  }
+
+  _performRender() {
+    if (this.shadowRoot) {
+      try {
+        const content = this.render();
+        if (typeof content === "string") {
+          this.shadowRoot.innerHTML = content;
+        }
+        this._setupEventListeners();
+      } catch (error) {
+        console.error("Render error in", this.constructor.name, error);
+      }
+    }
   }
   render() {
-    return html`
+    return `
       <!--NAV-->
       <nav
-        class="relative flex flex-wrap items-center justify-between mx-auto bg-white shadow font-barlow print_hidden"
+        class="relative flex flex-wrap items-center justify-between mx-auto bg-white shadow font-barlow print:hidden"
       >
         <div
           id="Navbar_Logo"
-          @click=${(/** @type {Event} */ e) => this.route(e, "/", "Home")}
           class="flex items-center flex-shrink-0 w-8 p-2 mr-12"
         >
           <a href="/">
@@ -194,19 +274,18 @@ export default class SimpleMenu extends SuperElement {
           </a>
         </div>
 
-        <div class="block lg_hidden">
+        <div class="block lg:hidden">
           <burger-icon
-            @click=${() => this.burgerClicked()}
             .open=${this.collapse}
           ></burger-icon>
         </div>
         <div
           class="${
             this.collapse ? "" : "hidden"
-          } block w-full flex-grow space-x-4 lg_flex lg_w-auto lg_items-center"
+          } block w-full flex-grow space-x-4 lg:flex lg:w-auto lg:items-center"
         >
-          ${this.loading ? this.loadingTemplate() : this.menu}
-          <div class="text-sm lg_flex-grow"></div>
+          ${this.loading ? this.loadingTemplate() : this.menu.join("")}
+          <div class="text-sm lg:flex-grow"></div>
           <div class="flex items-center p-2 px-6 bg-gray-100 min-w-1-4">
             <div class="flex-grow pr-4">
               <div
@@ -223,14 +302,12 @@ export default class SimpleMenu extends SuperElement {
             <div>
               ${
                 this.authManager.isLoggedIn()
-                  ? html` <custom-button
+                  ? ` <custom-button
                       id="Navbar_Logout"
-                      @click=${() => this.authManager.logout()}
                       textOfButton="Logout"
                     ></custom-button>`
-                  : html`<custom-button
+                  : `<custom-button
                       id="Navbar_Login"
-                      @click=${() => this.login()}
                       textOfButton="Login"
                     ></custom-button>`
               }
@@ -242,7 +319,7 @@ export default class SimpleMenu extends SuperElement {
         <ol role="list" class="flex px-6 space-x-4">
           <li class="flex">
             <div class="flex items-center">
-              <a href="/home" class="p-2 text-gray-400 hover_text-gray-500">
+              <a href="/home" class="p-2 text-gray-400 hover:text-gray-500">
                 <svg
                   class="size-5 shrink-0"
                   viewBox="0 0 20 20"
@@ -260,12 +337,13 @@ export default class SimpleMenu extends SuperElement {
               </a>
             </div>
           </li>
-          ${this.breadCrumbs.map(
-            b => html`
+          ${this.breadCrumbs
+            .map(
+              b => `
               <li class="flex">
                 <div class="flex items-center">
                   <svg
-                    class="h-8 shrink-0 text-gray-200"
+                    class="h-8 text-gray-200 shrink-0"
                     viewBox="0 0 24 44"
                     preserveAspectRatio="none"
                     fill="currentColor"
@@ -277,27 +355,28 @@ export default class SimpleMenu extends SuperElement {
                   </svg>
                   <a
                     href="${b.link}"
-                    class="hover_text-gray-700 ml-4 text-sm font-medium text-gray-500"
+                    class="ml-4 text-sm font-medium text-gray-500 hover:text-gray-700"
                     >${b.text}</a
                   >
                 </div>
               </li>
             `
-          )}
+            )
+            .join("")}
           </li>
         </ol>
       </nav>
     `;
   }
   loadingTemplate() {
-    var loadingMenuItem = html` <div class="animate-pulse">
-      <div class="lg_mt-0 lg_inline-block cursor-pointer rounded p-4">
-        <div class="h-4 w-24 bg-gray-300"></div>
+    var loadingMenuItem = ` <div class="animate-pulse">
+      <div class="p-4 rounded cursor-pointer lg:mt-0 lg:inline-block">
+        <div class="w-24 h-4 bg-gray-300"></div>
       </div>
     </div>`;
-    let template;
+    let template = "";
     for (let index = 0; index < 5; index++) {
-      template = html`${template}${loadingMenuItem}`;
+      template = `${template}${loadingMenuItem}`;
     }
     return template;
   }
