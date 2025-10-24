@@ -24,7 +24,7 @@ export default class CustomNotification extends SuperBaseHTMLElement {
 
   infoIcon() {
     return `<svg
-      class="h-6 w-6 text-green-400"
+      class="w-6 h-6 text-green-400"
       fill="none"
       viewBox="0 0 24 24"
       stroke-width="1.5"
@@ -41,7 +41,7 @@ export default class CustomNotification extends SuperBaseHTMLElement {
 
   errorIcon() {
     return `<svg
-      class="h-6 w-6 text-red-600"
+      class="w-6 h-6 text-red-600"
       fill="none"
       viewBox="0 0 24 24"
       stroke-width="1.5"
@@ -58,7 +58,7 @@ export default class CustomNotification extends SuperBaseHTMLElement {
 
   warningIcon() {
     return `<svg
-      class="h-6 w-6 text-orange-400"
+      class="w-6 h-6 text-orange-400"
       fill="none"
       viewBox="0 0 24 24"
       stroke-width="1.5"
@@ -158,34 +158,34 @@ export default class CustomNotification extends SuperBaseHTMLElement {
     }
     return `<div
       aria-live="assertive"
-      class="sm:items-start sm:p-6 pointer-events-none fixed inset-0 z-30 flex items-end px-4 py-6"
+      class="fixed inset-0 z-30 flex items-end px-4 py-6 pointer-events-none sm:items-start sm:p-6"
     >
-      <div class="sm:items-end flex w-full flex-col items-center space-y-4">
+      <div class="flex flex-col items-center w-full space-y-4 sm:items-end">
         <!--
         Notification panel, dynamically insert this into the live region when it needs to be displayed
   
         Entering: "transform ease-out duration-300 transition"
-          From: "translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-2"
-          To: "translate-y-0 opacity-100 sm:translate-x-0"
+          From: "translate-y-2 sm:translate-y-0 sm:translate-x-2"
+          To: "translate-y-0 sm:translate-x-0"
         Leaving: "transition ease-in duration-100"
-          From: "opacity-100"
-          To: "opacity-0"
+          From: ""
+          To: ""
       -->
         <div
-          class="ring-opacity-5 pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-black"
+          class="w-full max-w-sm overflow-hidden bg-white rounded-lg shadow-lg pointer-events-auto ring-1 ring-black/0.5"
         >
           <div class="p-4">
             <div class="flex items-start">
               <div class="flex-shrink-0">${iconToShow}</div>
               <div class="ml-3 w-0 flex-1 pt-0.5">${textItemsTemplate.join("")}</div>
-              <div class="ml-4 flex flex-shrink-0">
+              <div class="flex flex-shrink-0 ml-4">
                 <button
                   type="button"
-                  class="hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 inline-flex rounded-md bg-white text-gray-400"
+                  class="inline-flex text-gray-400 bg-white rounded-md hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                 >
                   <span class="sr-only">Close</span>
                   <svg
-                    class="h-5 w-5"
+                    class="w-5 h-5"
                     viewBox="0 0 20 20"
                     fill="currentColor"
                     aria-hidden="true"

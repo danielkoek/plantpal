@@ -17,17 +17,18 @@ export default class BaseComponent extends SuperBaseHTMLElement {
       textColor: { type: String },
     };
   }
-  //tailwind-add: bg-loulou text-equator divide-equator
+  //tailwind-add: bg-loulou text-equator divide-equator/5 bg-white text-black divide-black/5
   render() {
+    const background = this.background || "white";
+    const textColor = this.textColor || "black";
+
     return ` <!--Component-->
       <div
-        class="bg-${this.background} text-${this.textColor} divide-${
-          this.textColor
-        } font-barlow ring-opacity-5 sm:rounded mt-2 mb-8 divide-y overflow-hidden shadow-lg ring-1 ring-black"
+        class="mx-auto max-w-7xl bg-${background} text-${textColor} divide-${textColor}/5 font-barlow sm:rounded mt-2 mb-8 divide-y overflow-hidden shadow-lg ring-1 ring-black/5"
       >
         ${
           this.header
-            ? `<div class="text-${this.textColor} m-1 p-2 text-center">
+            ? `<div class="text-${textColor} m-1 p-2 text-center">
               <span class="font-bold">${this.header}</span>
             </div>`
             : ""

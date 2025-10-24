@@ -106,7 +106,7 @@ export default class CustomInput extends SuperBaseHTMLElement {
             this.focused ? "-top-7" : "top-0 text-gray-400"
           } transition-moving-text py-1-5 absolute left-1 block leading-6 font-medium duration-300"
         >
-          ${this.label}
+          ${this.label || ""}
         </label>
         <input
           type="text"
@@ -120,7 +120,7 @@ export default class CustomInput extends SuperBaseHTMLElement {
           } py-1-5 focus:ring-1 focus:ring-inset focus:ring-green-400 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 disabled:ring-gray-200 sm:text-sm sm:leading-6 block w-full rounded-md border-0 text-gray-900 shadow-sm ring-1 ring-gray-300 ring-inset"
         />
       </div>
-      <div class="text-sm italic text-gray-500">${this.hint}</div>
+      <div class="text-sm italic text-gray-500">${this.hint || ""}</div>
     `;
   }
 

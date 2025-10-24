@@ -86,7 +86,7 @@ export default class RouterOutlet extends SuperBaseHTMLElement {
     return `
       <!--General Styling-->
       <div
-        class="container pb-8 mx-auto font-barlow print:w-full print:max-w-full min-w-screen"
+        class="pb-8 mx-auto font-barlow print:w-full print:max-w-full min-w-screen"
       >
         ${
           this.loading || this.template == null

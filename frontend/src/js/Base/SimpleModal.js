@@ -166,18 +166,18 @@ export default class SimpleModal extends SuperBaseHTMLElement {
         <!--Background overlay -->
         <div
           id="overlay"
-          class="fixed top-0 left-0 z-10 h-screen w-screen bg-gray-200 opacity-80"
+          class="fixed top-0 left-0 z-10 w-screen h-screen bg-gray-200/80"
         ></div>
         <!--Positioning modal box + fixing opacity -->
         <div
           id="overlay"
-          class="fixed top-0 left-0 z-20 flex h-full w-full items-center justify-center"
+          class="fixed top-0 left-0 z-20 flex items-center justify-center w-full h-full"
         >
           <base-component class="min-w-1-3">
             <div class="relative">
               <div
                 id="${keyId}Close_Icon"
-                class="absolute top-0 right-0 h-6 w-6 cursor-pointer"
+                class="absolute top-0 right-0 w-6 h-6 cursor-pointer"
                 title="Close"
               >
                 ${DeniedIcon("fill-blue-700")}
