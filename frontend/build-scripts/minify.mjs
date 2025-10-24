@@ -1,5 +1,4 @@
 import { minify } from "terser";
-import { minifyHTMLLiterals } from "minify-html-literals";
 import fs from "fs";
 import path from "path";
 import getFolderSize from "get-folder-size";
@@ -58,18 +57,7 @@ export default class Minify {
 
     filePaths.forEach(async filePath => {
       let content = fs.readFileSync(filePath, "utf8");
-      try {
-        let minifiedLiteral = minifyHTMLLiterals(content);
-        if (minifiedLiteral) {
-          content = minifiedLiteral.code;
-        }
-      } catch {
-        console.warn(
-          format,
-          "\x1b[33mSomething went wrong trying to html literal minify:\x1b[22m",
-          filePath
-        );
-      }
+
       const minifyOutput = await minify(content, {
         ecma: 2024,
         compress: true,

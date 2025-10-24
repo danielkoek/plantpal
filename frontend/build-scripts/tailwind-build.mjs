@@ -6,7 +6,7 @@ import postcss from "postcss";
 import tailwindcss from "@tailwindcss/postcss";
 import cssnano from "cssnano";
 // 1m means bold, 0m reset whatever was previous, 32m is green %s next string
-const format = "\x1b[1m[tailwind-to-lit]\x1b[0m \x1b[32m%s\x1b[0m";
+const format = "\x1b[1m[tailwind-build]\x1b[0m \x1b[32m%s\x1b[0m";
 const cssResultModule = (/** @type {string} */ cssText) =>
   `export default ${JSON.stringify(cssText)}; `;
 

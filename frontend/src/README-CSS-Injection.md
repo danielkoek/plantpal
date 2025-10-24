@@ -1,16 +1,16 @@
-# CSS Injection System - TailwindPlus Inspired
+# CSS Injection System - Pure Web Components
 
-This implementation brings the sophisticated CSS injection system from TailwindPlus Elements to your LitElement-based components.
+This implementation provides automatic Tailwind CSS injection for pure Web Components using the SuperBaseHTMLElement base class.
 
 ## How It Works
 
 ### 1. **Automatic Tailwind Injection**
 
 ```javascript
-// Every SuperElement automatically gets Tailwind CSS injected
-class MyComponent extends SuperElement {
+// Every SuperBaseHTMLElement automatically gets Tailwind CSS injected
+class MyComponent extends SuperBaseHTMLElement {
   render() {
-    return html`<div class="bg-blue-500 p-4">Tailwind works!</div>`;
+    return `<div class="p-4 bg-blue-500">Tailwind works!</div>`;
   }
 }
 ```
@@ -24,14 +24,17 @@ class MyComponent extends SuperElement {
 ### 3. **Automatic Shadow DOM Integration**
 
 ```javascript
-// Patches LitElement.createRenderRoot to auto-inject styles
-LitElement.prototype.createRenderRoot = function () {
-  const shadowRoot = originalCreateRenderRoot.call(this);
-  if (this instanceof SuperElement) {
-    styleInjector.injectIntoShadowRoot(shadowRoot);
+// SuperBaseHTMLElement automatically injects styles in createRenderRoot
+createRenderRoot() {
+  const shadowRoot = this.attachShadow({ mode: "open" });
+
+  // Inject Tailwind CSS
+  if (tailwind?.styleSheet && "adoptedStyleSheets" in Document.prototype) {
+    shadowRoot.adoptedStyleSheets = [tailwind.styleSheet];
   }
+
   return shadowRoot;
-};
+}
 ```
 
 ### 4. **Graceful Fallback**
@@ -71,13 +74,13 @@ shadowRoot.prepend(styleElement);
 ### Basic Component
 
 ```javascript
-import { SuperElement, html } from "./Base/SuperElement.js";
+import { SuperBaseHTMLElement } from "./Base/SuperBaseHTMLElement.js";
 
-class MyComponent extends SuperElement {
+class MyComponent extends SuperBaseHTMLElement {
   render() {
     // Tailwind classes work automatically!
-    return html`
-      <div class="rounded-xl bg-white p-6 shadow-lg">
+    return `
+      <div class="p-6 bg-white shadow-lg rounded-xl">
         <h1 class="text-2xl font-bold text-gray-900">Hello World!</h1>
       </div>
     `;
@@ -87,13 +90,12 @@ class MyComponent extends SuperElement {
 
 ### Adding Component-Specific Styles
 
-```javascript
-class StyledComponent extends SuperElement {
-  constructor() {
-    super();
+Component-specific styles are automatically added via the static `styles` getter:
 
-    // Add custom styles using replaceSync
-    this.addStyles(`
+```javascript
+class StyledComponent extends SuperBaseHTMLElement {
+  static get styles() {
+    return `
       .custom-button {
         background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
         border: none;
@@ -105,62 +107,58 @@ class StyledComponent extends SuperElement {
       .custom-button:hover {
         transform: translateY(-2px);
       }
-    `);
+    `;
   }
 
   render() {
-    return html` <button class="custom-button">Styled Button</button> `;
+    return `<button class="custom-button">Styled Button</button>`;
   }
 }
 ```
 
 ## Architecture
 
-### StyleInjector Class
+### SuperBaseHTMLElement Base Class
 
 ```javascript
-class StyleInjector {
-  // Singleton pattern for shared stylesheet
-  getSharedStyleSheet() { ... }
-
-  // Inject into any shadow root
-  injectIntoShadowRoot(root) { ... }
-
-  // Patch LitElement for automatic injection
-  patchLitElement() { ... }
-}
-```
-
-### SuperElement Enhancement
-
-```javascript
-export class SuperElement extends LitElement {
-  constructor() {
-    super();
-    styleInjector.patchLitElement(); // Ensure patching
-  }
-
+export class SuperBaseHTMLElement extends HTMLElement {
   createRenderRoot() {
-    const shadowRoot = super.createRenderRoot();
-    styleInjector.injectIntoShadowRoot(shadowRoot); // Double-ensure
+    const shadowRoot = this.attachShadow({ mode: "open" });
+
+    // Inject Tailwind CSS
+    if (tailwind?.styleSheet && "adoptedStyleSheets" in Document.prototype) {
+      shadowRoot.adoptedStyleSheets = [tailwind.styleSheet];
+    }
+
+    // Add component-specific styles
+    const componentStyles = this.constructor.styles;
+    if (componentStyles) {
+      const styleSheet = new CSSStyleSheet();
+      styleSheet.replaceSync(componentStyles);
+      shadowRoot.adoptedStyleSheets = [
+        ...(shadowRoot.adoptedStyleSheets || []),
+        styleSheet,
+      ];
+    }
+
     return shadowRoot;
   }
-
-  addStyles(css) {
-    // Utility for component-specific styles
-  }
 }
 ```
 
-## Comparison with TailwindPlus Elements
+## Comparison with Lit Elements
 
-| Feature               | TailwindPlus               | Our Implementation          |
-| --------------------- | -------------------------- | --------------------------- |
-| **Shared Stylesheet** | ✅ CSSStyleSheet singleton | ✅ CSSStyleSheet singleton  |
-| **replaceSync Usage** | ✅ For popover polyfill    | ✅ For Tailwind injection   |
-| **Auto Shadow DOM**   | ✅ Patches attachShadow    | ✅ Patches createRenderRoot |
-| **Fallback Strategy** | ✅ Style elements          | ✅ Style elements           |
-| **Performance**       | ✅ No duplication          | ✅ No duplication           |
+| Feature               | Lit Elements                  | Pure Web Components (Our Implementation) |
+| --------------------- | ----------------------------- | ---------------------------------------- |
+| **Shared Stylesheet** | ✅ Manual via static styles   | ✅ CSSStyleSheet singleton               |
+| **replaceSync Usage** | ✅ css`` tagged templates     | ✅ For Tailwind injection                |
+| **Auto Shadow DOM**   | ✅ Built-in createRenderRoot  | ✅ Custom createRenderRoot               |
+| **Fallback Strategy** | ✅ Built-in                   | ✅ Style elements                        |
+| **Performance**       | ✅ Optimized                  | ✅ No duplication                        |
+| **Bundle Size**       | ❌ ~15KB                      | ✅ ~2KB                                  |
+| **Dependencies**      | ❌ Requires Lit library       | ✅ Zero dependencies                     |
+| **Template System**   | html`` tagged templates       | Plain template strings                   |
+| **Reactivity**        | Built-in property observation | Custom property observation              |
 
 ## Browser Support
 
@@ -169,25 +167,44 @@ export class SuperElement extends LitElement {
 - **Safari 16.4+**: Full support
 - **Older browsers**: Automatic fallback to style elements
 
-## Migration from Old System
+## Migration from Lit
 
-### Before (Manual Styles)
+### Before (Lit Elements)
 
 ```javascript
-static get styles() {
-  return [tailwind, css`
-    .custom { color: red; }
-  `];
+import { LitElement, html, css } from "lit";
+
+class MyComponent extends LitElement {
+  static styles = css`
+    .custom {
+      color: red;
+    }
+  `;
+
+  render() {
+    return html`<div class="custom">Hello</div>`;
+  }
 }
 ```
 
-### After (Automatic Injection)
+### After (Pure Web Components)
 
 ```javascript
-constructor() {
-  super(); // Tailwind automatically injected!
-  this.addStyles('.custom { color: red; }'); // Component styles
+import { SuperBaseHTMLElement } from "./Base/SuperBaseHTMLElement.js";
+
+class MyComponent extends SuperBaseHTMLElement {
+  static get styles() {
+    return `
+      .custom {
+        color: red;
+      }
+    `;
+  }
+
+  render() {
+    return `<div class="custom">Hello</div>`;
+  }
 }
 ```
 
-This system eliminates the need for manual style management while providing the performance benefits of modern CSS APIs with graceful fallbacks for older browsers.
+This system eliminates the need for the Lit library while providing automatic Tailwind CSS injection and optional component-specific styles with modern CSS APIs and graceful fallbacks for older browsers.
