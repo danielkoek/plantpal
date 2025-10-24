@@ -1,6 +1,6 @@
-import { SuperElement, html } from "../SuperElement.js";
+import { SuperBaseHTMLElement } from "../SuperBaseHTMLElement.js";
 
-const LoadingIcon = (color = "stroke-gray-500") => html`
+const LoadingIcon = (color = "stroke-gray-500") => `
   <svg class="${color}" preserveAspectRatio="xMidYMid" viewBox="0 0 100 100">
     <circle
       cx="50"
@@ -22,7 +22,7 @@ const LoadingIcon = (color = "stroke-gray-500") => html`
     </circle>
   </svg>
 `;
-export default class CustomSelect extends SuperElement {
+export default class CustomSelect extends SuperBaseHTMLElement {
   static get properties() {
     return {
       /**
@@ -105,52 +105,94 @@ export default class CustomSelect extends SuperElement {
     this.dispatchEvent(event);
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    this._setupEventListeners();
+  }
+
+  disconnectedCallback() {
+    this._cleanupEventListeners();
+  }
+
+  _setupEventListeners() {
+    const keyId = this.id.replace(/( |\(|\))/g, "_");
+    const select = this.shadowRoot?.getElementById(`${keyId}_Select`);
+    if (select) {
+      select.addEventListener("change", this._handleSelectChange);
+    }
+  }
+
+  _cleanupEventListeners() {
+    const keyId = this.id.replace(/( |\(|\))/g, "_");
+    const select = this.shadowRoot?.getElementById(`${keyId}_Select`);
+    if (select) {
+      select.removeEventListener("change", this._handleSelectChange);
+    }
+  }
+
+  _performRender() {
+    super._performRender();
+    this._cleanupEventListeners();
+    this._setupEventListeners();
+  }
+
+  /**
+   * @param {Event} e
+   */
+  _handleSelectChange = e => {
+    this.textChange(/** @type {CustomChangeEvent<HTMLInputElement>} */ (e));
+  };
+
   render() {
     const keyId = this.id.replace(/( |\(|\))/g, "_");
-    return html`
-      ${this.label
-        ? html` <label
+    return `
+      ${
+        this.label
+          ? `<label
             for="${keyId}_Label"
-            class="font-barlow text-sm font-medium text-blue-700"
+            class="text-sm font-medium text-blue-700 font-barlow"
           >
             ${this.label}
           </label>`
-        : ""}
-      <div class="font-barlow flex">
+          : ""
+      }
+      <div class="flex font-barlow">
         <!-- begin select-->
-        ${this.readonly
-          ? html`${this.selectValues.filter(x => x.Value == this.value)[0]
-              ?.Label}`
-          : html`<select
-              .value=${this.value}
+        ${
+          this.readonly
+            ? `${this.selectValues.filter(x => x.Value == this.value)[0]?.Label ?? ""}`
+            : `<select
+              value="${this.value}"
               id="${keyId}_Select"
-              class="${this.disabled
-                ? " bg-gray-200"
-                : this.doNotShowFocusOnValue
-                  ? ""
-                  : "border-green-400 border-b-2"} font-barlow focus_outline-none w-full rounded-md bg-white font-semibold text-blue-700"
-              @change=${
-                /**
-                 * @param {CustomChangeEvent<HTMLInputElement>} e
-                 */ e => this.textChange(e)
-              }
-              ?disabled=${this.disabled}
+              class="${
+                this.disabled
+                  ? " bg-gray-200"
+                  : this.doNotShowFocusOnValue
+                    ? ""
+                    : "border-green-400 border-b-2"
+              } font-barlow focus:outline-none w-full rounded-md bg-white font-semibold text-blue-700"
+              ${this.disabled ? "disabled" : ""}
             >
-              ${!this.doNotShowDefaultText
-                ? html` <option disabled selected value="">
+              ${
+                !this.doNotShowDefaultText
+                  ? `<option disabled selected value="">
                     ${this.defaultText}
                   </option>`
-                : ""}
-              ${this.selectValues?.map(
-                o =>
-                  html`<option
-                    .selected=${this.value === o.Value}
+                  : ""
+              }
+              ${this.selectValues
+                ?.map(
+                  o =>
+                    `<option
+                    ${this.value === o.Value ? "selected" : ""}
                     value="${o.Value}"
                   >
                     ${o.Label}
                   </option>`
-              )}
-            </select>`}
+                )
+                .join("")}
+            </select>`
+        }
 
         <!-- end select-->
         <span class="${this.loading ? "block" : "hidden"} mt-1 ml-1 h-7 w-7">

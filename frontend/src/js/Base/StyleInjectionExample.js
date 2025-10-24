@@ -167,21 +167,16 @@ export default class StyleInjectionExample extends SuperBaseHTMLElement {
    * @param {Event} event
    */
   handleClick(event) {
-    console.log("Click event received:", event);
     const target = /** @type {HTMLElement} */ (event.target);
-    console.log("Click target:", target, "tagName:", target?.tagName);
 
     // Handle button clicks using event delegation
     if (target && target.hasAttribute && target.hasAttribute("data-action")) {
       const action = target.getAttribute("data-action");
-      console.log("Action found:", action);
       switch (action) {
         case "toggle":
           this.toggleExample();
           break;
       }
-    } else {
-      console.log("No data-action attribute found on target");
     }
   }
 

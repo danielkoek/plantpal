@@ -1,6 +1,6 @@
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperBaseHTMLElement } from "../Base/SuperBaseHTMLElement.js";
 
-export default class EditPlantTag extends SuperElement {
+export default class EditPlantTag extends SuperBaseHTMLElement {
   static get properties() {
     return {
       /**
@@ -21,7 +21,7 @@ export default class EditPlantTag extends SuperElement {
 
   showLoading() {}
   render() {
-    return html` <div class="mt-4 flex font-barlow">YO</div> `;
+    return `<div class="font-barlow mt-4 flex">YO</div>`;
   }
 }
 

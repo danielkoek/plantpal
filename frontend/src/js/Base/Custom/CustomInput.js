@@ -1,6 +1,6 @@
-import { SuperElement, html } from "../SuperElement.js";
+import { SuperBaseHTMLElement } from "../SuperBaseHTMLElement.js";
 
-export default class CustomInput extends SuperElement {
+export default class CustomInput extends SuperBaseHTMLElement {
   static get properties() {
     return {
       /**
@@ -88,56 +88,116 @@ export default class CustomInput extends SuperElement {
 
   focusedCalled() {
     this.focused = true;
-    this.requestUpdate("focused", false);
   }
   focusedOutCalled() {
     this.focused = false;
-    this.requestUpdate("focused", true);
   }
   render() {
     const keyId = this.id.replace(/( |\(|\))/g, "_");
-    return html`
+    return `
       <div
-        class="${this.error
-          ? " text-red-900"
-          : ""} font-barlow relative mt-6 block text-sm leading-6 font-medium"
+        class="${
+          this.error ? " text-red-900" : ""
+        } font-barlow relative mt-6 block text-sm leading-6 font-medium"
       >
         <label
           for="${keyId}_Input"
-          class="${this.focused
-            ? "-top-7"
-            : "top-0 text-gray-400"} transition-moving-text py-1-5 absolute left-1 block leading-6 font-medium duration-300"
+          class="${
+            this.focused ? "-top-7" : "top-0 text-gray-400"
+          } transition-moving-text py-1-5 absolute left-1 block leading-6 font-medium duration-300"
         >
           ${this.label}
         </label>
         <input
           type="text"
           id="${keyId}_Input"
-          ?disabled=${this.disabled}
-          .value=${this.value}
-          class="${this.error
-            ? " text-red-900 ring-red-300 focus_ring-2 focus_ring-inset focus_ring-red-500"
-            : ""} py-1-5 focus_ring-1 focus_ring-inset focus_ring-green-400 disabled_cursor-not-allowed disabled_bg-gray-50 disabled_text-gray-500 disabled_ring-gray-200 sm_text-sm sm_leading-6 block w-full rounded-md border-0 text-gray-900 shadow-sm ring-1 ring-gray-300 ring-inset"
-          @change=${
-            /**
-             * @param {CustomChangeEvent<HTMLInputElement>} e
-             */ e => this.textChange(e)
-          }
-          @focus=${() => {
-            this.focusedCalled();
-          }}
-          @focusout=${() => {
-            this.focusedOutCalled();
-          }}
-          @keyup=${
-            /**
-             * @param {KeyboardEvent<HTMLInputElement>} e
-             */ e => this.keyUp(e)
-          }
+          ${this.disabled ? "disabled" : ""}
+          value="${this.value || ""}"
+          class="${
+            this.error
+              ? " text-red-900 ring-red-300 focus:ring-2 focus:ring-inset focus:ring-red-500"
+              : ""
+          } py-1-5 focus:ring-1 focus:ring-inset focus:ring-green-400 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 disabled:ring-gray-200 sm:text-sm sm:leading-6 block w-full rounded-md border-0 text-gray-900 shadow-sm ring-1 ring-gray-300 ring-inset"
         />
       </div>
-      <div class="text-sm text-gray-500 italic">${this.hint}</div>
+      <div class="text-sm italic text-gray-500">${this.hint}</div>
     `;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._setupEventListeners();
+  }
+
+  disconnectedCallback() {
+    this._cleanupEventListeners();
+  }
+
+  _setupEventListeners() {
+    this._cleanupEventListeners();
+
+    if (this.shadowRoot) {
+      this._boundHandleChange = this.handleInputChange.bind(this);
+      this._boundHandleFocus = this.focusedCalled.bind(this);
+      this._boundHandleFocusOut = this.focusedOutCalled.bind(this);
+      this._boundHandleKeyUp = this.handleKeyUp.bind(this);
+
+      const input = this.shadowRoot.querySelector("input");
+      if (input) {
+        input.addEventListener("change", this._boundHandleChange);
+        input.addEventListener("focus", this._boundHandleFocus);
+        input.addEventListener("focusout", this._boundHandleFocusOut);
+        input.addEventListener("keyup", this._boundHandleKeyUp);
+      }
+    }
+  }
+
+  _cleanupEventListeners() {
+    if (this.shadowRoot) {
+      const input = this.shadowRoot.querySelector("input");
+      if (input) {
+        if (this._boundHandleChange) {
+          input.removeEventListener("change", this._boundHandleChange);
+        }
+        if (this._boundHandleFocus) {
+          input.removeEventListener("focus", this._boundHandleFocus);
+        }
+        if (this._boundHandleFocusOut) {
+          input.removeEventListener("focusout", this._boundHandleFocusOut);
+        }
+        if (this._boundHandleKeyUp) {
+          input.removeEventListener("keyup", this._boundHandleKeyUp);
+        }
+      }
+    }
+  }
+
+  _performRender() {
+    if (this.shadowRoot) {
+      try {
+        const content = this.render();
+        if (typeof content === "string") {
+          this.shadowRoot.innerHTML = content;
+        }
+        this._setupEventListeners();
+      } catch (error) {
+        console.error("Render error in", this.constructor.name, error);
+      }
+    }
+  }
+
+  /**
+   * @param {any} e
+   */
+  handleInputChange(e) {
+    this.textChange(e);
+  }
+
+  /**
+   * @param {any} e
+   */
+  handleKeyUp(e) {
+    this.keyUp(e);
   }
 }
 

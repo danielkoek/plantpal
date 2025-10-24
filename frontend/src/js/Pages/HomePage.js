@@ -1,16 +1,16 @@
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperBaseHTMLElement } from "../Base/SuperBaseHTMLElement.js";
 import "../Base/BaseComponent.js";
 
 /**
  * HomePage, very basic welcome home controller
  */
-export default class HomePage extends SuperElement {
+export default class HomePage extends SuperBaseHTMLElement {
   static getTagName = "home-page";
   constructor() {
     super();
   }
   render() {
-    return html`
+    return `
       <base-component header="Home page">
         <div class="p-8 text-left">
           <h1>Welcome</h1>

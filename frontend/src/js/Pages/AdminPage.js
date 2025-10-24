@@ -1,10 +1,10 @@
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperBaseHTMLElement } from "../Base/SuperBaseHTMLElement.js";
 import "../Base/TableResults.js";
 
 /**
  * AdminPage
  */
-export default class AdminPage extends SuperElement {
+export default class AdminPage extends SuperBaseHTMLElement {
   static getTagName = "admin-page";
   constructor() {
     super();
@@ -58,12 +58,11 @@ export default class AdminPage extends SuperElement {
     };
   }
   render() {
-    return html`<base-component header="Users">
+    return `<base-component header="Users">
       <table-results
         noTotal
         noPagination
-        ?searching="${this.saving}"
-        .results="${this.tableResult()}"
+        searching="${this.saving}"
       >
       </table-results>
     </base-component>`;

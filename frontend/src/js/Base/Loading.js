@@ -1,5 +1,4 @@
-import { html } from "https://cdn.jsdelivr.net/npm/lit-html/static.js";
-const LoadingIcon = (color = "stroke-gray-500") => html`
+const LoadingIcon = (color = "stroke-gray-500") => `
   <svg class="${color}" preserveAspectRatio="xMidYMid" viewBox="0 0 100 100">
     <circle
       cx="50"
@@ -22,6 +21,6 @@ const LoadingIcon = (color = "stroke-gray-500") => html`
   </svg>
 `;
 export default () =>
-  html`<div class="flex justify-center">
+  `<div class="flex justify-center">
     <div class="h-16 w-16">${LoadingIcon()}</div>
   </div>`;

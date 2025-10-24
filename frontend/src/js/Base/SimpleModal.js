@@ -1,7 +1,7 @@
-import { SuperElement, html } from "./SuperElement.js";
+import { SuperBaseHTMLElement } from "./SuperBaseHTMLElement.js";
 import "./Custom/CustomButton.js";
 import "./BaseComponent.js";
-const DeniedIcon = (fill = "fill-red-500") => html`
+const DeniedIcon = (fill = "fill-red-500") => `
   <svg
     class="${fill}"
     xmlns="http://www.w3.org/2000/svg"
@@ -13,7 +13,7 @@ const DeniedIcon = (fill = "fill-red-500") => html`
   </svg>
 `;
 
-export default class SimpleModal extends SuperElement {
+export default class SimpleModal extends SuperBaseHTMLElement {
   static get properties() {
     return {
       disabled: { type: Boolean },
@@ -73,34 +73,95 @@ export default class SimpleModal extends SuperElement {
   }
   toggleModal() {
     this.modalVisible = !this.modalVisible;
-    this.requestUpdate("modalVisible", !this.modalVisible);
   }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._setupEventListeners();
+  }
+
+  disconnectedCallback() {
+    this._cleanupEventListeners();
+  }
+
+  _setupEventListeners() {
+    const openDiv = this.shadowRoot
+      ?.querySelector('[id$="_Open_Link"], [id$="_Open_Button"]')
+      ?.closest("div");
+    const overlay = this.shadowRoot?.querySelectorAll("#overlay");
+    const closeIcon = this.shadowRoot?.querySelector('[id$="Close_Icon"]');
+
+    if (openDiv) {
+      openDiv.addEventListener("click", this._handleOpenClick);
+    }
+    if (overlay && overlay.length > 1) {
+      overlay[1].addEventListener("click", this._handleOverlayClick);
+    }
+    if (closeIcon) {
+      closeIcon.addEventListener("click", this._handleCloseClick);
+    }
+  }
+
+  _cleanupEventListeners() {
+    const openDiv = this.shadowRoot
+      ?.querySelector('[id$="_Open_Link"], [id$="_Open_Button"]')
+      ?.closest("div");
+    const overlay = this.shadowRoot?.querySelectorAll("#overlay");
+    const closeIcon = this.shadowRoot?.querySelector('[id$="Close_Icon"]');
+
+    if (openDiv) {
+      openDiv.removeEventListener("click", this._handleOpenClick);
+    }
+    if (overlay && overlay.length > 1) {
+      overlay[1].removeEventListener("click", this._handleOverlayClick);
+    }
+    if (closeIcon) {
+      closeIcon.removeEventListener("click", this._handleCloseClick);
+    }
+  }
+
+  _performRender() {
+    super._performRender();
+    this._cleanupEventListeners();
+    this._setupEventListeners();
+  }
+
+  _handleOpenClick = () => {
+    this.toggleAndDispatch();
+  };
+
+  _handleOverlayClick = (/** @type {Event} */ e) => {
+    this.checkHide(/** @type {CustomChangeEvent<HTMLInputElement>} */ (e));
+  };
+
+  _handleCloseClick = () => {
+    this.toggleAndDispatch();
+  };
 
   render() {
     const keyId = this.id.replace(/( |\(|\))/g, "_");
-    return html`<div
-        class="cursor-pointer"
-        @click=${() => this.toggleAndDispatch()}
-      >
-        ${this.customButton
-          ? html`${this.customButton} `
-          : this.buttonLink
-            ? html`<a id="${keyId}_Open_Link" class="font-light">
+    return `<div class="cursor-pointer">
+        ${
+          this.customButton
+            ? this.customButton
+            : this.buttonLink
+              ? `<a id="${keyId}_Open_Link" class="font-light">
                 ${this.textOfButton}
               </a>`
-            : html`<custom-button
+              : `<custom-button
                 id="${keyId}_Open_Button"
-                ?disabled=${this.disabled}
-                ?error=${this.buttonError}
-                ?invert=${this.buttonInvert}
-                textOfButton=${this.textOfButton}
-              ></custom-button>`}
+                ${this.disabled ? "disabled" : ""}
+                ${this.buttonError ? "error" : ""}
+                ${this.buttonInvert ? "invert" : ""}
+                textOfButton="${this.textOfButton}"
+              ></custom-button>`
+        }
       </div>
       <!--fade in effect for modal -->
       <div
-        class="${this.modalVisible
-          ? "visible opacity-100"
-          : "invisible opacity-0"} transition-opacity delay-200 duration-100 ease-in"
+        class="${
+          this.modalVisible ? "visible opacity-100" : "invisible opacity-0"
+        } transition-opacity delay-200 duration-100 ease-in"
       >
         <!--Background overlay -->
         <div
@@ -110,8 +171,6 @@ export default class SimpleModal extends SuperElement {
         <!--Positioning modal box + fixing opacity -->
         <div
           id="overlay"
-          @click=${(/** @type {CustomChangeEvent<HTMLInputElement>} */ e) =>
-            this.checkHide(e)}
           class="fixed top-0 left-0 z-20 flex h-full w-full items-center justify-center"
         >
           <base-component class="min-w-1-3">
@@ -120,17 +179,16 @@ export default class SimpleModal extends SuperElement {
                 id="${keyId}Close_Icon"
                 class="absolute top-0 right-0 h-6 w-6 cursor-pointer"
                 title="Close"
-                @click=${() => this.toggleAndDispatch()}
               >
                 ${DeniedIcon("fill-blue-700")}
               </div>
-              <div class="p-8" @toggle-modal=${() => this.toggleModal()}>
+              <div class="p-8">
                 <slot> </slot>
               </div>
             </div>
           </base-component>
         </div>
-      </div> `;
+      </div>`;
   }
   /**
    * @param {CustomChangeEvent<HTMLInputElement>} e

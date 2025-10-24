@@ -4,8 +4,8 @@ import AuthManager from "../API/AuthManager.js";
 import GoogleAuthentication from "../API/GoogleAuthentication.js";
 import { route } from "../Service/RouteHelper.js";
 import Loading from "../Base/Loading.js";
-import { SuperElement, html } from "../Base/SuperElement.js";
-export default class ThirdPartySignInPage extends SuperElement {
+import { SuperBaseHTMLElement } from "../Base/SuperBaseHTMLElement.js";
+export default class ThirdPartySignInPage extends SuperBaseHTMLElement {
   static getTagName = "third-party-sign-in-page";
   constructor() {
     super();
@@ -28,21 +28,22 @@ export default class ThirdPartySignInPage extends SuperElement {
     redirect = /^\/google-signin|$/.test(redirect) ? "/home" : redirect;
 
     this.loading = false;
-    this.requestUpdate();
     route(redirect);
   }
   render() {
     this.login();
     return this.loading
-      ? html`
+      ? `
           <base-component header="Signing you in">
             ${Loading()}
           </base-component>
         `
-      : html` <base-component header="Logged in">
-          ${this.error
-            ? "Something went wrong trying to sign you in"
-            : "Redirecting..."}
+      : `<base-component header="Logged in">
+          ${
+            this.error
+              ? "Something went wrong trying to sign you in"
+              : "Redirecting..."
+          }
         </base-component>`;
   }
 }

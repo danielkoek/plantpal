@@ -1,5 +1,5 @@
-import { SuperElement, html } from "../SuperElement.js";
-const LoadingIcon = (color = "stroke-gray-500") => html`
+import { SuperBaseHTMLElement } from "../SuperBaseHTMLElement.js";
+const LoadingIcon = (color = "stroke-gray-500") => `
   <svg class="${color}" preserveAspectRatio="xMidYMid" viewBox="0 0 100 100">
     <circle
       cx="50"
@@ -21,7 +21,7 @@ const LoadingIcon = (color = "stroke-gray-500") => html`
     </circle>
   </svg>
 `;
-export default class CustomButton extends SuperElement {
+export default class CustomButton extends SuperBaseHTMLElement {
   static get properties() {
     return {
       /**
@@ -75,20 +75,20 @@ export default class CustomButton extends SuperElement {
     let buttonCss = "";
     if (this.error)
       buttonCss = this.invert
-        ? "bg-white hover_bg-red-300 border border-red-500 text-red-500"
-        : "bg-red-500 hover_bg-red-800 text-white";
+        ? "bg-white hover:bg-red-300 border border-red-500 text-red-500"
+        : "bg-red-500 hover:bg-red-800 text-white";
     else
       buttonCss = this.invert
-        ? "bg-white hover_bg-emerald-200 border border-emerald-400 text-emerald-400"
-        : "bg-emerald-400 hover_bg-indigo-500 text-white";
+        ? "bg-white hover:bg-emerald-200 border border-emerald-400 text-emerald-400"
+        : "bg-emerald-400 hover:bg-indigo-500 text-white";
     if (this.disabled)
-      buttonCss = buttonCss.replace(/(hover_bg-|bg-)\w*-\w*/g, "bg-gray-300"); // remove the existing bg
-    return html`
+      buttonCss = buttonCss.replace(/(hover:bg-|bg-)\w*-\w*/g, "bg-gray-300"); // remove the existing bg
+    return `
       <div class="flex font-barlow">
         <button
           id="${keyId}_Button"
-          class="${buttonCss} rounded p-2 text-sm no-underline focus_outline-none flex"
-          .disabled="${this.disabled}"
+          class="${buttonCss} rounded p-2 text-sm no-underline focus:outline-none flex"
+          ${this.disabled ? "disabled" : ""}
           aria-label="${this.textOfButton}"
         >
           <span></span>${this.textOfButton}</span>

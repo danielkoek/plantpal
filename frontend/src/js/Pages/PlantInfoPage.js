@@ -1,12 +1,12 @@
 // @ts-nocheck
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperBaseHTMLElement } from "../Base/SuperBaseHTMLElement.js";
 import "../Base/BaseComponent.js";
 import PlantInfoApi from "../API/PlantInfoApi.js";
 import Loading from "../Base/Loading.js";
 import "../Base/Custom/CustomInput.js";
 import "../Base/Custom/CustomButton.js";
 import "../Base/SimpleModal.js";
-const DeniedIcon = (fill = "fill-red-500") => html`
+const DeniedIcon = (fill = "fill-red-500") => `
   <svg
     class="${fill}"
     xmlns="http://www.w3.org/2000/svg"
@@ -22,25 +22,117 @@ import "../Base/TableResults.js";
 /**
  * PlantInfoPage, very basic welcome home controller
  */
-export default class PlantInfoPage extends SuperElement {
+export default class PlantInfoPage extends SuperBaseHTMLElement {
+  static get properties() {
+    return {
+      searching: { type: Boolean },
+      error: { type: Boolean },
+      addingPlant: { type: Boolean },
+      genus: { type: String },
+      cultivar: { type: String },
+      plantList: { type: Array },
+    };
+  }
+
   static getTagName = "plant-info-page";
   constructor() {
     super();
     this.searching = true;
     this.error = false;
     this.addingPlant = false;
-    this.genus = this.genus ?? "";
-    this.cultivar = this.cultivar ?? "";
+    this.genus = "";
+    this.cultivar = "";
+    this.plantList = [];
     this.plantInfoApi = new PlantInfoApi();
   }
+
   async connectedCallback() {
     super.connectedCallback();
     await this.getPlantInfoList();
-    this.requestUpdate();
+    this._setupEventListeners();
   }
+
+  disconnectedCallback() {
+    this._cleanupEventListeners();
+  }
+
+  _setupEventListeners() {
+    const inputs = this.shadowRoot?.querySelectorAll("custom-input");
+    const button = this.shadowRoot?.querySelector("custom-button");
+
+    if (inputs && inputs.length >= 2) {
+      inputs[0]?.addEventListener("typing", this._handleGenusTyping);
+      inputs[0]?.addEventListener("change", this._handleGenusChange);
+      inputs[1]?.addEventListener("typing", this._handleCultivarTyping);
+      inputs[1]?.addEventListener("change", this._handleCultivarChange);
+    }
+    if (button) {
+      button.addEventListener("click", this._handleAddPlantClick);
+    }
+  }
+
+  _cleanupEventListeners() {
+    const inputs = this.shadowRoot?.querySelectorAll("custom-input");
+    const button = this.shadowRoot?.querySelector("custom-button");
+
+    if (inputs && inputs.length >= 2) {
+      inputs[0]?.removeEventListener("typing", this._handleGenusTyping);
+      inputs[0]?.removeEventListener("change", this._handleGenusChange);
+      inputs[1]?.removeEventListener("typing", this._handleCultivarTyping);
+      inputs[1]?.removeEventListener("change", this._handleCultivarChange);
+    }
+    if (button) {
+      button.removeEventListener("click", this._handleAddPlantClick);
+    }
+  }
+
+  _performRender() {
+    super._performRender();
+    this._cleanupEventListeners();
+    this._setupEventListeners();
+  }
+
+  /**
+   * @param {Event} e
+   */
+  _handleGenusTyping = e => {
+    this.genus = /** @type {CustomChangeEvent<HTMLInputElement>} */ (
+      e
+    ).target.value;
+  };
+
+  /**
+   * @param {Event} e
+   */
+  _handleGenusChange = e => {
+    this.genus = /** @type {CustomChangeEvent<HTMLInputElement>} */ (
+      e
+    ).target.value;
+  };
+
+  /**
+   * @param {Event} e
+   */
+  _handleCultivarTyping = e => {
+    this.cultivar = /** @type {CustomChangeEvent<HTMLInputElement>} */ (
+      e
+    ).target.value;
+  };
+
+  /**
+   * @param {Event} e
+   */
+  _handleCultivarChange = e => {
+    this.cultivar = /** @type {CustomChangeEvent<HTMLInputElement>} */ (
+      e
+    ).target.value;
+  };
+
+  _handleAddPlantClick = () => {
+    this.addPlant();
+  };
   async getPlantInfoList() {
     this.searching = true;
-    this.requestUpdate("searching", false);
     try {
       let plantList = await this.plantInfoApi.GetAllPlantsAvailable();
       if (plantList) {
@@ -49,10 +141,8 @@ export default class PlantInfoPage extends SuperElement {
     } catch (e) {
       console.error(e);
       this.error = true;
-      this.requestUpdate("error", false);
     }
     this.searching = false;
-    this.requestUpdate("searching", true);
   }
   /**
    * @returns {TableItemResults}
@@ -62,7 +152,7 @@ export default class PlantInfoPage extends SuperElement {
      * @type {Array<TableRow>}
      */
     const items =
-      this.plantList.map(i => {
+      this.plantList?.map(i => {
         /**
   
        * @returns {TableRow}
@@ -75,15 +165,11 @@ export default class PlantInfoPage extends SuperElement {
           { Label: "Cultivar", ValueString: i.split("/")[1] },
           {
             Label: "Link",
-            ValueTemplate: html`<a href="/plant/${i}">/plant/${i}</a>`,
+            ValueTemplate: `<a href="/plant/${i}">/plant/${i}</a>`,
           },
           {
             Label: "Delete",
-            ValueTemplate: html`<simple-modal
-              .customButton=${html`<div class="h-6 w-6 p-1">
-                ${DeniedIcon()}
-              </div>`}
-            >
+            ValueTemplate: `<simple-modal>
               <div class="pt-4">Would you like to delete ${i}?</div>
             </simple-modal>`,
           },
@@ -93,30 +179,27 @@ export default class PlantInfoPage extends SuperElement {
     return { Items: items };
   }
   showPlantList() {
-    return html`
+    return `
       <table-results
         noTotal
         noPagination
-        ?searching="${this.searching}"
-        .results="${this.tableResult()}"
+        searching="${this.searching}"
       >
       </table-results>
     `;
   }
   async addPlant() {
     this.addingPlant = true;
-    this.requestUpdate("addingPlant", false);
     await this.plantInfoApi.SetPlantInfoDetails({
       Cultivar: this.cultivar,
       Genus: this.genus,
       WhatWhen: [],
     });
     this.addingPlant = false;
-    this.requestUpdate("addingPlant", true);
     await this.getPlantInfoList();
   }
   render() {
-    return html`
+    return `
       <base-component header="Plant info">
         ${this.searching ? Loading() : this.showPlantList()}
       </base-component>
@@ -124,55 +207,16 @@ export default class PlantInfoPage extends SuperElement {
         <div class="w-64">
           <custom-input
             label="Genus"
-            .value=${this.genus}
-            @typing=${
-              /**
-               * @param {CustomChangeEvent<HTMLInputElement>} e
-               */
-              e => {
-                this.genus = e.target.value;
-                this.requestUpdate();
-              }
-            }
-            @change=${
-              /**
-               * @param {CustomChangeEvent<HTMLInputElement>} e
-               */
-              e => {
-                this.genus = e.target.value;
-                this.requestUpdate();
-              }
-            }
+            value="${this.genus}"
           ></custom-input>
           <custom-input
             label="Cultivar"
-            .value=${this.cultivar}
-            @typing=${
-              /**
-               * @param {CustomChangeEvent<HTMLInputElement>} e
-               */
-              e => {
-                this.cultivar = e.target.value;
-                this.requestUpdate();
-              }
-            }
-            @change=${
-              /**
-               * @param {CustomChangeEvent<HTMLInputElement>} e
-               */
-              e => {
-                this.cultivar = e.target.value;
-                this.requestUpdate();
-              }
-            }
+            value="${this.cultivar}"
           ></custom-input>
           <custom-button
             textOfButton="Add plant info"
-            ?disabled=${this.addingPlant ||
-            this.genus == "" ||
-            this.cultivar == ""}
-            @click=${() => this.addPlant()}
-            ?searching=${this.addingPlant}
+            ${this.addingPlant || this.genus == "" || this.cultivar == "" ? "disabled" : ""}
+            ${this.addingPlant ? "searching" : ""}
           ></custom-button>
         </div>
       </base-component>

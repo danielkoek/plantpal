@@ -1,6 +1,6 @@
-import { SuperElement, html } from "../SuperElement.js";
+import { SuperBaseHTMLElement } from "../SuperBaseHTMLElement.js";
 
-export default class CustomTextarea extends SuperElement {
+export default class CustomTextarea extends SuperBaseHTMLElement {
   static get properties() {
     return {
       /**
@@ -82,43 +82,81 @@ export default class CustomTextarea extends SuperElement {
 
   focusedCalled() {
     this.focused = true;
-    this.requestUpdate("focused", false);
   }
   focusedOutCalled() {
     this.focused = false;
-    this.requestUpdate("focused", true);
   }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._setupEventListeners();
+  }
+
+  disconnectedCallback() {
+    this._cleanupEventListeners();
+  }
+
+  _setupEventListeners() {
+    const keyId = this.id.replace(/( |\(|\))/g, "_");
+    const textarea = this.shadowRoot?.getElementById(keyId);
+    if (textarea) {
+      textarea.addEventListener("change", this._handleChange);
+      textarea.addEventListener("focus", this._handleFocus);
+      textarea.addEventListener("focusout", this._handleFocusOut);
+      textarea.addEventListener("keyup", this._handleKeyUp);
+    }
+  }
+
+  _cleanupEventListeners() {
+    const keyId = this.id.replace(/( |\(|\))/g, "_");
+    const textarea = this.shadowRoot?.getElementById(keyId);
+    if (textarea) {
+      textarea.removeEventListener("change", this._handleChange);
+      textarea.removeEventListener("focus", this._handleFocus);
+      textarea.removeEventListener("focusout", this._handleFocusOut);
+      textarea.removeEventListener("keyup", this._handleKeyUp);
+    }
+  }
+
+  _performRender() {
+    super._performRender();
+    this._cleanupEventListeners();
+    this._setupEventListeners();
+  }
+
+  /**
+   * @param {Event} e
+   */
+  _handleChange = e => {
+    this.textChange(/** @type {CustomChangeEvent<HTMLInputElement>} */ (e));
+  };
+
+  _handleFocus = () => {
+    this.focusedCalled();
+  };
+
+  _handleFocusOut = () => {
+    this.focusedOutCalled();
+  };
+
+  /**
+   * @param {KeyboardEvent<HTMLInputElement>} e
+   */
+  _handleKeyUp = e => {
+    this.keyUp(/** @type {KeyboardEvent<HTMLInputElement>} */ (e));
+  };
+
   render() {
     const keyId = this.id.replace(/( |\(|\))/g, "_");
-    return html`
+    return `
       <div class="font-barlow relative font-semibold text-blue-700">
         <textarea
           id="${keyId}"
-          ?disabled=${this.disabled}
-          .value=${this.value}
-          class="${this.focused
-            ? " border-green-400"
-            : " border-gray-200"} ${this.disabled
-            ? "rounded bg-gray-200"
-            : ""} focus_outline-none h-32 w-full border p-1 font-semibold text-blue-700"
-          @change=${
-            /**
-             * @param {CustomChangeEvent<HTMLInputElement>} e
-             */ e => this.textChange(e)
-          }
-          @focus=${() => {
-            this.focusedCalled();
-          }}
-          @focusout=${() => {
-            this.focusedOutCalled();
-          }}
-          @keyup=${
-            /**
-             * @param {KeyboardEvent<HTMLInputElement>} e
-             */ e => this.keyUp(e)
-          }
-        >
-        </textarea>
+          ${this.disabled ? "disabled" : ""}
+          class="${this.focused ? " border-green-400" : " border-gray-200"} ${
+            this.disabled ? "rounded bg-gray-200" : ""
+          } focus:outline-none h-32 w-full border p-1 font-semibold text-blue-700"
+        >${this.value}</textarea>
       </div>
     `;
   }

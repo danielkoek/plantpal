@@ -1,6 +1,6 @@
-import { SuperElement, html } from "../SuperElement.js";
+import { SuperBaseHTMLElement } from "../SuperBaseHTMLElement.js";
 
-const LoadingIcon = (color = "stroke-gray-500") => html`
+const LoadingIcon = (color = "stroke-gray-500") => `
   <svg class="${color}" preserveAspectRatio="xMidYMid" viewBox="0 0 100 100">
     <circle
       cx="50"
@@ -22,7 +22,7 @@ const LoadingIcon = (color = "stroke-gray-500") => html`
     </circle>
   </svg>
 `;
-export default class CustomMultipleSelect extends SuperElement {
+export default class CustomMultipleSelect extends SuperBaseHTMLElement {
   static get properties() {
     return {
       /**
@@ -127,48 +127,51 @@ export default class CustomMultipleSelect extends SuperElement {
 
   render() {
     const keyId = this.id.replace(/( |\(|\))/g, "_");
-    return html`
-      ${this.label
-        ? html` <label
+    return `
+      ${
+        this.label
+          ? ` <label
             for="${keyId}_Label"
-            class="font-barlow text-sm font-medium text-blue-700"
+            class="text-sm font-medium text-blue-700 font-barlow"
           >
             ${this.label}
           </label>`
-        : ""}
-      <div class="font-barlow flex">
+          : ""
+      }
+      <div class="flex font-barlow">
         <!-- begin select-->
 
         <select
           size="${this.rowsSelectList}"
           id="${keyId}_Select"
-          class="${this.disabled
-            ? "rounded bg-gray-200"
-            : this.doNotShowFocusOnValue
-              ? ""
-              : "border-green-400 border-b-2"} bg-white-1000 font-barlow focus_outline-none w-full font-semibold text-blue-700"
-          @change=${
-            /**
-             * @param {CustomChangeEvent<HTMLSelectElement>} e
-             */ e => this.textChange(e)
-          }
-          ?disabled=${this.disabled}
+          class="${
+            this.disabled
+              ? "rounded bg-gray-200"
+              : this.doNotShowFocusOnValue
+                ? ""
+                : "border-green-400 border-b-2"
+          } bg-white-1000 font-barlow focus:outline-none w-full font-semibold text-blue-700"
+          ${this.disabled ? "disabled" : ""}
           multiple
         >
-          ${!this.doNotShowDefaultText
-            ? html` <option disabled selected value="">
+          ${
+            !this.doNotShowDefaultText
+              ? ` <option disabled selected value="">
                 ${this.defaultText}
               </option>`
-            : ""}
-          ${this.selectValues?.map(
-            o =>
-              html`<option
-                .selected=${this.selectedValues.includes(o.Value)}
+              : ""
+          }
+          ${this.selectValues
+            ?.map(
+              o =>
+                `<option
+                ${this.selectedValues.includes(o.Value) ? "selected" : ""}
                 value="${o.Value}"
               >
                 ${o.Label}
               </option>`
-          )}
+            )
+            .join("")}
         </select>
 
         <!-- end select-->
@@ -177,6 +180,57 @@ export default class CustomMultipleSelect extends SuperElement {
         </span>
       </div>
     `;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._setupEventListeners();
+  }
+
+  disconnectedCallback() {
+    this._cleanupEventListeners();
+  }
+
+  _setupEventListeners() {
+    this._cleanupEventListeners();
+
+    if (this.shadowRoot) {
+      this._boundHandleChange = this.handleSelectChange.bind(this);
+      const select = this.shadowRoot.querySelector("select");
+      if (select) {
+        select.addEventListener("change", this._boundHandleChange);
+      }
+    }
+  }
+
+  _cleanupEventListeners() {
+    if (this.shadowRoot) {
+      const select = this.shadowRoot.querySelector("select");
+      if (select && this._boundHandleChange) {
+        select.removeEventListener("change", this._boundHandleChange);
+      }
+    }
+  }
+
+  _performRender() {
+    if (this.shadowRoot) {
+      try {
+        const content = this.render();
+        if (typeof content === "string") {
+          this.shadowRoot.innerHTML = content;
+        }
+        this._setupEventListeners();
+      } catch (error) {
+        console.error("Render error in", this.constructor.name, error);
+      }
+    }
+  }
+
+  /**
+   * @param {any} e
+   */
+  handleSelectChange(e) {
+    this.textChange(e);
   }
 }
 

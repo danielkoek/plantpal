@@ -1,11 +1,11 @@
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperBaseHTMLElement } from "../Base/SuperBaseHTMLElement.js";
 import "../Base/BaseComponent.js";
 import PlantInfoService from "../API/PlantInfoApi.js";
 
 /**
  * HomePage, very basic welcome home controller
  */
-export default class PlantPage extends SuperElement {
+export default class PlantPage extends SuperBaseHTMLElement {
   static getTagName = "plant-page";
   constructor() {
     super();
@@ -24,7 +24,6 @@ export default class PlantPage extends SuperElement {
     super.connectedCallback();
 
     this.searching = false;
-    this.requestUpdate("searching", true);
     try {
       var details = await this.plantInfoService.GetPlantInfoDetails(
         this.genus,
@@ -36,11 +35,10 @@ export default class PlantPage extends SuperElement {
     } catch (e) {
       console.error(e);
       this.error = true;
-      this.requestUpdate("error", false);
     }
   }
   render() {
-    return html`
+    return `
       <base-component
         background="loulou"
         textColor="equator"
@@ -138,7 +136,7 @@ export default class PlantPage extends SuperElement {
                 <div class="font-semibold">Average</div>
               </div>
               <div
-                class="border-equator border-r-4 border-t-4 border-dotted p-2"
+                class="border-equator border-t-4 border-r-4 border-dotted p-2"
               >
                 <h6 class="text-equator">Soil</h6>
                 <div class="font-semibold">Well-drained, most soil</div>

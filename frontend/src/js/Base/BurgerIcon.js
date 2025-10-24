@@ -1,6 +1,6 @@
-import { SuperElement, html } from "./SuperElement.js";
+import { SuperBaseHTMLElement } from "./SuperBaseHTMLElement.js";
 
-export default class BurgerIcon extends SuperElement {
+export default class BurgerIcon extends SuperBaseHTMLElement {
   static get properties() {
     return {
       open: { type: Boolean },
@@ -14,12 +14,12 @@ export default class BurgerIcon extends SuperElement {
     //tailwind-add: absolute left-0 block h-2 duration-200 ease-in-out transform rounded-lg bg-green-400
     var common =
       "absolute left-0 block h-1 duration-200 ease-in-out transform rounded bg-green-400";
-    return html`
+    return `
       <button
-        class="focus_outline-none flex items-center px-2 py-2"
+        class="flex items-center px-2 py-2 focus:outline-none"
         aria-label="menu-mobile"
       >
-        <div class="relative h-6 w-5">
+        <div class="relative w-5 h-6">
           <span
             class="${common} ${this.open ? "rotate-45 top-2" : "top-0"} w-full"
           ></span>

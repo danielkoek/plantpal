@@ -276,7 +276,7 @@ export default class SimpleMenu extends SuperBaseHTMLElement {
 
         <div class="block lg:hidden">
           <burger-icon
-            .open=${this.collapse}
+            ${this.collapse ? "open" : ""}
           ></burger-icon>
         </div>
         <div
@@ -296,7 +296,7 @@ export default class SimpleMenu extends SuperBaseHTMLElement {
                 Logged in as:
               </div>
               <div class="font-medium" id="Navbar_Gebruiker">
-                ${this.authManager.getLoginName()}
+                ${this.authManager.getLoginName() || ""}
               </div>
             </div>
             <div>

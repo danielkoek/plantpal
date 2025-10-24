@@ -1,16 +1,29 @@
-import { SuperElement, html } from "../SuperElement.js";
+import { SuperBaseHTMLElement } from "../SuperBaseHTMLElement.js";
 
 /**
  * CustomNotification, for popping up a notification
  */
-export default class CustomNotification extends SuperElement {
+export default class CustomNotification extends SuperBaseHTMLElement {
+  static get properties() {
+    return {
+      title: { type: String },
+      textToShow: { type: Array },
+      type: { type: String },
+    };
+  }
+
   constructor() {
     super();
     /**
      * @type {string | string[]}
      */
     this.textToShow = [];
-    this.infoIcon = html`<svg
+    this.title = "";
+    this.type = "info";
+  }
+
+  infoIcon() {
+    return `<svg
       class="h-6 w-6 text-green-400"
       fill="none"
       viewBox="0 0 24 24"
@@ -24,7 +37,10 @@ export default class CustomNotification extends SuperElement {
         d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
       />
     </svg>`;
-    this.errorIcon = html`<svg
+  }
+
+  errorIcon() {
+    return `<svg
       class="h-6 w-6 text-red-600"
       fill="none"
       viewBox="0 0 24 24"
@@ -38,7 +54,10 @@ export default class CustomNotification extends SuperElement {
         d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
       />
     </svg>`;
-    this.warningIcon = html`<svg
+  }
+
+  warningIcon() {
+    return `<svg
       class="h-6 w-6 text-orange-400"
       fill="none"
       viewBox="0 0 24 24"
@@ -53,54 +72,95 @@ export default class CustomNotification extends SuperElement {
       />
     </svg>`;
   }
+
   connectedCallback() {
     super.connectedCallback();
+    this._setupEventListeners();
+    this._handleNotification = this._handleNotification.bind(this);
     // @ts-ignore
-    window.addEventListener(
-      "notification",
-      /**
-       * @param {CustomEvent<CustomNotificationDetail>} e
-       */
-      e => {
-        if (e.detail.title) this.title = e.detail.title;
-        this.textToShow = e.detail.description;
-        this.type = e.detail.type;
-        this.requestUpdate();
-      }
-    );
+    window.addEventListener("notification", this._handleNotification);
   }
 
+  disconnectedCallback() {
+    this._cleanupEventListeners();
+    // @ts-ignore
+    window.removeEventListener("notification", this._handleNotification);
+  }
+
+  _setupEventListeners() {
+    const closeButton = this.shadowRoot?.querySelector("button");
+    if (closeButton) {
+      closeButton.addEventListener("click", this._handleClose);
+    }
+  }
+
+  _cleanupEventListeners() {
+    const closeButton = this.shadowRoot?.querySelector("button");
+    if (closeButton) {
+      closeButton.removeEventListener("click", this._handleClose);
+    }
+  }
+
+  _performRender() {
+    super._performRender();
+    this._cleanupEventListeners();
+    this._setupEventListeners();
+  }
+
+  /**
+   * @param {CustomEvent<CustomNotificationDetail>} e
+   */
+  _handleNotification = e => {
+    if (e.detail.title) this.title = e.detail.title;
+    this.textToShow = e.detail.description;
+    this.type = e.detail.type;
+  };
+
+  _handleClose = () => {
+    this.textToShow = [];
+  };
+
   render() {
-    if (this.textToShow.length == 0) return;
-    let iconToShow = this.infoIcon;
+    // Handle undefined, null, empty array, or empty string
+    if (
+      !this.textToShow ||
+      (Array.isArray(this.textToShow) && this.textToShow.length === 0)
+    ) {
+      return "";
+    }
+
+    let iconToShow = this.infoIcon();
 
     const textItemsTemplate = [];
 
     textItemsTemplate.push(
-      html` <p class="text-sm font-medium text-gray-900">${this.title}</p>`
+      `<p class="text-sm font-medium text-gray-900">${this.title}</p>`
     );
-    for (const i of this.textToShow) {
-      textItemsTemplate.push(
-        html` <p class="mt-1 text-sm text-gray-500">${i}</p>`
-      );
+
+    // Ensure textToShow is an array
+    const textArray = Array.isArray(this.textToShow)
+      ? this.textToShow
+      : [this.textToShow];
+    for (const i of textArray) {
+      textItemsTemplate.push(`<p class="mt-1 text-sm text-gray-500">${i}</p>`);
     }
 
     switch (this.type) {
       case "info":
-        iconToShow = this.infoIcon;
+        iconToShow = this.infoIcon();
         break;
       case "warning":
-        iconToShow = this.warningIcon;
+        iconToShow = this.warningIcon();
         break;
       case "error":
-        iconToShow = this.errorIcon;
+        iconToShow = this.errorIcon();
         break;
     }
-    return html`<div
+    return `<div
       aria-live="assertive"
-      class="sm_items-start sm_p-6 pointer-events-none fixed inset-0 z-30 flex items-end px-4 py-6"
+      class="sm:items-start sm:p-6 pointer-events-none fixed inset-0 z-30 flex items-end px-4 py-6"
     >
-      <div class="sm_items-end flex w-full flex-col items-center space-y-4">
+      <div class="sm:items-end flex w-full flex-col items-center space-y-4">
         <!--
         Notification panel, dynamically insert this into the live region when it needs to be displayed
   
@@ -117,16 +177,11 @@ export default class CustomNotification extends SuperElement {
           <div class="p-4">
             <div class="flex items-start">
               <div class="flex-shrink-0">${iconToShow}</div>
-              <div class="ml-3 w-0 flex-1 pt-0.5">${textItemsTemplate}</div>
+              <div class="ml-3 w-0 flex-1 pt-0.5">${textItemsTemplate.join("")}</div>
               <div class="ml-4 flex flex-shrink-0">
                 <button
-                  @click="${() => {
-                    const old = this.textToShow;
-                    this.textToShow = [];
-                    this.requestUpdate("textToShow", old);
-                  }}"
                   type="button"
-                  class="hover_text-gray-500 focus_outline-none focus_ring-2 focus_ring-indigo-500 focus_ring-offset-2 inline-flex rounded-md bg-white text-gray-400"
+                  class="hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 inline-flex rounded-md bg-white text-gray-400"
                 >
                   <span class="sr-only">Close</span>
                   <svg

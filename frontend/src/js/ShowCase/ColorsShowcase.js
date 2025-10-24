@@ -1,11 +1,11 @@
 import "../Base/BaseComponent.js";
 import tailwind from "../../css/tailwind.js";
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperBaseHTMLElement } from "../Base/SuperBaseHTMLElement.js";
 
 /**
  * HomePage, very basic welcome home controller
  */
-export default class ColorsShowcase extends SuperElement {
+export default class ColorsShowcase extends SuperBaseHTMLElement {
   render() {
     let values = [];
     if (tailwind.styleSheet)
@@ -36,30 +36,32 @@ export default class ColorsShowcase extends SuperElement {
         }
       }
 
-    return html`
+    return `
       <base-component header="Current colors used:">
         <div class="flex">
-          ${values.map(c => {
-            return html` <!-- color-->
+          ${values
+            .map(c => {
+              return `<!-- color-->
               <div class="p-4">
-                <h2 class="pb-4 pr-4">${c.color}</h2>
-                ${c.props.map(i => {
-                  let css = i.value.match(/opacity/)
-                    ? "bg-black " + i.value
-                    : i.value;
-                  return html`
-                    <div class="flex border border-gray-100" title=${css}>
+                <h2 class="pr-4 pb-4">${c.color}</h2>
+                ${c.props
+                  .map(i => {
+                    let css = i.value.match(/opacity/)
+                      ? "bg-black " + i.value
+                      : i.value;
+                    return `
+                    <div class="flex border border-gray-100" title="${css}">
                       <div class="${css} h-8 w-8"></div>
                       <div class="p-1 pl-4">
-                        ${css.includes("_")
-                          ? css.split("_")[0] + " "
-                          : ""}${i.number}
+                        ${css.includes("_") ? css.split("_")[0] + " " : ""}${i.number}
                       </div>
                     </div>
                   `;
-                })}
+                  })
+                  .join("")}
               </div>`;
-          })}
+            })
+            .join("")}
         </div>
       </base-component>
     `;

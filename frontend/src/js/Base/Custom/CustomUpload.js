@@ -1,30 +1,112 @@
-import { SuperElement, html } from "../SuperElement.js";
+import { SuperBaseHTMLElement } from "../SuperBaseHTMLElement.js";
 
-export default class CustomUpload extends SuperElement {
-  render() {
-    return html`<div
-      class="${this.draggedOver
-        ? "bg-gray-300"
-        : "bg-white-1000"} rounded border p-12"
-      id="drop-area"
-      @drop=${(/** @type {Event} */ e) => this.handleDrop(e)}
-      @dragover=${(/** @type {Event} */ e) => this.dragStarted(e)}
-      @dragenter=${(/** @type {Event} */ e) => this.dragStarted(e)}
-      @dragleave=${(/** @type {Event} */ e) => this.dragEnd(e)}
-      @dragend=${(/** @type {Event} */ e) => this.dragEnd(e)}
-    >
-      <input
-        class="hidden"
-        type="file"
-        id="file"
-        @change=${(/** @type {Event} */ e) => this.handleChange(e)}
-      />
-      <label for="file">
-        <span class="hover_text-green-400 font-bold">Chose file</span>
-        <span> or Drag</span>
-      </label>
-    </div>`;
+export default class CustomUpload extends SuperBaseHTMLElement {
+  static get properties() {
+    return {
+      draggedOver: { type: Boolean },
+    };
   }
+
+  constructor() {
+    super();
+    this.draggedOver = false;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._setupEventListeners();
+  }
+
+  disconnectedCallback() {
+    this._cleanupEventListeners();
+  }
+
+  _setupEventListeners() {
+    const dropArea = this.shadowRoot?.getElementById("drop-area");
+    const fileInput = this.shadowRoot?.getElementById("file");
+
+    if (dropArea) {
+      dropArea.addEventListener("drop", this._handleDrop);
+      dropArea.addEventListener("dragover", this._handleDragOver);
+      dropArea.addEventListener("dragenter", this._handleDragEnter);
+      dropArea.addEventListener("dragleave", this._handleDragLeave);
+      dropArea.addEventListener("dragend", this._handleDragEnd);
+    }
+
+    if (fileInput) {
+      fileInput.addEventListener("change", this._handleChange);
+    }
+  }
+
+  _cleanupEventListeners() {
+    const dropArea = this.shadowRoot?.getElementById("drop-area");
+    const fileInput = this.shadowRoot?.getElementById("file");
+
+    if (dropArea) {
+      dropArea.removeEventListener("drop", this._handleDrop);
+      dropArea.removeEventListener("dragover", this._handleDragOver);
+      dropArea.removeEventListener("dragenter", this._handleDragEnter);
+      dropArea.removeEventListener("dragleave", this._handleDragLeave);
+      dropArea.removeEventListener("dragend", this._handleDragEnd);
+    }
+
+    if (fileInput) {
+      fileInput.removeEventListener("change", this._handleChange);
+    }
+  }
+
+  _performRender() {
+    super._performRender();
+    this._cleanupEventListeners();
+    this._setupEventListeners();
+  }
+
+  /**
+   * @param {Event} e
+   */
+  _handleDrop = e => {
+    this.handleDrop(e);
+  };
+
+  /**
+   * @param {Event} e
+   */
+  _handleDragOver = e => {
+    this.dragStarted(e);
+  };
+
+  /**
+   * @param {Event} e
+   */
+  _handleDragEnter = e => {
+    this.dragStarted(e);
+  };
+
+  /**
+   * @param {Event} e
+   */
+  _handleDragLeave = e => {
+    this.dragEnd(e);
+  };
+
+  /**
+   * @param {Event} e
+   */
+  _handleDragEnd = e => {
+    this.dragEnd(e);
+  };
+
+  /**
+   * @param {Event} e
+   */
+  _handleChange = e => {
+    this.handleChange(e);
+  };
+
+  render() {
+    return `<div class="${this.draggedOver ? "bg-gray-300" : "bg-white-1000"} rounded border p-12" id="drop-area"><input class="hidden" type="file" id="file" /><label for="file"><span class="font-bold hover:text-green-400">Chose file</span><span> or Drag</span></label></div>`;
+  }
+
   /**
    * @param {Event} e
    */
@@ -32,8 +114,8 @@ export default class CustomUpload extends SuperElement {
     e.preventDefault();
     e.stopPropagation();
     this.draggedOver = false;
-    this.requestUpdate();
   }
+
   /**
    * @param {Event} e
    */
@@ -41,8 +123,8 @@ export default class CustomUpload extends SuperElement {
     e.preventDefault();
     e.stopPropagation();
     this.draggedOver = true;
-    this.requestUpdate();
   }
+
   /**
    * @param {any} e
    */
@@ -50,12 +132,14 @@ export default class CustomUpload extends SuperElement {
     this.dragEnd(e);
     this.filePush(e.dataTransfer.files[0]);
   }
+
   /**
    * @param {any} e
    */
   handleChange(e) {
     this.filePush(e.target.files[0]);
   }
+
   /**
    * @param {any} file
    */

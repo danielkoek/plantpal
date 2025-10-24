@@ -5,14 +5,14 @@ import "../Base/Custom/CustomSelect.js";
 import "../Base/Custom/CustomMultipleSelect.js";
 import "../Base/Custom/CustomTextarea.js";
 import "../Base/Custom/CustomUpload.js";
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperBaseHTMLElement } from "../Base/SuperBaseHTMLElement.js";
 
-export default class CustomShowcase extends SuperElement {
+export default class CustomShowcase extends SuperBaseHTMLElement {
   constructor() {
     super();
   }
   render() {
-    return html`
+    return `
       <base-component header="Inputs">
         <div class="grid grid-cols-1 gap-4 pt-4 w-80">
           <custom-input label="Example of input"> </custom-input>
@@ -43,61 +43,26 @@ export default class CustomShowcase extends SuperElement {
         <div class="flex gap-4 pt-4">
           <custom-select
             label="This is a label"
-            .selectValues=${[
-              { Label: "Test 1", Value: "Test1" },
-              { Label: "Test 2", Value: "Test2" },
-              { Label: "Test 3", Value: "Test3" },
-            ]}
           >
           </custom-select>
           <custom-select
             defaultText="Other select option"
-            .selectValues=${[
-              { Label: "Test 1", Value: "Test1" },
-              { Label: "Test 2", Value: "Test2" },
-              { Label: "Test 3", Value: "Test3" },
-            ]}
           >
           </custom-select>
-          <custom-select label="This is a label" value="Test1" disabled .selectValues=${[
-            { Label: "Test 1", Value: "Test1" },
-            { Label: "Test 2", Value: "Test2" },
-            { Label: "Test 3", Value: "Test3" },
-          ]}> 
+          <custom-select label="This is a label" value="Test1" disabled> 
           </custom-select>
-          </custom-select>
-          <custom-select label="This is a label" value="Test1" readonly  .selectValues=${[
-            { Label: "Test 1", Value: "Test1" },
-            { Label: "Test 2", Value: "Test2" },
-            { Label: "Test 3", Value: "Test3" },
-          ]}> 
-          </custom-select>
+          <custom-select label="This is a label" value="Test1" readonly> 
           </custom-select>
           <custom-select
             doNotShowDefaultText
-            .selectValues=${[
-              { Label: "Test 1", Value: "Test1" },
-              { Label: "Test 2", Value: "Test2" },
-              { Label: "Test 3", Value: "Test3" },
-            ]}
           >
           </custom-select>
           <custom-select
             doNotShowFocusOnValue
-            .selectValues=${[
-              { Label: "Test 1", Value: "Test1" },
-              { Label: "Test 2", Value: "Test2" },
-              { Label: "Test 3", Value: "Test3" },
-            ]}
           >
           </custom-select>
           <custom-select
             loading
-            .selectValues=${[
-              { Label: "Test 1", Value: "Test1" },
-              { Label: "Test 2", Value: "Test2" },
-              { Label: "Test 3", Value: "Test3" },
-            ]}
           >
           </custom-select>
         </div>
@@ -105,11 +70,6 @@ export default class CustomShowcase extends SuperElement {
       <base-component header="Multi select">
         <div class="flex gap-4 pt-4">
           <custom-multiple-select
-            .selectValues=${[
-              { Label: "Test 1", Value: "Test1" },
-              { Label: "Test 2", Value: "Test2" },
-              { Label: "Test 3", Value: "Test3" },
-            ]}
           ></custom-multiple-select>
         </div>
       </base-component>

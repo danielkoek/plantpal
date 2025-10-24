@@ -1,5 +1,5 @@
 import PlantTagService from "../API/PlantTagApi.js";
-import { SuperElement, html } from "../Base/SuperElement.js";
+import { SuperBaseHTMLElement } from "../Base/SuperBaseHTMLElement.js";
 import "../Base/BaseComponent.js";
 import "../Components/EditPlantTag.js";
 import "../QR/QrCode.js";
@@ -7,7 +7,7 @@ import "../QR/QrCode.js";
 /**
  * HomePage, very basic welcome home controller
  */
-export default class PlantTagPage extends SuperElement {
+export default class PlantTagPage extends SuperBaseHTMLElement {
   static getTagName = "plant-tag-page";
   constructor() {
     super();
@@ -25,7 +25,6 @@ export default class PlantTagPage extends SuperElement {
     super.connectedCallback();
 
     this.searching = false;
-    this.requestUpdate("searching", true);
     try {
       var details = await this.plantTagService.getDetail(this.user, this.tag);
       if (details) {
@@ -35,17 +34,16 @@ export default class PlantTagPage extends SuperElement {
     } catch (e) {
       console.error(e);
       this.error = true;
-      this.requestUpdate("error", false);
     }
   }
   render() {
-    return html`
+    return `
       <base-component header="Plant tag #${this.tag}">
         <div class="flex"></div>
         <div class="w-32">
           <qr-code text="${location.href}"></qr-code>
         </div>
-        <edit-plant-tag user=${this.user} tag=${this.tag}></edit-plant-tag>
+        <edit-plant-tag user="${this.user}" tag="${this.tag}"></edit-plant-tag>
       </base-component>
     `;
   }
