@@ -1,5 +1,5 @@
 substitutions:
-  updates: 60s
+  updates: 10s
   FRIENDLY_NAME: "Epever"
   wifi_ssid: "Logcabin"
   wifi_password: "claireanddaniel"
@@ -194,7 +194,7 @@ sensor:
             float charge_v = x;  // new charging voltage
             bool load_state = id(manual_control_load).state;
             // Turn load ON when float voltage reached
-            if (charge_v >= 13.44 && !load_state) {
+            if (charge_v >= 13.3 && !load_state) {
               ESP_LOGI("auto_load", "Charging voltage %.2fV reached float level, turning LOAD ON", charge_v);
               id(manual_control_load).turn_on();
             }
@@ -261,68 +261,6 @@ sensor:
     filters:
       - multiply: 0.01
 
-  ## tracer-stats.yaml
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: max_pv_voltage_today
-    name: "Maximum PV voltage today"
-    address: 0x3300
-    register_type: read
-    value_type: U_WORD
-    accuracy_decimals: 1
-    unit_of_measurement: "V"
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: min_pv_voltage_today
-    name: "Minimum PV voltage today"
-    address: 0x3301
-    register_type: read
-    value_type: U_WORD
-    accuracy_decimals: 1
-    unit_of_measurement: "V"
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: max_battery_voltage_today
-    name: "Maximum battery voltage today"
-    address: 0x3302
-    register_type: read
-    value_type: U_WORD
-    accuracy_decimals: 1
-    unit_of_measurement: "V"
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: min_battery_today
-    name: "Minimum battery voltage today"
-    address: 0x3303
-    register_type: read
-    value_type: U_WORD
-    accuracy_decimals: 1
-    unit_of_measurement: "V"
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: consumed_energy_today
-    name: "Consumed energy today"
-    address: 0x3304
-    register_type: read
-    value_type: U_DWORD_R
-    accuracy_decimals: 0
-    unit_of_measurement: "Wh"
-    device_class: "energy"
-    filters:
-      - multiply: 10.0
-
   # Trigger when battery voltage changes
   - platform: modbus_controller
     modbus_controller_id: epever
@@ -341,7 +279,7 @@ sensor:
             float batt_v = x;  // new battery voltage
             bool load_state = id(manual_control_load).state;
             // Turn load OFF when battery voltage drops to 12.0V
-            if (batt_v <= 12.0 && load_state) {
+            if (batt_v <= 11.4 && load_state) {
               ESP_LOGW("auto_load", "Battery voltage low (%.2fV), turning LOAD OFF", batt_v);
               id(manual_control_load).turn_off();
             }
@@ -358,215 +296,6 @@ sensor:
     unit_of_measurement: "A"
     filters:
       - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: charging_limit_voltage
-    address: 0x9004
-    name: "Charging limit voltage"
-    unit_of_measurement: "V"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: over_voltage_reconnect
-    address: 0x9005
-    name: "Over voltage reconnect"
-    unit_of_measurement: "V"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: equalization_voltage
-    address: 0x9006
-    name: "Equalization voltage"
-    unit_of_measurement: "V"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: boost_voltage
-    address: 0x9007
-    name: "Boost voltage"
-    unit_of_measurement: "V"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: float_voltage
-    address: 0x9008
-    name: "Float voltage"
-    unit_of_measurement: "V"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: boost_reconnect_voltage
-    address: 0x9009
-    name: "Boost reconnect voltage"
-    unit_of_measurement: "V"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: low_voltage_reconnect
-    address: 0x900A
-    name: "Low voltage reconnect"
-    unit_of_measurement: "V"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: low_voltage_disconnect
-    address: 0x900D
-    name: "Low voltage disconnect"
-    unit_of_measurement: "V"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: discharging_limit_voltage
-    address: 0x900E
-    name: "Discharging limit voltage"
-    unit_of_measurement: "V"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: battery_temperature_warning_upper_limit
-    address: 0x9017
-    name: "Battery temperature warning upper limit"
-    unit_of_measurement: "°C"
-    register_type: holding
-    value_type: S_WORD
-    # new range add 'skip_updates' again
-    skip_updates: 50
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: battery_temperature_warning_lower_limit
-    address: 0x9018
-    name: "Battery temperature warning lower limit"
-    unit_of_measurement: "°C"
-    register_type: holding
-    value_type: S_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: controller_inner_temperature_upper_limit
-    address: 0x9019
-    name: "Controller inner temperature upper limit"
-    unit_of_measurement: "°C"
-    register_type: holding
-    value_type: S_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: controller_inner_temperature_upper_limit_recover
-    address: 0x901A
-    name: "Controller inner temperature upper limit recover"
-    unit_of_measurement: "°C"
-    register_type: holding
-    value_type: S_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: power_component_temperature_upper_limit
-    address: 0x901B
-    name: "Power component temperature upper limit"
-    unit_of_measurement: "°C"
-    register_type: holding
-    value_type: S_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: power_component_temperature_upper_limit_recover
-    address: 0x901C
-    name: "Power component temperature upper limit recover"
-    unit_of_measurement: "°C"
-    register_type: holding
-    value_type: S_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: line_impedance
-    address: 0x901D
-    name: "Line Impedance"
-    unit_of_measurement: "mOhm"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: dttv
-    address: 0x901E
-    name: "Day Time Threshold Voltage"
-    unit_of_measurement: "V"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: light_signal_startup_delay_time
-    address: 0x901F
-    name: "Light signal startup delay time"
-    unit_of_measurement: "mins"
-    register_type: holding
-    value_type: U_WORD
-    filters:
-      - multiply: 0.01
-
-binary_sensor:
-  - platform: modbus_controller
-    modbus_controller_id: epever
-    id: charging_input_volt_failure
-    name: "Charging Input Volt Failure"
-    register_type: read
-    address: 0x3201
-    bitmask: 0xC000
 
 switch:
   - platform: modbus_controller
