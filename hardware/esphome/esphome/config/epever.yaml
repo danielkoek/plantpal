@@ -83,6 +83,8 @@ esp32:
   variant: esp32c3
   framework:
     type: esp-idf
+web_server:
+  version: 3
 wifi:
   output_power: 8.5dB
   ssid: ${wifi_ssid}
@@ -126,13 +128,17 @@ i2c:
   scan: true
 one_wire:
   - platform: gpio
-    pin: GPIO2
+    pin: GPIO4
 sensor:
-  # - platform: sht4x
-  #   temperature:
-  #     name: "Temperature sht40"
-  #   humidity:
-  #     name: "Relative Humidity sht40"
+  - platform: dallas_temp
+    address: 0x2821b1d4461d7528
+    name: "Temperature Dallas"
+    update_interval: 120s
+  - platform: sht4x
+    temperature:
+      name: "Temperature sht40"
+    humidity:
+      name: "Relative Humidity sht40"
   - platform: modbus_controller
     modbus_controller_id: epever
     id: pv_input_voltage
