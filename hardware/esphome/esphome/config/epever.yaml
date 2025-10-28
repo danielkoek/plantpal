@@ -5,7 +5,8 @@ substitutions:
   wifi_password: "claireanddaniel"
   fallback_wifi: ${FRIENDLY_NAME}
   fallback_password: "daniel282242"
-
+  SDA: GPIO6 #D4
+  SCL: GPIO7 #D5
 esphome:
   name: epever
   friendly_name: ${FRIENDLY_NAME}
@@ -120,19 +121,18 @@ modbus_controller:
     setup_priority: -10
     update_interval: ${updates}
 i2c:
-  sda: GPIO6
-  scl: GPIO7
+  sda: ${SDA}
+  scl: ${SCL}
   scan: true
-  id: bus_a
 one_wire:
   - platform: gpio
     pin: GPIO2
 sensor:
-  - platform: sht4x
-    temperature:
-      name: "Temperature sht40"
-    humidity:
-      name: "Relative Humidity sht40"
+  # - platform: sht4x
+  #   temperature:
+  #     name: "Temperature sht40"
+  #   humidity:
+  #     name: "Relative Humidity sht40"
   - platform: modbus_controller
     modbus_controller_id: epever
     id: pv_input_voltage
