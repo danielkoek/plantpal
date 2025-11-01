@@ -11,14 +11,11 @@ esphome:
   friendly_name: ${FRIENDLY_NAME}
 
 esp32:
-  board: esp32-s3-devkitc-1
-
-# Enable logging
+  board: seeed_xiao_esp32s3
+  framework:
+    type: esp-idf
 logger:
-
-# Enable Home Assistant API
 api:
-
 ota:
   - platform: esphome
   - platform: web_server
@@ -47,14 +44,6 @@ spi:
   mosi_pin: GPIO9
   miso_pin: GPIO8
 
-packet_transport:
-  platform: sx126x
-  update_interval: 30s
-  binary_sensors:
-    - lora_at_home_water_pump_relay_change
-  providers:
-    - name: solar-node
-    - name: repeater
 sx126x:
   id: sx126x_id
   dio1_pin: GPIO39
@@ -83,64 +72,6 @@ sx126x:
           ESP_LOGD("lambda", "snr %.2f", snr);
 
 sensor:
-  - platform: packet_transport
-    provider: solar-node
-    id: solar_node_mppt_current
-    remote_id: mppt_current
-  - platform: packet_transport
-    provider: solar-node
-    id: solar_node_solar_voltage
-    remote_id: solar_voltage
-  - platform: packet_transport
-    provider: solar-node
-    id: solar_battery_current
-    remote_id: battery_current
-  - platform: packet_transport
-    provider: solar-node
-    id: solar_node_draw_voltage
-    remote_id: draw_voltage
-  - platform: packet_transport
-    provider: solar-node
-    id: solar_node_draw_current
-    remote_id: draw_current
-  - platform: packet_transport
-    provider: repeater
-    name: "Water pump voltage"
-    internal: false
-    id: water_pump_voltage
-    accuracy_decimals: 2
-    device_class: voltage
-    unit_of_measurement: "V"
-    state_class: measurement
-  - platform: packet_transport
-    name: "Water pump current"
-    internal: false
-    provider: repeater
-    id: water_pump_current
-    accuracy_decimals: 2
-    device_class: current
-    unit_of_measurement: "A"
-    state_class: measurement
-  - platform: packet_transport
-    provider: repeater
-    name: "Repeater at the allotment Temperature"
-    internal: false
-    id: repeater_temperature
-    accuracy_decimals: 1
-    device_class: temperature
-    unit_of_measurement: "°C"
-    state_class: measurement
-    remote_id: repeater_temperature
-  - platform: packet_transport
-    provider: repeater
-    name: "Repeater at the allotment Humidity"
-    internal: false
-    id: repeater_humidity
-    accuracy_decimals: 1
-    device_class: humidity
-    unit_of_measurement: "%"
-    state_class: measurement
-    remote_id: repeater_humidity
   - platform: sht3xd
     temperature:
       name: "Lora At Home temperature in the air"
@@ -149,26 +80,7 @@ sensor:
       name: "Lora At Home humidity in the air"
       id: lora_at_home_humidity
     address: 0x44
-    update_interval: 60s
-switch:
-  - platform: template
-    name: "Water pump at the allotment Relay"
-    id: water_pump_relay
-    optimistic: true
-binary_sensor:
-  # repeater state of the water pump
-  - platform: switch
-    name: "Water pump at the allotment change request"
-    source_id: water_pump_relay
-    id: lora_at_home_water_pump_relay_change
-    internal: false
-  - platform: packet_transport
-    provider: repeater
-    # status of the relay, non changeable
-    name: "Water pump on/off"
-    internal: false
-    id: water_pump_relay_state
-
+    update_interval: 10s
 captive_portal:
 interval:
   - interval: 1000ms
