@@ -12,10 +12,9 @@ esphome:
   friendly_name: ${FRIENDLY_NAME}
 
 esp32:
-  board: esp32-s3-devkitc-1
-  flash_size: 4MB
+  board: seeed_xiao_esp32s3
   framework:
-    type: arduino
+    type: esp-idf
 psram:
   mode: octal
   speed: 80MHz
@@ -72,16 +71,6 @@ sx126x:
   coding_rate: CR_4_5
   tcxo_voltage: 1_8V
   tcxo_delay: 5ms
-
-packet_transport:
-  platform: sx126x
-  update_interval: 30s
-  sensors:
-    - mppt_current
-    - solar_voltage
-    - battery_current
-    - draw_voltage
-    - draw_current
 
 sensor:
   - platform: wifi_signal
