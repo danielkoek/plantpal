@@ -79,6 +79,15 @@ sensor:
   - platform: template
     name: "BLE Sensor"
     id: ble_sensor
+  - platform: sht3xd
+    temperature:
+      name: "Temperature in the air"
+      id: repeater_temperature
+    humidity:
+      name: "Humidity in the air"
+      id: repeater_humidity
+    address: 0x44
+    update_interval: 60s
 esp32_ble_tracker:
   on_ble_advertise:
     then:
