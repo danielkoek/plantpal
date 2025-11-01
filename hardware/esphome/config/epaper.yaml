@@ -111,8 +111,16 @@ display:
 
       // Inside section
       it.print(20, 65, id(font_medium), "Inside:");
-      it.printf(20, 90, id(font_large), "%.1f°C", id(inside_temp).state);
-      it.printf(20, 120, id(font_large), "%.0f%%", id(inside_humidity).state);
+      if (id(inside_temp).has_state()) {
+        it.printf(20, 90, id(font_large), "%.1f°C", id(inside_temp).state);
+      } else {
+        it.print(20, 90, id(font_medium), "N/A");
+      }
+      if (id(inside_humidity).has_state()) {
+        it.printf(20, 120, id(font_large), "%.0f%%", id(inside_humidity).state);
+      } else {
+        it.print(20, 120, id(font_medium), "N/A");
+      }
 
       // Outside section
       it.print(20, 160, id(font_medium), "Outside:");
