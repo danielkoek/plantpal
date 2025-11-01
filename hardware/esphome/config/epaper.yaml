@@ -2,8 +2,6 @@ substitutions:
   FRIENDLY_NAME: "Mini Epaper"
   wifi_ssid: "Logcabin"
   wifi_password: "claireanddaniel"
-  SDA: GPIO22
-  SCL: GPIO23
 
 esphome:
   name: mini-epaper
@@ -15,9 +13,7 @@ esp32:
     type: esp-idf
 
 logger:
-
 api:
-
 ota:
   - platform: esphome
   - platform: web_server
@@ -29,66 +25,86 @@ web_server:
 wifi:
   ssid: ${wifi_ssid}
   password: ${wifi_password}
-  ap:
 
-i2c:
-  sda: ${SDA}
-  scl: ${SCL}
-  scan: true
+# Button to force display update
+button:
+  - platform: template
+    name: "Refresh Display"
+    on_press:
+      - component.update: epaper_display
+
+# Time component
+time:
+  - platform: homeassistant
+    id: homeassistant_time
+    on_time:
+      # Update display every minute
+      - seconds: 0
+        then:
+          - component.update: epaper_display
 
 # Sensors
 sensor:
-  # Inside sensors (local to this device)
-  - platform: bme280
-    temperature:
-      name: "Inside Temperature"
-      id: inside_temp
-      oversampling: 16x
-    humidity:
-      name: "Inside Humidity"
-      id: inside_humidity
-    pressure:
-      name: "Inside Pressure"
-      id: inside_pressure
-    address: 0x76
-    update_interval: 60s
+  # Inside sensors from Home Assistant
+  - platform: homeassistant
+    id: inside_temp
+    entity_id: sensor.inside_temperature
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper_display
+
+  - platform: homeassistant
+    id: inside_humidity
+    entity_id: sensor.inside_humidity
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper_display
 
   # Outside sensors from Home Assistant
   - platform: homeassistant
     id: outside_temp
     entity_id: sensor.outside_temperature
     internal: true
+    on_value:
+      then:
+        - component.update: epaper_display
 
   - platform: homeassistant
     id: outside_humidity
     entity_id: sensor.outside_humidity
     internal: true
+    on_value:
+      then:
+        - component.update: epaper_display
 
 font:
-  - file: "fonts/GoogleSans-Medium.ttf"
+  - file: "gfonts://Roboto"
     id: font_small
     size: 14
-  - file: "fonts/GoogleSans-Medium.ttf"
+  - file: "gfonts://Roboto"
     id: font_medium
     size: 20
-  - file: "fonts/GoogleSans-Medium.ttf"
+  - file: "gfonts://Roboto"
     id: font_large
     size: 28
-  - file: "fonts/GoogleSans-Bold.ttf"
+  - file: "gfonts://Roboto@700"
     id: font_title
     size: 36
 
 display:
   - platform: waveshare_epaper
+    id: epaper_display
     cs_pin: GPIO1
     dc_pin: GPIO21
     busy_pin: GPIO23
     reset_pin: GPIO0
     model: gdey029t94
-    update_interval: 15min
+    update_interval: never
     lambda: |-
-      // Title
-      it.print(it.get_width() / 2, 10, id(font_title), TextAlign::TOP_CENTER, "Plant Pal");
+      // Display current time at the top
+      it.strftime(it.get_width() / 2, 10, id(font_title), TextAlign::TOP_CENTER, "%H:%M", id(homeassistant_time).now());
 
       // Draw separator line
       it.line(10, 50, it.get_width() - 10, 50);
