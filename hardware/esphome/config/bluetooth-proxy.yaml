@@ -1,0 +1,59 @@
+substitutions:
+  FRIENDLY_NAME: "Bluetooth Proxy"
+  wifi_ssid: "Logcabin"
+  wifi_password: "claireanddaniel"
+
+esphome:
+  name: bluetooth-proxy
+  friendly_name: ${FRIENDLY_NAME}
+  platformio_options:
+    board_build.extra_flags:
+      - "-DCONFIG_ESP_WIFI_EXTERNAL_COEXIST_ENABLE=y"
+  on_boot:
+    - lambda: |-
+        // Enable external antenna for ESP32-C6
+        gpio_config_t io_conf = {};
+        io_conf.intr_type = GPIO_INTR_DISABLE;
+        io_conf.mode = GPIO_MODE_OUTPUT;
+        io_conf.pin_bit_mask = (1ULL << 3);  // GPIO3 for antenna switch
+        io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;
+        io_conf.pull_up_en = GPIO_PULLUP_DISABLE;
+        gpio_config(&io_conf);
+
+        // Set GPIO3 high to enable external antenna
+        gpio_set_level((gpio_num_t)3, 1);
+        ESP_LOGI("antenna", "External antenna enabled on GPIO3");
+
+esp32:
+  variant: esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+  - platform: web_server
+
+web_server:
+  local: true
+  version: 3
+
+wifi:
+  ssid: ${wifi_ssid}
+  password: ${wifi_password}
+  ap:
+
+# Bluetooth Proxy configuration
+esp32_ble_tracker:
+  scan_parameters:
+    interval: 1100ms
+    window: 1100ms
+    active: true
+
+bluetooth_proxy:
+  active: true
+
+captive_portal:
