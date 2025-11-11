@@ -70,8 +70,44 @@ sx126x:
           ESP_LOGD("lambda", "packet %s", format_hex(x).c_str());
           ESP_LOGD("lambda", "rssi %.2f", rssi);
           ESP_LOGD("lambda", "snr %.2f", snr);
+external_components:
+  - source: github://danielkoek/esphome@bthome-lora
+    components: [lora_bthome_receiver]
+# LoRa BTHome Receiver
+lora_bthome_receiver:
+  id: lora_receiver
+  sx126x_id: sx126x_id
 
+  # Update sensors immediately when packet is received
+  update_sensors_on_receive: true
+
+  # Create RSSI sensor for each device (signal strength)
+  create_rssi_sensors: true
+
+  # Create SNR sensor for each device (signal quality)
+  create_snr_sensors: true
+
+  # Remove sensors for devices not seen in 10 minutes
+  sensor_expire_time: 10min
 sensor:
+  - platform: template
+    name: "LoRa Packets Received"
+    id: packets_received
+    accuracy_decimals: 0
+    icon: "mdi:radio-tower"
+
+  - platform: template
+    name: "LoRa Packets Decoded"
+    id: packets_decoded
+    accuracy_decimals: 0
+    icon: "mdi:checkbox-marked-circle"
+
+  - platform: template
+    name: "LoRa Packets Failed"
+    id: packets_failed
+    accuracy_decimals: 0
+    icon: "mdi:alert-circle"
+
   - platform: sht3xd
     temperature:
       name: "Lora At Home temperature in the air"

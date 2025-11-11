@@ -75,6 +75,29 @@ sx126x:
           ESP_LOGD("lambda", "packet %s", format_hex(x).c_str());
           ESP_LOGD("lambda", "rssi %.2f", rssi);
           ESP_LOGD("lambda", "snr %.2f", snr);
+external_components:
+  - source: github://danielkoek/esphome@bthome-lora
+    components: [bt_home_concentrator]
+    refresh: 0s
+bt_home_concentrator:
+  id: bthome_conc
+  sx126x_id: sx126x_id
+
+  # Maximum number of BTHome devices to track
+  max_devices: 32
+
+  # Attempt to transmit every 30 seconds
+  # (will be skipped if duty cycle limit is reached)
+  transmit_interval: 30s
+
+  # Remove device states after 5 minutes of inactivity
+  state_timeout: 5min
+
+  # 1% duty cycle limit (EU regulation)
+  duty_cycle_percent: 1.0
+
+  # Polling interval (same as transmit_interval is recommended)
+  update_interval: 30s
 sensor:
   - platform: template
     name: "BLE Sensor"
@@ -89,16 +112,16 @@ sensor:
     address: 0x44
     update_interval: 60s
 esp32_ble_tracker:
-  on_ble_advertise:
-    then:
-      - lambda: |-
-          for (auto data : x.get_service_datas()) {
-              if (data.uuid.to_string() =="0xFCD2"){
-                  ESP_LOGD("ble_adv", "BTHOME!!");
-                  ESP_LOGD("ble_adv", "  address: %s", x.address_str().c_str());
-                  ESP_LOGD("ble_adv", "HEXS    - %s:", format_hex_pretty(data.data).c_str());
-              }
-          }
+  # on_ble_advertise:
+  #   then:
+  #     - lambda: |-
+  #         for (auto data : x.get_service_datas()) {
+  #             if (data.uuid.to_string() =="0xFCD2"){
+  #                 ESP_LOGD("ble_adv", "BTHOME!!");
+  #                 ESP_LOGD("ble_adv", "  address: %s", x.address_str().c_str());
+  #                 ESP_LOGD("ble_adv", "HEXS    - %s:", format_hex_pretty(data.data).c_str());
+  #             }
+  #         }
 captive_portal:
 interval:
   - interval: 1000ms
