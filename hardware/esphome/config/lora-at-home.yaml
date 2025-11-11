@@ -73,41 +73,100 @@ sx126x:
 external_components:
   - source: github://danielkoek/esphome@bthome-lora
     components: [lora_bthome_receiver]
+    refresh: 0s
 # LoRa BTHome Receiver
+# Step 1: Configure the receiver to see which devices are detected
 lora_bthome_receiver:
   id: lora_receiver
   sx126x_id: sx126x_id
 
-  # Update sensors immediately when packet is received
-  update_sensors_on_receive: true
+  # This text sensor will show detected devices by their MAC suffix (last 4 chars)
+  # Example: "2A:8A, 3D:98"
+  devices_list:
+    name: "BTHome Devices Detected"
+  sensors:
+    # Device 2A:8A sensors
+    - mac_suffix: "2A:8A"
+      measurement: "battery"
+      name: "Device 2A:8A Battery"
+      device_class: battery
+      state_class: measurement
+      unit_of_measurement: "%"
+      accuracy_decimals: 0
 
-  # Create RSSI sensor for each device (signal strength)
-  create_rssi_sensors: true
+    - mac_suffix: "2A:8A"
+      measurement: "voltage"
+      name: "Device 2A:8A Voltage"
+      device_class: voltage
+      state_class: measurement
+      unit_of_measurement: "V"
+      accuracy_decimals: 2
 
-  # Create SNR sensor for each device (signal quality)
-  create_snr_sensors: true
+    - mac_suffix: "2A:8A"
+      measurement: "distance"
+      name: "Device 2A:8A Distance"
+      device_class: distance
+      state_class: measurement
+      unit_of_measurement: "mm"
+      accuracy_decimals: 0
 
-  # Remove sensors for devices not seen in 10 minutes
-  sensor_expire_time: 10min
+    - mac_suffix: "2A:8A"
+      measurement: "temperature"
+      name: "Device 2A:8A Temperature"
+      device_class: temperature
+      state_class: measurement
+      unit_of_measurement: "°C"
+      accuracy_decimals: 2
+
+    # Device 3D:98 sensors
+    - mac_suffix: "3D:98"
+      measurement: "temperature"
+      name: "Device 3D:98 Temperature"
+      device_class: temperature
+      state_class: measurement
+      unit_of_measurement: "°C"
+      accuracy_decimals: 2
+
+    - mac_suffix: "3D:98"
+      measurement: "humidity"
+      name: "Device 3D:98 Humidity"
+      device_class: humidity
+      state_class: measurement
+      unit_of_measurement: "%"
+      accuracy_decimals: 2
+
+    # Optional: Add RSSI and SNR for signal monitoring
+    - mac_suffix: "2A:8A"
+      measurement: "rssi"
+      name: "Device 2A:8A RSSI"
+      device_class: signal_strength
+      state_class: measurement
+      unit_of_measurement: "dBm"
+      accuracy_decimals: 0
+
+    - mac_suffix: "2A:8A"
+      measurement: "snr"
+      name: "Device 2A:8A SNR"
+      state_class: measurement
+      unit_of_measurement: "dB"
+      accuracy_decimals: 1
+
+    - mac_suffix: "3D:98"
+      measurement: "rssi"
+      name: "Device 3D:98 RSSI"
+      device_class: signal_strength
+      state_class: measurement
+      unit_of_measurement: "dBm"
+      accuracy_decimals: 0
+
+    - mac_suffix: "3D:98"
+      measurement: "snr"
+      name: "Device 3D:98 SNR"
+      state_class: measurement
+      unit_of_measurement: "dB"
+      accuracy_decimals: 1
+
 sensor:
-  - platform: template
-    name: "LoRa Packets Received"
-    id: packets_received
-    accuracy_decimals: 0
-    icon: "mdi:radio-tower"
-
-  - platform: template
-    name: "LoRa Packets Decoded"
-    id: packets_decoded
-    accuracy_decimals: 0
-    icon: "mdi:checkbox-marked-circle"
-
-  - platform: template
-    name: "LoRa Packets Failed"
-    id: packets_failed
-    accuracy_decimals: 0
-    icon: "mdi:alert-circle"
-
   - platform: sht3xd
     temperature:
       name: "Lora At Home temperature in the air"
