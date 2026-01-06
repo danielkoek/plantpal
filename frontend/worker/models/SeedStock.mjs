@@ -455,7 +455,10 @@ export class SeedStockApi {
       }),
       async c => {
         try {
-          const api = new SeedStockApi(c.env.SEEDSTOCK_DB, c.env.SEEDSTOCK_R2);
+          const api = new SeedStockApi(
+            c.env.plantpal_seedstock_db,
+            c.env.plantpal_seedstock_r2
+          );
           const options = {
             category: c.req.query("category"),
             search: c.req.query("search"),
