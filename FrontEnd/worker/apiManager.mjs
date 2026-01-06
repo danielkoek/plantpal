@@ -2,6 +2,7 @@ import { HTTPException } from "hono/http-exception";
 import { prettyJSON } from "hono/pretty-json";
 import { PlantInfo } from "./models/PlantInfo.mjs";
 import { PlantTags } from "./models/PlantTags.mjs";
+import { SeedStockApi } from "./models/SeedStock.mjs";
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
 import { Users } from "./models/Users.mjs";
@@ -39,6 +40,17 @@ apiManager = PlantTags.AddTagDetails(apiManager, UnauthorizedInfo);
 
 apiManager = Users.GetAllUsers(apiManager, UnauthorizedInfo);
 apiManager = Users.AddUser(apiManager, UnauthorizedInfo);
+
+apiManager = SeedStockApi.GetAllSeedStock(apiManager);
+apiManager = SeedStockApi.GetSeedStockById(apiManager);
+apiManager = SeedStockApi.GetCategories(apiManager);
+apiManager = SeedStockApi.SearchSeedStock(apiManager);
+apiManager = SeedStockApi.GetSowingNow(apiManager);
+apiManager = SeedStockApi.ExportSeedStock(apiManager);
+apiManager = SeedStockApi.CreateSeedStock(apiManager, UnauthorizedInfo);
+apiManager = SeedStockApi.UpdateSeedStock(apiManager, UnauthorizedInfo);
+apiManager = SeedStockApi.DeleteSeedStock(apiManager, UnauthorizedInfo);
+apiManager = SeedStockApi.ImportSeedStock(apiManager, UnauthorizedInfo);
 
 apiManager.doc("/swagger.json", {
   openapi: "3.1.0",

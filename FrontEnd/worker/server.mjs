@@ -2,7 +2,6 @@ import apiManager from "./apiManager.mjs";
 import { AuthManager } from "./authManager.mjs";
 import { prettyJSON } from "hono/pretty-json";
 import Routes from "./Routes.mjs";
-import seedStockRoutes from "./SeedStockRoutes.mjs";
 import { Hono } from "hono";
 
 /**
@@ -69,7 +68,6 @@ app.get("/routes.json", async c => {
     { "Cache-Control": "private, max-age=1" }
   );
 });
-app.route("/api/seedstock", seedStockRoutes);
 app.route("/", apiManager);
 app.post("/auth/google/token", async c => {
   const body = new URLSearchParams({
