@@ -12,6 +12,20 @@ kv_namespaces = [
 ]
 assets = { directory = "./build", binding = "ASSETS", not_found_handling = "single-page-application" }
 
+# Seed Stock Database (D1)
+# Run: wrangler d1 create plantpal-seedstock
+# Then update the database_id below
+[[d1_databases]]
+binding = "plantpal_seedstock"
+database_name = "plantpal-seedstock"
+database_id = "9f57db2a-beee-44c6-8906-bc5f7df6f10f"
+
+# Seed Stock Images (R2)
+# Run: wrangler r2 bucket create plantpal-seedstock
+[[r2_buckets]]
+bucket_name = "plantpal-seedstock"
+binding = "plantpal_seedstock"
+
 [dev]
 ip = "127.0.0.1"
 port = 8443

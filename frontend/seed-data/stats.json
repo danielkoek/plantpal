@@ -1,0 +1,86 @@
+{
+  "totalPlants": 82,
+  "categories": [
+    "Herbs",
+    "Squash",
+    "Flowers",
+    "Fruit",
+    "Peas",
+    "Tomatoes",
+    "Brassica",
+    "Onions",
+    "Carrots",
+    "Cucumbers",
+    "Lettuce",
+    "Greens",
+    "Peppers"
+  ],
+  "withImages": 77,
+  "withoutImages": 5,
+  "sources": [
+    "12-24",
+    {
+      "text": "https://www.seedaholic.com/siol/spinach-matador/",
+      "url": "https://www.seedaholic.com/siol/spinach-matador/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/lettuce-little-lepechaun-organic/",
+      "url": "https://www.seedaholic.com/siol/lettuce-little-lepechaun-organic/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/carrot-berlicum/",
+      "url": "https://www.seedaholic.com/siol/carrot-berlicum/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/carrot-autumn-king/",
+      "url": "https://www.seedaholic.com/siol/carrot-autumn-king/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/broccoli-purple-sprouting-mendocino-f1/",
+      "url": "https://www.seedaholic.com/siol/broccoli-purple-sprouting-mendocino-f1/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/leek-musselburgh-winter-leek/",
+      "url": "https://www.seedaholic.com/siol/leek-musselburgh-winter-leek/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/chinese-cabbage-wong-bok/",
+      "url": "https://www.seedaholic.com/siol/chinese-cabbage-wong-bok/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/onion-welsh-green-stem-organic/",
+      "url": "https://www.seedaholic.com/siol/onion-welsh-green-stem-organic/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/lettuce-meraviglia-d-inverno/",
+      "url": "https://www.seedaholic.com/siol/lettuce-meraviglia-d-inverno/"
+    },
+    "Australian seeds",
+    {
+      "text": "https://www.seedaholic.com/siol/cucumber-marketmore/",
+      "url": "https://www.seedaholic.com/siol/cucumber-marketmore/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/good-king-henry-organic-disabled/",
+      "url": "https://www.seedaholic.com/siol/good-king-henry-organic-disabled/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/lathyrus-odoratus-grandiflora-nelly-viner/",
+      "url": "https://www.seedaholic.com/siol/lathyrus-odoratus-grandiflora-nelly-viner/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/lathyrus-odoratus-grandiflora-queen-alexandria/",
+      "url": "https://www.seedaholic.com/siol/lathyrus-odoratus-grandiflora-queen-alexandria/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/lathyrus-odoratus-grandiflora-painted-lady/",
+      "url": "https://www.seedaholic.com/siol/lathyrus-odoratus-grandiflora-painted-lady/"
+    },
+    {
+      "text": "https://www.seedaholic.com/siol/lathyrus-odoratus-spencer-traditional-royal-wedding/",
+      "url": "https://www.seedaholic.com/siol/lathyrus-odoratus-spencer-traditional-royal-wedding/"
+    },
+    "Lidl",
+    "Austrailia"
+  ]
+}
