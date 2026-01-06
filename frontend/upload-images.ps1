@@ -9,7 +9,7 @@ Get-ChildItem -Path "seed-data/images" -File | ForEach-Object {
     $imageName = $_.Name
     Write-Host "  Uploading: $imageName" -ForegroundColor Gray
     # change to --remote to upload to remote R2 instead of local emulator
-    wrangler r2 object put plantpal-seedstock/images/$imageName --file="seed-data/images/$imageName" --local 2>$null
+    wrangler r2 object put plantpal-seedstock-r2/images/$imageName --file="seed-data/images/$imageName" --local 2>$null
     $uploaded++
         
     # Show progress every 10 images

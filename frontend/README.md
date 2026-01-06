@@ -19,4 +19,6 @@ wrangler d1 execute plantpal-seedstock --file=worker/schema-seedstock.sql
 # for the info, to verify: wrangler d1 execute plantpal-seedstock --command="SELECT COUNT(*) as total FROM seed_stock"
 wrangler d1 execute plantpal-seedstock --file=worker/migrate-seedstock-data.sql
 
+
+ .\upload-images.ps1
 ```
