@@ -10,7 +10,7 @@ kv_namespaces = [
     { binding = "PLANT_INFO", id = "43ba9e360c76492e9089bb5138541379" },
     { binding = "USERS", id = "34f903f60d1a411c8a2935fd845d97b4" },
 ]
-assets = { directory = "./build", binding = "ASSETS", not_found_handling = "single-page-application" }
+assets = { directory = "./build", binding = "ASSETS" }
 
 # Seed Stock Database (D1)
 # Run: wrangler d1 create plantpal-seedstock-db
