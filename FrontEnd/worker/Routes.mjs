@@ -12,6 +12,20 @@ export default class Routes {
         roles: [],
       },
       {
+        name: "Seeds",
+        link: "/seeds",
+        js: "../Pages/SeedStockPage.js",
+        uriPattern: "^/seeds$",
+        roles: [],
+      },
+      {
+        name: "Seed Detail",
+        link: null,
+        js: "../Pages/SeedStockDetailPage.js",
+        uriPattern: "^/seeds/\\d+$",
+        roles: [],
+      },
+      {
         name: "Plant Info",
         link: "/plant-tag-info",
         js: "../Pages/PlantInfoPage.js",

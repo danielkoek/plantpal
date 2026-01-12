@@ -9,6 +9,8 @@ interface Env {
   PLANT_INFO: KVNamespace;
   // Required by the worker adapter
   ASSETS: Fetcher;
+  plantpal_seedstock_db: D1Database;
+  plantpal_seedstock_r2: R2Bucket;
 }
 type Options = {
   defaultDocument: string;

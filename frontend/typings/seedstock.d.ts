@@ -150,20 +150,3 @@ interface SeedStockQueryParams {
   sortBy?: "id" | "name" | "category" | "variety" | "created_at" | "updated_at";
   sortOrder?: "ASC" | "DESC";
 }
-
-/**
- * Environment bindings for Cloudflare Workers
- */
-interface Env {
-  // Existing bindings
-  PLANT_TAGS: KVNamespace;
-  PLANT_INFO: KVNamespace;
-  USERS: KVNamespace;
-  GOOGLE_CLIENT_ID: string;
-  GOOGLE_CLIENT_SECRET: string;
-  JWT_TOKEN_KEY: string;
-
-  // Seed stock bindings
-  SEEDSTOCK_DB: D1Database;
-  SEEDSTOCK_R2: R2Bucket;
-}

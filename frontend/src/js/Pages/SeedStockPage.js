@@ -1,335 +1,173 @@
-import { BaseComponent } from "../Base/BaseComponent.js";
+import { SuperBaseHTMLElement } from "../Base/SuperBaseHTMLElement.js";
+import "../Base/BaseComponent.js";
+import SeedStockApi from "../API/SeedStockApi.js";
+import Loading from "../Base/Loading.js";
 
 /**
  * Seed Stock Management Page
  * Displays and manages seed stock inventory
  */
-export class SeedStockPage extends BaseComponent {
+export default class SeedStockPage extends SuperBaseHTMLElement {
+  static get properties() {
+    return {
+      searching: { type: Boolean },
+      error: { type: Boolean },
+      categories: { type: Array },
+      seedsByCategory: { type: Object },
+      selectedCategory: { type: String },
+    };
+  }
+
+  static getTagName = "seed-stock-page";
+
   constructor() {
     super();
-    this.seedStock = [];
+    this.searching = true;
+    this.error = false;
     this.categories = [];
+    this.seedsByCategory = {};
     this.selectedCategory = null;
-    this.searchQuery = "";
-    this.currentPage = 0;
-    this.pageSize = 20;
-    this.totalItems = 0;
+    this.seedStockApi = new SeedStockApi();
   }
 
   async connectedCallback() {
-    await this.loadCategories();
+    super.connectedCallback();
     await this.loadSeedStock();
-    this.render();
-    this.attachEventListeners();
-  }
-
-  async loadCategories() {
-    try {
-      const response = await fetch("/api/seedstock/categories");
-      const data = await response.json();
-      if (data.success) {
-        this.categories = data.categories;
-      }
-    } catch (error) {
-      console.error("Failed to load categories:", error);
-    }
   }
 
   async loadSeedStock() {
+    this.searching = true;
     try {
-      const params = new URLSearchParams({
-        limit: this.pageSize,
-        offset: this.currentPage * this.pageSize,
-      });
+      // Get all categories
+      const categoriesResponse = await this.seedStockApi.getCategories();
+      if (categoriesResponse?.success && categoriesResponse.data) {
+        this.categories = categoriesResponse.data;
 
-      if (this.selectedCategory) {
-        params.append("category", this.selectedCategory);
+        // Load seeds for each category
+        for (const category of this.categories) {
+          const response = await this.seedStockApi.getAll({
+            category,
+            sortBy: "name",
+            sortOrder: "ASC",
+            limit: 1000,
+          });
+          if (response?.success && response.data) {
+            this.seedsByCategory[category] = response.data;
+          }
+        }
       }
-
-      if (this.searchQuery) {
-        params.append("search", this.searchQuery);
-      }
-
-      const response = await fetch(`/api/seedstock?${params}`);
-      const data = await response.json();
-
-      if (data.success) {
-        this.seedStock = data.data;
-        this.totalItems = data.total;
-        this.render();
-      }
-    } catch (error) {
-      console.error("Failed to load seed stock:", error);
+    } catch (e) {
+      console.error("Error loading seed stock:", e);
+      this.error = true;
     }
+    this.searching = false;
+  }
+
+  toggleCategory(category) {
+    this.selectedCategory =
+      this.selectedCategory === category ? null : category;
+  }
+
+  renderSeedItem(seed) {
+    const displayName = seed.variety
+      ? `${seed.name} - ${seed.variety}`
+      : seed.name;
+
+    const sowPeriod =
+      seed.sow_start && seed.sow_end
+        ? `${seed.sow_start} - ${seed.sow_end}`
+        : seed.sow_by || "";
+
+    return `
+      <a 
+        href="/seeds/${seed.id}" 
+        class="block p-3 transition-colors border-b border-equator hover:bg-opacity-80"
+      >
+        <div class="flex items-center justify-between">
+          <div class="flex-1">
+            <div class="font-semibold text-equator">${displayName}</div>
+            ${
+              sowPeriod
+                ? `
+              <div class="text-sm opacity-75 text-equator">
+                Sow: ${sowPeriod}
+              </div>
+            `
+                : ""
+            }
+          </div>
+          <div class="text-equator">→</div>
+        </div>
+      </a>
+    `;
+  }
+
+  renderCategory(category) {
+    const seeds = this.seedsByCategory[category] || [];
+    const isExpanded = this.selectedCategory === category;
+
+    return `
+      <div class="border-b border-equator">
+        <button 
+          class="flex items-center justify-between w-full p-4 text-left transition-colors cursor-pointer hover:bg-opacity-80"
+          onclick="document.querySelector('seed-stock-page').toggleCategory('${category}')"
+        >
+          <div class="flex items-center gap-3">
+            <span class="text-equator transition-transform ${isExpanded ? "rotate-90" : ""}">▶</span>
+            <span class="text-lg font-semibold text-equator">${category}</span>
+          </div>
+          <span class="px-3 py-1 text-sm rounded-full text-equator bg-opacity-20 bg-equator">
+            ${seeds.length}
+          </span>
+        </button>
+        ${
+          isExpanded
+            ? `
+          <div class="bg-opacity-10 bg-equator">
+            ${seeds.map(seed => this.renderSeedItem(seed)).join("")}
+          </div>
+        `
+            : ""
+        }
+      </div>
+    `;
+  }
+
+  renderSeedList() {
+    if (this.error) {
+      return `
+        <div class="p-8 text-center text-equator">
+          <p>Error loading seed stock. Please try again later.</p>
+        </div>
+      `;
+    }
+
+    if (this.categories.length === 0) {
+      return `
+        <div class="p-8 text-center text-equator">
+          <p>No seed stock available.</p>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="max-w-4xl mx-auto">
+        ${this.categories.map(category => this.renderCategory(category)).join("")}
+      </div>
+    `;
   }
 
   render() {
-    this.innerHTML = `
-      <div class="seed-stock-page">
-        <header class="page-header">
-          <h1>Seed Stock</h1>
-          <button id="add-seed-btn" class="btn-primary">+ Add New Seed</button>
-        </header>
-
-        <div class="filters">
-          <div class="search-box">
-            <input 
-              type="text" 
-              id="search-input" 
-              placeholder="Search seeds..." 
-              value="${this.searchQuery}"
-            />
-          </div>
-
-          <div class="category-filter">
-            <label>Category:</label>
-            <select id="category-filter">
-              <option value="">All Categories</option>
-              ${this.categories
-                .map(
-                  cat => `
-                <option value="${cat.category}" ${this.selectedCategory === cat.category ? "selected" : ""}>
-                  ${cat.category} (${cat.count})
-                </option>
-              `
-                )
-                .join("")}
-            </select>
-          </div>
-
-          <div class="view-toggles">
-            <button id="sowing-now-btn" class="btn-secondary">🌱 Sow This Month</button>
-            <button id="export-btn" class="btn-secondary">📥 Export</button>
-          </div>
-        </div>
-
-        <div class="seed-stock-grid">
-          ${this.seedStock.length === 0 ? '<p class="no-results">No seeds found</p>' : ""}
-          ${this.seedStock.map(seed => this.renderSeedCard(seed)).join("")}
-        </div>
-
-        ${this.renderPagination()}
-      </div>
-    `;
-  }
-
-  renderSeedCard(seed) {
-    const imageUrl = seed.image_key
-      ? `/api/seedstock/${seed.id}/image`
-      : "/images/placeholder-seed.png";
-
     return `
-      <div class="seed-card" data-id="${seed.id}">
-        <div class="seed-image">
-          <img src="${imageUrl}" alt="${seed.name}" loading="lazy" />
-        </div>
-        <div class="seed-info">
-          <span class="seed-category">${seed.category || "Uncategorized"}</span>
-          <h3 class="seed-name">${seed.name}</h3>
-          ${seed.variety ? `<p class="seed-variety">${seed.variety}</p>` : ""}
-          ${
-            seed.sow_start || seed.sow_end
-              ? `
-            <p class="seed-sowing">
-              🌱 Sow: ${seed.sow_start || "?"} - ${seed.sow_end || "?"}
-            </p>
-          `
-              : ""
-          }
-          ${seed.source ? `<p class="seed-source">📦 ${seed.source}</p>` : ""}
-          ${seed.notes ? `<p class="seed-notes">${seed.notes}</p>` : ""}
-        </div>
-        <div class="seed-actions">
-          <button class="btn-edit" data-id="${seed.id}">✏️ Edit</button>
-          <button class="btn-delete" data-id="${seed.id}">🗑️ Delete</button>
-        </div>
-      </div>
+      <base-component 
+        background="loulou" 
+        textColor="equator" 
+        header="Seeds"
+      >
+        ${this.searching ? Loading() : this.renderSeedList()}
+      </base-component>
     `;
-  }
-
-  renderPagination() {
-    const totalPages = Math.ceil(this.totalItems / this.pageSize);
-    if (totalPages <= 1) return "";
-
-    const pages = [];
-    for (let i = 0; i < totalPages; i++) {
-      pages.push(`
-        <button 
-          class="page-btn ${i === this.currentPage ? "active" : ""}" 
-          data-page="${i}"
-        >
-          ${i + 1}
-        </button>
-      `);
-    }
-
-    return `
-      <div class="pagination">
-        <button id="prev-page" ${this.currentPage === 0 ? "disabled" : ""}>Previous</button>
-        ${pages.join("")}
-        <button id="next-page" ${this.currentPage >= totalPages - 1 ? "disabled" : ""}>Next</button>
-      </div>
-    `;
-  }
-
-  attachEventListeners() {
-    // Search
-    const searchInput = this.querySelector("#search-input");
-    if (searchInput) {
-      searchInput.addEventListener("input", e => {
-        this.searchQuery = e.target.value;
-        this.currentPage = 0;
-        this.debounce(() => this.loadSeedStock(), 300);
-      });
-    }
-
-    // Category filter
-    const categoryFilter = this.querySelector("#category-filter");
-    if (categoryFilter) {
-      categoryFilter.addEventListener("change", e => {
-        this.selectedCategory = e.target.value || null;
-        this.currentPage = 0;
-        this.loadSeedStock();
-      });
-    }
-
-    // Add seed button
-    const addBtn = this.querySelector("#add-seed-btn");
-    if (addBtn) {
-      addBtn.addEventListener("click", () => this.showAddSeedModal());
-    }
-
-    // Sowing now button
-    const sowingBtn = this.querySelector("#sowing-now-btn");
-    if (sowingBtn) {
-      sowingBtn.addEventListener("click", () => this.showSowingNow());
-    }
-
-    // Export button
-    const exportBtn = this.querySelector("#export-btn");
-    if (exportBtn) {
-      exportBtn.addEventListener("click", () => this.exportData());
-    }
-
-    // Edit buttons
-    this.querySelectorAll(".btn-edit").forEach(btn => {
-      btn.addEventListener("click", e => {
-        const id = e.target.dataset.id;
-        this.showEditSeedModal(id);
-      });
-    });
-
-    // Delete buttons
-    this.querySelectorAll(".btn-delete").forEach(btn => {
-      btn.addEventListener("click", e => {
-        const id = e.target.dataset.id;
-        this.deleteSeed(id);
-      });
-    });
-
-    // Pagination
-    this.querySelectorAll(".page-btn").forEach(btn => {
-      btn.addEventListener("click", e => {
-        this.currentPage = parseInt(e.target.dataset.page);
-        this.loadSeedStock();
-      });
-    });
-
-    const prevBtn = this.querySelector("#prev-page");
-    if (prevBtn) {
-      prevBtn.addEventListener("click", () => {
-        if (this.currentPage > 0) {
-          this.currentPage--;
-          this.loadSeedStock();
-        }
-      });
-    }
-
-    const nextBtn = this.querySelector("#next-page");
-    if (nextBtn) {
-      nextBtn.addEventListener("click", () => {
-        const totalPages = Math.ceil(this.totalItems / this.pageSize);
-        if (this.currentPage < totalPages - 1) {
-          this.currentPage++;
-          this.loadSeedStock();
-        }
-      });
-    }
-  }
-
-  debounce(func, wait) {
-    clearTimeout(this.debounceTimer);
-    this.debounceTimer = setTimeout(func, wait);
-  }
-
-  async showSowingNow() {
-    try {
-      const response = await fetch("/api/seedstock/sowing-now");
-      const data = await response.json();
-
-      if (data.success) {
-        this.seedStock = data.results;
-        this.totalItems = data.count;
-        this.currentPage = 0;
-        this.render();
-        this.attachEventListeners();
-      }
-    } catch (error) {
-      console.error("Failed to load sowing schedule:", error);
-    }
-  }
-
-  async exportData() {
-    try {
-      const response = await fetch("/api/seedstock/export");
-      const data = await response.json();
-
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: "application/json",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `seedstock-export-${new Date().toISOString().split("T")[0]}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error("Failed to export data:", error);
-    }
-  }
-
-  showAddSeedModal() {
-    // TODO: Implement modal for adding new seed
-    console.log("Add seed modal - to be implemented");
-  }
-
-  showEditSeedModal(id) {
-    // TODO: Implement modal for editing seed
-    console.log("Edit seed modal for ID:", id);
-  }
-
-  async deleteSeed(id) {
-    if (!confirm("Are you sure you want to delete this seed?")) {
-      return;
-    }
-
-    try {
-      const response = await fetch(`/api/seedstock/${id}`, {
-        method: "DELETE",
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        this.loadSeedStock();
-      } else {
-        alert("Failed to delete seed: " + data.error);
-      }
-    } catch (error) {
-      console.error("Failed to delete seed:", error);
-      alert("Failed to delete seed");
-    }
   }
 }
 
-customElements.define("seed-stock-page", SeedStockPage);
+customElements.define(SeedStockPage.getTagName, SeedStockPage);

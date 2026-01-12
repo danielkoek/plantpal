@@ -12,7 +12,7 @@ export class SeedStockApi {
    * @param {D1Database} db - Cloudflare D1 database
    * @param {R2Bucket} [r2] - Cloudflare R2 bucket for images (optional)
    */
-  constructor(db, r2 = null) {
+  constructor(db, r2) {
     this.db = db;
     this.r2 = r2;
   }
@@ -527,12 +527,15 @@ export class SeedStockApi {
       async c => {
         try {
           const id = parseInt(c.req.param("id"));
-          const api = new SeedStockApi(c.env.SEEDSTOCK_DB);
+          const api = new SeedStockApi(
+            c.env.plantpal_seedstock_db,
+            c.env.plantpal_seedstock_r2
+          );
           const seedStock = await api.getById(id);
 
           if (!seedStock) {
             return c.json(
-              { success: false, error: "Seed stock not found" },
+              { success: false, error: "Seed stock not found :" + id },
               404
             );
           }
@@ -579,7 +582,10 @@ export class SeedStockApi {
       }),
       async c => {
         try {
-          const api = new SeedStockApi(c.env.SEEDSTOCK_DB);
+          const api = new SeedStockApi(
+            c.env.plantpal_seedstock_db,
+            c.env.plantpal_seedstock_r2
+          );
           const categories = await api.getCategories();
           return c.json({ success: true, categories }, 200);
         } catch (error) {
@@ -645,7 +651,10 @@ export class SeedStockApi {
             );
           }
 
-          const api = new SeedStockApi(c.env.SEEDSTOCK_DB);
+          const api = new SeedStockApi(
+            c.env.plantpal_seedstock_db,
+            c.env.plantpal_seedstock_r2
+          );
           const results = await api.search(query, limit);
           return c.json({ success: true, results, count: results.length }, 200);
         } catch (error) {
@@ -690,7 +699,10 @@ export class SeedStockApi {
       async c => {
         try {
           const month = c.req.query("month");
-          const api = new SeedStockApi(c.env.SEEDSTOCK_DB);
+          const api = new SeedStockApi(
+            c.env.plantpal_seedstock_db,
+            c.env.plantpal_seedstock_r2
+          );
           const results = await api.getSowingNow(month);
           return c.json({ success: true, results, count: results.length }, 200);
         } catch (error) {
@@ -726,7 +738,10 @@ export class SeedStockApi {
       }),
       async c => {
         try {
-          const api = new SeedStockApi(c.env.SEEDSTOCK_DB);
+          const api = new SeedStockApi(
+            c.env.plantpal_seedstock_db,
+            c.env.plantpal_seedstock_r2
+          );
           const data = await api.exportAll();
           c.header("Content-Type", "application/json");
           c.header(
@@ -819,7 +834,10 @@ export class SeedStockApi {
             const authJwt = AuthManager.decodeJWT(auth);
             if (authJwt.username === "dkoek") {
               const data = c.req.valid("json");
-              const api = new SeedStockApi(c.env.SEEDSTOCK_DB);
+              const api = new SeedStockApi(
+                c.env.plantpal_seedstock_db,
+                c.env.plantpal_seedstock_r2
+              );
               const result = await api.create(data);
               return c.json({ success: true, id: result.id }, 201);
             }
@@ -920,7 +938,10 @@ export class SeedStockApi {
             if (authJwt.username === "dkoek") {
               const id = parseInt(c.req.param("id"));
               const data = c.req.valid("json");
-              const api = new SeedStockApi(c.env.SEEDSTOCK_DB);
+              const api = new SeedStockApi(
+                c.env.plantpal_seedstock_db,
+                c.env.plantpal_seedstock_r2
+              );
               const result = await api.update(id, data);
               return c.json({ success: true, changes: result.changes }, 200);
             }
@@ -1003,7 +1024,8 @@ export class SeedStockApi {
             if (authJwt.username === "dkoek") {
               const id = parseInt(c.req.param("id"));
               const api = new SeedStockApi(
-                c.env.SEEDSTOCK_DB,
+                c.env.plantpal_seedstock_db,
+                c.env.plantpal_seedstock_r2,
                 c.env.SEEDSTOCK_R2
               );
               const result = await api.delete(id);
@@ -1095,7 +1117,10 @@ export class SeedStockApi {
                   400
                 );
               }
-              const api = new SeedStockApi(c.env.SEEDSTOCK_DB);
+              const api = new SeedStockApi(
+                c.env.plantpal_seedstock_db,
+                c.env.plantpal_seedstock_r2
+              );
               const result = await api.importFromJson(data);
               return c.json(
                 {
