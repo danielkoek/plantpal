@@ -1,0 +1,219 @@
+substitutions:
+  FRIENDLY_NAME: "Solar Relay"
+  SDA: GPIO6
+  SCL: GPIO7
+  wifi_ssid: "Logcabin"
+  wifi_password: "claireanddaniel"
+
+esphome:
+  name: solar-relay
+  friendly_name: ${FRIENDLY_NAME}
+
+esp32:
+  board: seeed_xiao_esp32c3
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+    on_begin:
+      then:
+        - deep_sleep.prevent: deep_sleep_ctrl
+        - logger.log: "OTA started — deep sleep disabled"
+    on_end:
+      then:
+        - logger.log: "OTA finished — deep sleep will resume"
+        - deep_sleep.allow: deep_sleep_ctrl
+
+wifi:
+  ssid: ${wifi_ssid}
+  password: ${wifi_password}
+  ap:
+    ssid: "${FRIENDLY_NAME} Fallback"
+    password: "fallback123"
+
+captive_portal:
+
+# --------------------
+# Time
+# --------------------
+time:
+  - platform: sntp
+    id: sntp_time
+
+# --------------------
+# Schedule (default 6am-9am, can be overridden from HA)
+# --------------------
+text_sensor:
+  - platform: template
+    name: "Light On Time"
+    id: light_on_time
+    lambda: |-
+      return {"06:00"};
+    update_interval: never
+
+  - platform: template
+    name: "Light Off Time"
+    id: light_off_time
+    lambda: |-
+      return {"09:00"};
+    update_interval: never
+
+# --------------------
+# I2C Bus
+# --------------------
+i2c:
+  sda: ${SDA}
+  scl: ${SCL}
+  scan: true
+  frequency: 400kHz
+
+# --------------------
+# Relay
+# --------------------
+switch:
+  - platform: gpio
+    name: "Hen Coop Light"
+    pin: GPIO3
+    id: coop_light
+
+# --------------------
+# Sensors
+# --------------------
+sensor:
+  # ---- SHT45 ----
+  - platform: sht4x
+    temperature:
+      name: "Coop Temperature"
+    humidity:
+      name: "Coop Humidity"
+    update_interval: 5min
+
+  # ---- INA3221 ----
+  - platform: ina3221
+    address: 0x40
+    update_interval: 5min
+
+    channel_1:
+      shunt_resistance: 0.1 ohm
+      bus_voltage:
+        name: "Solar Voltage"
+      current:
+        name: "Solar Current"
+      power:
+        name: "Solar Power"
+        id: solar_power
+
+    channel_2:
+      shunt_resistance: 0.1 ohm
+      bus_voltage:
+        name: "Battery Voltage"
+        id: battery_voltage
+      current:
+        name: "Battery Charge Current"
+      power:
+        name: "Battery Power"
+        id: battery_power
+
+    channel_3:
+      shunt_resistance: 0.1 ohm
+      bus_voltage:
+        name: "Load Voltage"
+      current:
+        name: "Load Current"
+      power:
+        name: "Load Power"
+        id: load_power
+
+  # ---- Energy ----
+  - platform: total_daily_energy
+    name: "Solar Energy Today"
+    power_id: solar_power
+    unit_of_measurement: "Wh"
+
+  - platform: total_daily_energy
+    name: "Battery Charge Energy Today"
+    power_id: battery_power
+    unit_of_measurement: "Wh"
+
+  - platform: total_daily_energy
+    name: "Load Energy Today"
+    power_id: load_power
+    unit_of_measurement: "Wh"
+
+  # ---- Linear Battery SOC (3S Li-ion) ----
+  - platform: template
+    name: "Battery State of Charge"
+    unit_of_measurement: "%"
+    icon: mdi:battery
+    update_interval: 5min
+    lambda: |-
+      float v = id(battery_voltage).state;
+
+      const float v_min = 9.0;
+      const float v_max = 12.6;
+
+      if (v <= v_min) return 0;
+      if (v >= v_max) return 100;
+
+      return (v - v_min) / (v_max - v_min) * 100.0;
+    filters:
+      - sliding_window_moving_average:
+          window_size: 3
+          send_every: 1
+
+# --------------------
+# Scheduled Light Logic (HA controlled)
+# --------------------
+interval:
+  - interval: 60s
+    then:
+      - lambda: |-
+          auto now = id(sntp_time).now();
+          if (!now.is_valid()) return;
+
+          int now_minutes = now.hour * 60 + now.minute;
+
+          auto parse_time = [](const std::string &t) {
+            if (t.length() < 5) return -1;
+            int h = atoi(t.substr(0, 2).c_str());
+            int m = atoi(t.substr(3, 2).c_str());
+            return h * 60 + m;
+          };
+
+          int on_time  = parse_time(id(light_on_time).state);
+          int off_time = parse_time(id(light_off_time).state);
+
+          if (on_time < 0 || off_time < 0) return;
+
+          float v = id(battery_voltage).state;
+
+          // Only turn on if battery is healthy (>9.6V = 3.2V/cell) AND within schedule
+          if (v > 9.6 && now_minutes >= on_time && now_minutes < off_time) {
+            id(coop_light).turn_on();
+          } else {
+            id(coop_light).turn_off();
+          }
+
+  # ---- Battery safety cutoff ----
+  - interval: 30s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              return id(battery_voltage).state < 8.4;  // Critical: 2.8V per cell
+          then:
+            - switch.turn_off: coop_light
+            - logger.log: "⚠️ Battery critically low — light disabled"
+
+# --------------------
+# Deep Sleep (power saving)
+# --------------------
+deep_sleep:
+  id: deep_sleep_ctrl
+  run_duration: 30s # Enough time for WiFi connect, sensor reads, logic check
+  sleep_duration: 5min # Wake every 5min to check schedule and battery
