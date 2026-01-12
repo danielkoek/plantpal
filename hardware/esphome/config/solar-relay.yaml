@@ -44,24 +44,28 @@ captive_portal:
 time:
   - platform: sntp
     id: sntp_time
+    on_time:
+      # Turn on at 6:00 AM (if battery healthy)
+      - seconds: 0
+        minutes: 0
+        hours: 6
+        then:
+          - if:
+              condition:
+                lambda: "return id(battery_voltage).state > 9.6;"
+              then:
+                - switch.turn_on: coop_light
+                - logger.log: "Light ON - scheduled 6am"
+              else:
+                - logger.log: "Light skipped - battery too low"
 
-# --------------------
-# Schedule (default 6am-9am, can be overridden from HA)
-# --------------------
-text_sensor:
-  - platform: template
-    name: "Light On Time"
-    id: light_on_time
-    lambda: |-
-      return {"06:00"};
-    update_interval: never
-
-  - platform: template
-    name: "Light Off Time"
-    id: light_off_time
-    lambda: |-
-      return {"09:00"};
-    update_interval: never
+      # Turn off at 9:00 AM
+      - seconds: 0
+        minutes: 0
+        hours: 9
+        then:
+          - switch.turn_off: coop_light
+          - logger.log: "Light OFF - scheduled 9am"
 
 # --------------------
 # I2C Bus
@@ -78,8 +82,18 @@ i2c:
 switch:
   - platform: gpio
     name: "Hen Coop Light"
-    pin: GPIO3
+    pin:
+      number: GPIO3
+      mode:
+        output: true
     id: coop_light
+    restore_mode: RESTORE_DEFAULT_OFF
+    internal: false
+    # Keep pin state during deep sleep
+    on_turn_on:
+      - lambda: gpio_hold_en((gpio_num_t)3);
+    on_turn_off:
+      - lambda: gpio_hold_dis((gpio_num_t)3);
 
 # --------------------
 # Sensors
@@ -113,6 +127,11 @@ sensor:
       bus_voltage:
         name: "Battery Voltage"
         id: battery_voltage
+        on_value_range:
+          - below: 8.4 # Critical: 2.8V per cell
+            then:
+              - switch.turn_off: coop_light
+              - logger.log: "⚠️ Battery critically low — light turned off"
       current:
         name: "Battery Charge Current"
       power:
@@ -165,51 +184,6 @@ sensor:
       - sliding_window_moving_average:
           window_size: 3
           send_every: 1
-
-# --------------------
-# Scheduled Light Logic (HA controlled)
-# --------------------
-interval:
-  - interval: 60s
-    then:
-      - lambda: |-
-          auto now = id(sntp_time).now();
-          if (!now.is_valid()) return;
-
-          int now_minutes = now.hour * 60 + now.minute;
-
-          auto parse_time = [](const std::string &t) {
-            if (t.length() < 5) return -1;
-            int h = atoi(t.substr(0, 2).c_str());
-            int m = atoi(t.substr(3, 2).c_str());
-            return h * 60 + m;
-          };
-
-          int on_time  = parse_time(id(light_on_time).state);
-          int off_time = parse_time(id(light_off_time).state);
-
-          if (on_time < 0 || off_time < 0) return;
-
-          float v = id(battery_voltage).state;
-
-          // Only turn on if battery is healthy (>9.6V = 3.2V/cell) AND within schedule
-          if (v > 9.6 && now_minutes >= on_time && now_minutes < off_time) {
-            id(coop_light).turn_on();
-          } else {
-            id(coop_light).turn_off();
-          }
-
-  # ---- Battery safety cutoff ----
-  - interval: 30s
-    then:
-      - if:
-          condition:
-            lambda: |-
-              return id(battery_voltage).state < 8.4;  // Critical: 2.8V per cell
-          then:
-            - switch.turn_off: coop_light
-            - logger.log: "⚠️ Battery critically low — light disabled"
-
 # --------------------
 # Deep Sleep (power saving)
 # --------------------
