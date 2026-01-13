@@ -25,8 +25,8 @@ jobs:
         run: npm run build
         env:
           NODE_ENV: "production"
-      - name: Deploy
+      - name: Deploy to Cloudflare Workers
         working-directory: ./frontend
-        run: npm run deploy-dev
+        run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
