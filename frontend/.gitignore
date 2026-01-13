@@ -1,6 +1,0 @@
-### development artifacts ###
-node_modules/
-build/
-.mf/
-.wrangler/
-.dev.vars
