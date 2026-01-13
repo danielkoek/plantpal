@@ -50,6 +50,7 @@ apiManager = SeedStockRoutes.ExportSeedStock(apiManager);
 apiManager = SeedStockRoutes.ImportSeedStock(apiManager, UnauthorizedInfo);
 // Parameterized routes must come after specific routes
 apiManager = SeedStockRoutes.GetSeedStockById(apiManager);
+apiManager = SeedStockRoutes.GetSeedStockImage(apiManager);
 apiManager = SeedStockRoutes.CreateSeedStock(apiManager, UnauthorizedInfo);
 apiManager = SeedStockRoutes.UpdateSeedStock(apiManager, UnauthorizedInfo);
 apiManager = SeedStockRoutes.DeleteSeedStock(apiManager, UnauthorizedInfo);

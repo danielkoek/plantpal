@@ -379,6 +379,32 @@ export class SeedStockRepository {
   }
 
   /**
+   * Get image from R2 by seed stock ID
+   * @param {number} id - Seed stock ID
+   * @returns {Promise<{data: ArrayBuffer, contentType: string}|null>}
+   */
+  async getImage(id) {
+    if (!this.r2) {
+      throw new Error("R2 bucket not configured");
+    }
+
+    const seedStock = await this.getById(id);
+    if (!seedStock || !seedStock.image_key) {
+      return null;
+    }
+
+    const object = await this.r2.get(seedStock.image_key);
+    if (!object) {
+      return null;
+    }
+
+    return {
+      data: await object.arrayBuffer(),
+      contentType: object.httpMetadata?.contentType || "image/jpeg",
+    };
+  }
+
+  /**
    * Export all seed stock as JSON
    * @returns {Promise<Array>}
    */

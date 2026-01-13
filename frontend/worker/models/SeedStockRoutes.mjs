@@ -143,6 +143,86 @@ export class SeedStockRoutes {
   }
 
   /**
+   * GET /api/seedstock/:id/image - Get image for seed stock entry
+   * @param {OpenAPIHono<{Bindings:Env}>} apiManager
+   * @returns {OpenAPIHono<{Bindings:Env}>}
+   */
+  static GetSeedStockImage(apiManager) {
+    apiManager.openapi(
+      createRoute({
+        method: "get",
+        path: "api/seedstock/{id}/image",
+        request: {
+          params: z.object({
+            id: z.string().openapi({
+              param: {
+                name: "id",
+                in: "path",
+              },
+              example: "1",
+            }),
+          }),
+        },
+        responses: {
+          404: {
+            content: {
+              "application/json": {
+                schema: z.object({
+                  success: z.boolean(),
+                  error: z.string(),
+                }),
+              },
+            },
+            description: "Image not found",
+          },
+          200: {
+            content: {
+              "image/jpeg": {
+                schema: z.any(),
+              },
+              "image/png": {
+                schema: z.any(),
+              },
+              "image/webp": {
+                schema: z.any(),
+              },
+            },
+            description: "Retrieve seed stock image",
+          },
+        },
+      }),
+      async c => {
+        try {
+          const id = parseInt(c.req.param("id"));
+          const repository = new SeedStockRepository(
+            c.env.plantpal_seedstock_db,
+            c.env.plantpal_seedstock_r2
+          );
+          const imageData = await repository.getImage(id);
+
+          if (!imageData) {
+            return c.json(
+              {
+                success: false,
+                error: "Image not found for seed stock ID: " + id,
+              },
+              404
+            );
+          }
+
+          c.header("Content-Type", imageData.contentType);
+          c.header("Cache-Control", "public, max-age=86400");
+          return c.body(imageData.data);
+        } catch (error) {
+          console.error("Error fetching seed stock image:", error);
+          return c.json({ success: false, error: error.message }, 500);
+        }
+      }
+    );
+    return apiManager;
+  }
+
+  /**
    * GET /api/seedstock/categories - Get all categories
    * @param {OpenAPIHono<{Bindings:Env}>} apiManager
    * @returns {OpenAPIHono<{Bindings:Env}>}
@@ -617,8 +697,7 @@ export class SeedStockRoutes {
               const id = parseInt(c.req.param("id"));
               const repository = new SeedStockRepository(
                 c.env.plantpal_seedstock_db,
-                c.env.plantpal_seedstock_r2,
-                c.env.SEEDSTOCK_R2
+                c.env.plantpal_seedstock_r2
               );
               const result = await repository.delete(id);
               return c.json({ success: true, changes: result.changes }, 200);

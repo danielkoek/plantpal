@@ -25,16 +25,16 @@ export default class SeedStockDetailPage extends SuperBaseHTMLElement {
     this.seed = null;
     this.seedId = null;
     this.seedStockApi = new SeedStockApi();
-
-    // Extract seed ID from URL
-    const match = new RegExp("/seeds/(\\d+)").exec(window.location.pathname);
-    if (match) {
-      this.seedId = parseInt(match[1]);
-    }
   }
 
   async connectedCallback() {
     super.connectedCallback();
+
+    // Extract seed ID from URL after super.connectedCallback()
+    const match = new RegExp("/seeds/(\\d+)").exec(window.location.pathname);
+    if (match) {
+      this.seedId = parseInt(match[1]);
+    }
     if (this.seedId) {
       await this.loadSeed();
     } else {
@@ -58,7 +58,6 @@ export default class SeedStockDetailPage extends SuperBaseHTMLElement {
         this.error = true;
       }
     } catch (e) {
-      console.error("Error loading seed details:", e);
       this.error = true;
     }
     this.searching = false;
@@ -69,7 +68,7 @@ export default class SeedStockDetailPage extends SuperBaseHTMLElement {
       return `
         <div class="p-8 text-center text-equator">
           <p>Seed not found or error loading details.</p>
-          <a href="/seeds" class="text-equator underline mt-4 inline-block">← Back to Seeds</a>
+          <a href="/seeds" class="inline-block mt-4 underline text-equator">← Back to Seeds</a>
         </div>
       `;
     }
@@ -87,25 +86,25 @@ export default class SeedStockDetailPage extends SuperBaseHTMLElement {
         : seed.sow_by || "Not specified";
 
     return `
-      <div class="max-w-4xl mx-auto p-4">
-        <a href="/seeds" class="text-equator hover:underline mb-4 inline-block">← Back to Seeds</a>
+      <div class="max-w-4xl p-4 mx-auto">
+        <a href="/seeds" class="inline-block mb-4 text-equator hover:underline">← Back to Seeds</a>
         
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+        <div class="grid grid-cols-1 gap-6 mt-4 md:grid-cols-2">
           ${
             imageUrl
               ? `
-            <div class="flex items-center justify-center bg-opacity-10 bg-equator rounded-lg p-4">
+            <div class="flex items-center justify-center p-4 border rounded-lg border-equator">
               <img 
                 src="${imageUrl}" 
                 alt="${displayName}" 
-                class="max-w-full h-auto rounded-lg shadow-lg"
+                class="h-auto max-w-full rounded-lg shadow-lg"
                 style="max-height: 400px;"
               />
             </div>
           `
               : `
-            <div class="flex items-center justify-center bg-opacity-10 bg-equator rounded-lg p-12">
-              <div class="text-center text-equator opacity-50">
+            <div class="flex items-center justify-center p-12 border rounded-lg border-equator">
+              <div class="text-center opacity-50 text-equator">
                 <svg class="w-24 h-24 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
@@ -121,7 +120,7 @@ export default class SeedStockDetailPage extends SuperBaseHTMLElement {
               ${
                 seed.category
                   ? `
-                <span class="inline-block mt-2 px-3 py-1 bg-equator bg-opacity-20 text-equator rounded-full text-sm">
+                <span class="inline-block px-3 py-1 mt-2 text-sm border rounded-full text-equator border-equator">
                   ${seed.category}
                 </span>
               `
@@ -129,21 +128,21 @@ export default class SeedStockDetailPage extends SuperBaseHTMLElement {
               }
             </div>
 
-            <div class="border-t border-equator pt-4">
-              <h3 class="text-lg font-semibold text-equator mb-3">Planting Information</h3>
+            <div class="pt-4 border-t border-equator">
+              <h3 class="mb-3 text-lg font-semibold text-equator">Planting Information</h3>
               
               <div class="space-y-2">
                 <div class="flex justify-between">
-                  <span class="text-equator opacity-75">Sow Period:</span>
-                  <span class="text-equator font-medium">${sowPeriod}</span>
+                  <span class="opacity-75 text-equator">Sow Period:</span>
+                  <span class="font-medium text-equator">${sowPeriod}</span>
                 </div>
                 
                 ${
                   seed.sow_by
                     ? `
                   <div class="flex justify-between">
-                    <span class="text-equator opacity-75">Sow By:</span>
-                    <span class="text-equator font-medium">${seed.sow_by}</span>
+                    <span class="opacity-75 text-equator">Sow By:</span>
+                    <span class="font-medium text-equator">${seed.sow_by}</span>
                   </div>
                 `
                     : ""
@@ -154,8 +153,8 @@ export default class SeedStockDetailPage extends SuperBaseHTMLElement {
             ${
               seed.source || seed.source_url
                 ? `
-              <div class="border-t border-equator pt-4">
-                <h3 class="text-lg font-semibold text-equator mb-3">Source</h3>
+              <div class="pt-4 border-t border-equator">
+                <h3 class="mb-3 text-lg font-semibold text-equator">Source</h3>
                 ${
                   seed.source
                     ? `
@@ -170,7 +169,7 @@ export default class SeedStockDetailPage extends SuperBaseHTMLElement {
                     href="${seed.source_url}" 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    class="text-equator hover:underline inline-flex items-center gap-1 mt-1"
+                    class="inline-flex items-center gap-1 mt-1 text-equator hover:underline"
                   >
                     Visit source
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -188,15 +187,15 @@ export default class SeedStockDetailPage extends SuperBaseHTMLElement {
             ${
               seed.notes
                 ? `
-              <div class="border-t border-equator pt-4">
-                <h3 class="text-lg font-semibold text-equator mb-3">Notes</h3>
-                <p class="text-equator whitespace-pre-wrap">${seed.notes}</p>
+              <div class="pt-4 border-t border-equator">
+                <h3 class="mb-3 text-lg font-semibold text-equator">Notes</h3>
+                <p class="whitespace-pre-wrap text-equator">${seed.notes}</p>
               </div>
             `
                 : ""
             }
 
-            <div class="border-t border-equator pt-4 text-sm text-equator opacity-50">
+            <div class="pt-4 text-sm border-t opacity-50 border-equator text-equator">
               <div>ID: ${seed.id}</div>
               ${
                 seed.created_at

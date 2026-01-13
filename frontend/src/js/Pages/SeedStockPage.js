@@ -45,13 +45,10 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
       this.shadowRoot?.querySelectorAll("[data-category-toggle]") ||
       this.querySelectorAll("[data-category-toggle]");
 
-    console.log("Attaching listeners to", buttons.length, "buttons");
-
     buttons.forEach(button => {
       button.addEventListener("click", e => {
         e.preventDefault();
         const category = button.getAttribute("data-category-toggle");
-        console.log("Button clicked for category:", category);
         this.toggleCategory(category);
       });
     });
@@ -86,7 +83,6 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
         this.seedsByCategory = newSeedsByCategory;
       }
     } catch (e) {
-      console.error("Error loading seed stock:", e);
       this.error = true;
     }
     this.searching = false;
@@ -96,16 +92,8 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
   }
 
   toggleCategory(category) {
-    console.log(
-      "Toggling category:",
-      category,
-      "Current:",
-      this.selectedCategory
-    );
     this.selectedCategory =
       this.selectedCategory === category ? null : category;
-    console.log("New selectedCategory:", this.selectedCategory);
-    this.requestUpdate();
 
     // Re-attach listeners after update
     setTimeout(() => this.attachCategoryListeners(), 100);
@@ -166,7 +154,7 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
         ${
           isExpanded
             ? `
-          <div class="bg-opacity-10 bg-equator">
+          <div class="ml-4 border-l-2 border-equator">
             ${seeds.map(seed => this.renderSeedItem(seed)).join("")}
           </div>
         `
