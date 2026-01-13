@@ -57,7 +57,7 @@ export default class SeedStockApi extends AuthenticatedApiBase {
   /**
    * Get all categories
    * @async
-   * @returns {Promise<{success: boolean, data: string[]}>}
+   * @returns {Promise<{success: boolean, categories: Array<{category: string, count: number}>}>}
    */
   async getCategories() {
     const url = "/api/seedstock/categories";

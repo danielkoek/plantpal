@@ -33,6 +33,18 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
   async connectedCallback() {
     super.connectedCallback();
     await this.loadSeedStock();
+    this.setupEventListeners();
+  }
+
+  setupEventListeners() {
+    // Use event delegation for category toggles
+    this.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-category-toggle]');
+      if (button) {
+        const category = button.getAttribute('data-category-toggle');
+        this.toggleCategory(category);
+      }
+    });
   }
 
   async loadSeedStock() {
@@ -40,8 +52,12 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
     try {
       // Get all categories
       const categoriesResponse = await this.seedStockApi.getCategories();
-      if (categoriesResponse?.success && categoriesResponse.data) {
-        this.categories = categoriesResponse.data;
+      if (categoriesResponse?.success && categoriesResponse.categories) {
+        // Extract category names from the response
+        this.categories = categoriesResponse.categories.map(c => c.category);
+
+        // Initialize seedsByCategory object
+        const newSeedsByCategory = {};
 
         // Load seeds for each category
         for (const category of this.categories) {
@@ -52,9 +68,12 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
             limit: 1000,
           });
           if (response?.success && response.data) {
-            this.seedsByCategory[category] = response.data;
+            newSeedsByCategory[category] = response.data;
           }
         }
+
+        // Update the reactive property once after all data is loaded
+        this.seedsByCategory = newSeedsByCategory;
       }
     } catch (e) {
       console.error("Error loading seed stock:", e);
@@ -110,7 +129,7 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
       <div class="border-b border-equator">
         <button 
           class="flex items-center justify-between w-full p-4 text-left transition-colors cursor-pointer hover:bg-opacity-80"
-          onclick="document.querySelector('seed-stock-page').toggleCategory('${category}')"
+          data-category-toggle="${category}"
         >
           <div class="flex items-center gap-3">
             <span class="text-equator transition-transform ${isExpanded ? "rotate-90" : ""}">▶</span>
@@ -142,7 +161,7 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
       `;
     }
 
-    if (this.categories.length === 0) {
+    if (this.categories?.length === 0) {
       return `
         <div class="p-8 text-center text-equator">
           <p>No seed stock available.</p>
@@ -152,7 +171,7 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
 
     return `
       <div class="max-w-4xl mx-auto">
-        ${this.categories.map(category => this.renderCategory(category)).join("")}
+        ${this.categories?.map(category => this.renderCategory(category)).join("")}
       </div>
     `;
   }
