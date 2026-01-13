@@ -126,7 +126,16 @@ app.post("/auth/google/token", async c => {
 });
 
 app.all("*", async c => {
-  return await c.env.ASSETS.fetch(c.req.url);
+  const response = await c.env.ASSETS.fetch(c.req.url);
+
+  // If asset not found (404), serve index.html for SPA routing
+  if (response.status === 404) {
+    const indexUrl = new URL(c.req.url);
+    indexUrl.pathname = "/index.html";
+    return await c.env.ASSETS.fetch(indexUrl.toString());
+  }
+
+  return response;
 });
 
 export default app;

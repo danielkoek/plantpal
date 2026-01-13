@@ -2,7 +2,7 @@ import { HTTPException } from "hono/http-exception";
 import { prettyJSON } from "hono/pretty-json";
 import { PlantInfo } from "./models/PlantInfo.mjs";
 import { PlantTags } from "./models/PlantTags.mjs";
-import { SeedStockApi } from "./models/SeedStock.mjs";
+import { SeedStockRoutes } from "./models/SeedStockRoutes.mjs";
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
 import { Users } from "./models/Users.mjs";
@@ -41,16 +41,18 @@ apiManager = PlantTags.AddTagDetails(apiManager, UnauthorizedInfo);
 apiManager = Users.GetAllUsers(apiManager, UnauthorizedInfo);
 apiManager = Users.AddUser(apiManager, UnauthorizedInfo);
 
-apiManager = SeedStockApi.GetAllSeedStock(apiManager);
-apiManager = SeedStockApi.GetSeedStockById(apiManager);
-apiManager = SeedStockApi.GetCategories(apiManager);
-apiManager = SeedStockApi.SearchSeedStock(apiManager);
-apiManager = SeedStockApi.GetSowingNow(apiManager);
-apiManager = SeedStockApi.ExportSeedStock(apiManager);
-apiManager = SeedStockApi.CreateSeedStock(apiManager, UnauthorizedInfo);
-apiManager = SeedStockApi.UpdateSeedStock(apiManager, UnauthorizedInfo);
-apiManager = SeedStockApi.DeleteSeedStock(apiManager, UnauthorizedInfo);
-apiManager = SeedStockApi.ImportSeedStock(apiManager, UnauthorizedInfo);
+// Register specific routes before parameterized routes
+apiManager = SeedStockRoutes.GetAllSeedStock(apiManager);
+apiManager = SeedStockRoutes.GetCategories(apiManager);
+apiManager = SeedStockRoutes.SearchSeedStock(apiManager);
+apiManager = SeedStockRoutes.GetSowingNow(apiManager);
+apiManager = SeedStockRoutes.ExportSeedStock(apiManager);
+apiManager = SeedStockRoutes.ImportSeedStock(apiManager, UnauthorizedInfo);
+// Parameterized routes must come after specific routes
+apiManager = SeedStockRoutes.GetSeedStockById(apiManager);
+apiManager = SeedStockRoutes.CreateSeedStock(apiManager, UnauthorizedInfo);
+apiManager = SeedStockRoutes.UpdateSeedStock(apiManager, UnauthorizedInfo);
+apiManager = SeedStockRoutes.DeleteSeedStock(apiManager, UnauthorizedInfo);
 
 apiManager.doc("/swagger.json", {
   openapi: "3.1.0",
