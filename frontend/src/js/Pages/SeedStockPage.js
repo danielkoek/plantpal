@@ -33,17 +33,27 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
   async connectedCallback() {
     super.connectedCallback();
     await this.loadSeedStock();
-    this.setupEventListeners();
   }
 
-  setupEventListeners() {
-    // Use event delegation for category toggles
-    this.addEventListener('click', (e) => {
-      const button = e.target.closest('[data-category-toggle]');
-      if (button) {
-        const category = button.getAttribute('data-category-toggle');
+  updated(changedProperties) {
+    super.updated(changedProperties);
+    this.attachCategoryListeners();
+  }
+
+  attachCategoryListeners() {
+    const buttons =
+      this.shadowRoot?.querySelectorAll("[data-category-toggle]") ||
+      this.querySelectorAll("[data-category-toggle]");
+
+    console.log("Attaching listeners to", buttons.length, "buttons");
+
+    buttons.forEach(button => {
+      button.addEventListener("click", e => {
+        e.preventDefault();
+        const category = button.getAttribute("data-category-toggle");
+        console.log("Button clicked for category:", category);
         this.toggleCategory(category);
-      }
+      });
     });
   }
 
@@ -80,11 +90,25 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
       this.error = true;
     }
     this.searching = false;
+
+    // Attach event listeners after rendering
+    setTimeout(() => this.attachCategoryListeners(), 100);
   }
 
   toggleCategory(category) {
+    console.log(
+      "Toggling category:",
+      category,
+      "Current:",
+      this.selectedCategory
+    );
     this.selectedCategory =
       this.selectedCategory === category ? null : category;
+    console.log("New selectedCategory:", this.selectedCategory);
+    this.requestUpdate();
+
+    // Re-attach listeners after update
+    setTimeout(() => this.attachCategoryListeners(), 100);
   }
 
   renderSeedItem(seed) {
@@ -135,7 +159,7 @@ export default class SeedStockPage extends SuperBaseHTMLElement {
             <span class="text-equator transition-transform ${isExpanded ? "rotate-90" : ""}">▶</span>
             <span class="text-lg font-semibold text-equator">${category}</span>
           </div>
-          <span class="px-3 py-1 text-sm rounded-full text-equator bg-opacity-20 bg-equator">
+          <span class="px-3 py-1 text-sm border rounded-full text-equator border-equator">
             ${seeds.length}
           </span>
         </button>
