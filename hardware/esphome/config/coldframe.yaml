@@ -1,0 +1,221 @@
+substitutions:
+  FRIENDLY_NAME: "Mini Epaper"
+  wifi_ssid: "Logcabin"
+  wifi_password: "claireanddaniel"
+esphome:
+  name: coldframe
+  friendly_name: Coldframe
+
+esp32:
+  board: seeed_xiao_esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+  level: DEBUG
+  baud_rate: 115200
+
+wifi:
+  ssid: ${wifi_ssid}
+  password: ${wifi_password}
+
+captive_portal:
+
+api:
+
+ota:
+
+web_server:
+  port: 80
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+# ======================
+# I2C
+# ======================
+i2c:
+  sda: GPIO22
+  scl: GPIO23
+  frequency: 50kHz
+
+# ======================
+# 1-Wire / Dallas
+# ======================
+one_wire:
+  - platform: gpio
+    pin: GPIO2
+
+sensor:
+  - platform: sht3xd
+    temperature:
+      name: "SHT3xD Temperature"
+    humidity:
+      name: "SHT3xD Humidity"
+  - platform: dallas_temp
+    address: 0x9233BED446E61C28
+    name: "Coldframe Temp 1"
+    resolution: 12
+    update_interval: 30s
+
+  - platform: dallas_temp
+    address: 0x6D0F81D446F75228
+    name: "Coldframe Temp 2"
+    resolution: 12
+    update_interval: 30s
+
+  - platform: dallas_temp
+    address: 0x225B1CD446DB1C28
+    name: "Coldframe Temp 3"
+    resolution: 12
+    update_interval: 30s
+
+  # ======================
+  # BME280
+  # ======================
+  - platform: bme280_i2c
+    address: 0x76
+    temperature:
+      name: "Temperature in the plastic box"
+      oversampling: 16x
+    pressure:
+      name: "Pressure in the plastic box"
+      oversampling: 16x
+    humidity:
+      name: "Humidity in the plastic box"
+      oversampling: 16x
+    update_interval: 60s
+
+  # ======================
+  # Pulse Counter (Fan RPM)
+  # ======================
+  - platform: pulse_counter
+    pin: GPIO0
+    name: "Coldframe Fan Speed"
+    unit_of_measurement: RPM
+    accuracy_decimals: 0
+    filters:
+      - multiply: 1.0
+    update_interval: 10s
+
+  - platform: wifi_signal
+    name: "Coldframe Wifi Signal"
+    update_interval: 60s
+
+  # ======================
+  # Template PID Telemetry
+  # ======================
+  - platform: template
+    name: "Coldframe p term"
+    unit_of_measurement: "%"
+    accuracy_decimals: 2
+
+  - platform: template
+    name: "Coldframe i term"
+    unit_of_measurement: "%"
+    accuracy_decimals: 2
+
+  - platform: template
+    name: "Coldframe d term"
+    unit_of_measurement: "%"
+    accuracy_decimals: 2
+
+  - platform: template
+    name: "Coldframe output value"
+    unit_of_measurement: "%"
+    accuracy_decimals: 2
+
+  - platform: template
+    name: "Coldframe error value"
+    accuracy_decimals: 2
+
+  - platform: template
+    name: "Coldframe is in deadband"
+    accuracy_decimals: 0
+
+  - platform: template
+    name: "Fan Speed (PWM Voltage)"
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+
+# ======================
+# Outputs (PWM)
+# ======================
+output:
+  - platform: ledc
+    pin: GPIO1
+    frequency: 25000 Hz
+    id: fan_pwm
+
+  - platform: ledc
+    pin: GPIO21
+    frequency: 1000 Hz
+    id: pump_pwm
+
+# ======================
+# Fans
+# ======================
+fan:
+  - platform: speed
+    name: "Manual Fan Speed"
+    output: fan_pwm
+    speed_count: 100
+
+  - platform: speed
+    name: "Manual Pump Speed"
+    output: pump_pwm
+    speed_count: 100
+
+# ======================
+# PID Climate (Fan)
+# ======================
+climate:
+  - platform: pid
+    name: "Fan Thermostat"
+    sensor: coldframe_temp_1
+    default_target_temperature: 18°C
+    heat_output: fan_pwm
+
+    control_parameters:
+      kp: 0.3
+      ki: 0.0015
+      kd: 0.0
+
+    deadband_parameters:
+      threshold_low: -1.0
+      threshold_high: 0.4
+      kp_multiplier: 0.0
+      ki_multiplier: 0.04
+      kd_multiplier: 0.0
+
+  # ======================
+  # Thermostat (Heat Mat)
+  # ======================
+  - platform: thermostat
+    name: "Heat matt"
+    sensor: coldframe_temp_1
+
+    heat_action:
+      - homeassistant.service:
+          service: switch.turn_on
+          data:
+            entity_id: switch.heat_mat
+
+    idle_action:
+      - homeassistant.service:
+          service: switch.turn_off
+          data:
+            entity_id: switch.heat_mat
+
+    min_idle_time: 30s
+    min_heating_off_time: 300s
+    min_heating_run_time: 300s
+    min_cooling_off_time: 30s
+    min_cooling_run_time: 30s
+
+    default_preset: HOME
+    preset:
+      - name: HOME
+        default_target_temperature_low: 15°C
+        default_target_temperature_high: 21°C
