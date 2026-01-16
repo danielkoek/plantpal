@@ -8,6 +8,48 @@ substitutions:
 esphome:
   name: solar-relay
   friendly_name: ${FRIENDLY_NAME}
+  on_boot:
+    priority: 600
+    then:
+      - logger.log: "Boot sequence: Reading sensors..."
+      - delay: 5s
+      - lambda: |-
+          if (!std::isnan(id(battery_voltage).state) && !std::isnan(id(sht45_temp).state)) {
+            ESP_LOGI("boot", "Sensors read - Battery: %.1fV, Temp: %.1f°C", id(battery_voltage).state, id(sht45_temp).state);
+          } else {
+            ESP_LOGW("boot", "Sensors not yet ready");
+          }
+      - logger.log: "Checking Home Assistant switches..."
+      - if:
+          condition:
+            binary_sensor.is_on: turn_off_deep_sleep_switch
+          then:
+            - logger.log: "turn_off_deep_sleep is ON - disabling deep sleep"
+            - deep_sleep.prevent: deep_sleep_ctrl
+          else:
+            - logger.log: "turn_off_deep_sleep is OFF"
+      - if:
+          condition:
+            binary_sensor.is_on: turn_on_light_switch
+          then:
+            - logger.log: "turn_on_light is ON"
+            - if:
+                condition:
+                  lambda: "return id(battery_voltage).state > 8.4;"
+                then:
+                  - logger.log: "Battery healthy - turning on light and preventing deep sleep"
+                  - switch.turn_on: coop_light
+                  - deep_sleep.prevent: deep_sleep_ctrl
+                else:
+                  - logger.log: "Battery too low - not turning on light"
+          else:
+            - logger.log: "turn_on_light is OFF - turning off light and allowing deep sleep if not prevented"
+            - switch.turn_off: coop_light
+            - if:
+                condition:
+                  binary_sensor.is_off: turn_off_deep_sleep_switch
+                then:
+                  - deep_sleep.allow: deep_sleep_ctrl
 
 esp32:
   board: seeed_xiao_esp32c3
@@ -24,10 +66,18 @@ ota:
       then:
         - deep_sleep.prevent: deep_sleep_ctrl
         - logger.log: "OTA started — deep sleep disabled"
-    on_end:
-      then:
-        - logger.log: "OTA finished — deep sleep will resume"
-        - deep_sleep.allow: deep_sleep_ctrl
+
+interval:
+  - interval: 30s
+    then:
+      - if:
+          condition:
+            and:
+              - binary_sensor.is_off: turn_off_deep_sleep_switch
+              - binary_sensor.is_off: turn_on_light_switch
+          then:
+            - logger.log: "Both switches OFF - allowing deep sleep"
+            - deep_sleep.allow: deep_sleep_ctrl
 
 wifi:
   ssid: ${wifi_ssid}
@@ -39,33 +89,18 @@ wifi:
 captive_portal:
 
 # --------------------
-# Time
+# Home Assistant Binary Sensors
 # --------------------
-time:
-  - platform: sntp
-    id: sntp_time
-    on_time:
-      # Turn on at 6:00 AM (if battery healthy)
-      - seconds: 0
-        minutes: 0
-        hours: 6
-        then:
-          - if:
-              condition:
-                lambda: "return id(battery_voltage).state > 9.6;"
-              then:
-                - switch.turn_on: coop_light
-                - logger.log: "Light ON - scheduled 6am"
-              else:
-                - logger.log: "Light skipped - battery too low"
+binary_sensor:
+  - platform: homeassistant
+    name: "Turn Off Deep Sleep"
+    id: turn_off_deep_sleep_switch
+    entity_id: input_boolean.turn_off_deep_sleep
 
-      # Turn off at 9:00 AM
-      - seconds: 0
-        minutes: 0
-        hours: 9
-        then:
-          - switch.turn_off: coop_light
-          - logger.log: "Light OFF - scheduled 9am"
+  - platform: homeassistant
+    name: "Turn On Light"
+    id: turn_on_light_switch
+    entity_id: input_boolean.turn_on_light
 
 # --------------------
 # I2C Bus
@@ -87,13 +122,6 @@ switch:
       mode:
         output: true
     id: coop_light
-    restore_mode: RESTORE_DEFAULT_OFF
-    internal: false
-    # Keep pin state during deep sleep
-    on_turn_on:
-      - lambda: gpio_hold_en((gpio_num_t)3);
-    on_turn_off:
-      - lambda: gpio_hold_dis((gpio_num_t)3);
 
 # --------------------
 # Sensors
@@ -103,15 +131,13 @@ sensor:
   - platform: sht4x
     temperature:
       name: "Coop Temperature"
+      id: sht45_temp
     humidity:
       name: "Coop Humidity"
-    update_interval: 5min
-
+      id: sht45_humidity
   # ---- INA3221 ----
   - platform: ina3221
     address: 0x40
-    update_interval: 5min
-
     channel_1:
       shunt_resistance: 0.1 ohm
       bus_voltage:
@@ -148,28 +174,11 @@ sensor:
         name: "Load Power"
         id: load_power
 
-  # ---- Energy ----
-  - platform: total_daily_energy
-    name: "Solar Energy Today"
-    power_id: solar_power
-    unit_of_measurement: "Wh"
-
-  - platform: total_daily_energy
-    name: "Battery Charge Energy Today"
-    power_id: battery_power
-    unit_of_measurement: "Wh"
-
-  - platform: total_daily_energy
-    name: "Load Energy Today"
-    power_id: load_power
-    unit_of_measurement: "Wh"
-
   # ---- Linear Battery SOC (3S Li-ion) ----
   - platform: template
     name: "Battery State of Charge"
     unit_of_measurement: "%"
     icon: mdi:battery
-    update_interval: 5min
     lambda: |-
       float v = id(battery_voltage).state;
 
@@ -189,5 +198,4 @@ sensor:
 # --------------------
 deep_sleep:
   id: deep_sleep_ctrl
-  run_duration: 30s # Enough time for WiFi connect, sensor reads, logic check
-  sleep_duration: 5min # Wake every 5min to check schedule and battery
+  sleep_duration: 5min
