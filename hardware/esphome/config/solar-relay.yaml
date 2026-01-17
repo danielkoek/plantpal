@@ -4,6 +4,7 @@ substitutions:
   SCL: GPIO7
   wifi_ssid: "Logcabin"
   wifi_password: "claireanddaniel"
+  BATTERY_LIGHT_MIN_VOLTAGE: 8.4
 
 esphome:
   name: solar-relay
@@ -28,6 +29,15 @@ ota:
 interval:
   - interval: 30s
     then:
+      - if:
+          condition:
+            and:
+              - api.connected
+              - binary_sensor.is_on: turn_on_light_switch
+              - lambda: "return id(battery_voltage).state > ${BATTERY_LIGHT_MIN_VOLTAGE};"
+          then:
+            - logger.log: "Interval: Light switch ON & battery OK — turning on light"
+            - switch.turn_on: coop_light
       - if:
           condition:
             and:
@@ -91,6 +101,13 @@ switch:
       mode:
         output: true
     id: coop_light
+    on_turn_on:
+      - if:
+          condition:
+            lambda: "return id(battery_voltage).state <= ${BATTERY_LIGHT_MIN_VOLTAGE};"
+          then:
+            - logger.log: "Battery low (<${BATTERY_LIGHT_MIN_VOLTAGE}V) — blocking light"
+            - switch.turn_off: coop_light
 
 # --------------------
 # Sensors
@@ -123,10 +140,10 @@ sensor:
         name: "Battery Voltage"
         id: battery_voltage
         on_value_range:
-          - below: 8.4 # Critical: 2.8V per cell
+          - below: ${BATTERY_LIGHT_MIN_VOLTAGE} # Critical: ~2.8V per cell
             then:
               - switch.turn_off: coop_light
-              - logger.log: "⚠️ Battery critically low — light turned off"
+              - logger.log: "⚠️ Battery critically low (<${BATTERY_LIGHT_MIN_VOLTAGE}V) — light turned off"
       current:
         name: "Battery Charge Current"
       power:
