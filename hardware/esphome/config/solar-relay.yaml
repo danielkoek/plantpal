@@ -8,48 +8,6 @@ substitutions:
 esphome:
   name: solar-relay
   friendly_name: ${FRIENDLY_NAME}
-  on_boot:
-    priority: 600
-    then:
-      - logger.log: "Boot sequence: Reading sensors..."
-      - delay: 5s
-      - lambda: |-
-          if (!std::isnan(id(battery_voltage).state) && !std::isnan(id(sht45_temp).state)) {
-            ESP_LOGI("boot", "Sensors read - Battery: %.1fV, Temp: %.1f°C", id(battery_voltage).state, id(sht45_temp).state);
-          } else {
-            ESP_LOGW("boot", "Sensors not yet ready");
-          }
-      - logger.log: "Checking Home Assistant switches..."
-      - if:
-          condition:
-            binary_sensor.is_on: turn_off_deep_sleep_switch
-          then:
-            - logger.log: "turn_off_deep_sleep is ON - disabling deep sleep"
-            - deep_sleep.prevent: deep_sleep_ctrl
-          else:
-            - logger.log: "turn_off_deep_sleep is OFF"
-      - if:
-          condition:
-            binary_sensor.is_on: turn_on_light_switch
-          then:
-            - logger.log: "turn_on_light is ON"
-            - if:
-                condition:
-                  lambda: "return id(battery_voltage).state > 8.4;"
-                then:
-                  - logger.log: "Battery healthy - turning on light and preventing deep sleep"
-                  - switch.turn_on: coop_light
-                  - deep_sleep.prevent: deep_sleep_ctrl
-                else:
-                  - logger.log: "Battery too low - not turning on light"
-          else:
-            - logger.log: "turn_on_light is OFF - turning off light and allowing deep sleep if not prevented"
-            - switch.turn_off: coop_light
-            - if:
-                condition:
-                  binary_sensor.is_off: turn_off_deep_sleep_switch
-                then:
-                  - deep_sleep.allow: deep_sleep_ctrl
 
 esp32:
   board: seeed_xiao_esp32c3
@@ -73,11 +31,12 @@ interval:
       - if:
           condition:
             and:
+              - api.connected
               - binary_sensor.is_off: turn_off_deep_sleep_switch
               - binary_sensor.is_off: turn_on_light_switch
           then:
-            - logger.log: "Both switches OFF - allowing deep sleep"
-            - deep_sleep.allow: deep_sleep_ctrl
+            - logger.log: "Both switches OFF - entering deep sleep"
+            - deep_sleep.enter: deep_sleep_ctrl
 
 wifi:
   ssid: ${wifi_ssid}
@@ -96,11 +55,21 @@ binary_sensor:
     name: "Turn Off Deep Sleep"
     id: turn_off_deep_sleep_switch
     entity_id: input_boolean.turn_off_deep_sleep
+    on_press:
+      - logger.log: "turn_off_deep_sleep is ON - preventing deep sleep"
+      - deep_sleep.prevent: deep_sleep_ctrl
 
   - platform: homeassistant
     name: "Turn On Light"
     id: turn_on_light_switch
     entity_id: input_boolean.turn_on_light
+    on_press:
+      - logger.log: "turn_on_light is ON - preventing deep sleep and turning on light"
+      - deep_sleep.prevent: deep_sleep_ctrl
+      - switch.turn_on: coop_light
+    on_release:
+      - logger.log: "turn_on_light is OFF - turning off light"
+      - switch.turn_off: coop_light
 
 # --------------------
 # I2C Bus
