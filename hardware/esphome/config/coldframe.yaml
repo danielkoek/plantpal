@@ -25,12 +25,26 @@ api:
 ota:
   - platform: esphome
 
-web_server:
-  port: 80
-
 time:
   - platform: homeassistant
     id: ha_time
+
+# ======================
+# DAY / NIGHT
+# ======================
+binary_sensor:
+  - platform: template
+    name: "Coldframe Daytime"
+    id: is_daytime
+    lambda: |-
+      auto t = id(ha_time).now();
+      return (t.hour >= 7 && t.hour < 19);
+
+  - platform: template
+    name: "Coldframe Condensation Risk"
+    lambda: |-
+      return id(sht3xd_humidity).state > 85 &&
+             id(coldframe_avg_temp).state < 15;
 
 # ======================
 # I2C
@@ -54,29 +68,30 @@ sensor:
       name: "SHT3xD Temperature"
     humidity:
       name: "SHT3xD Humidity"
+      id: sht3xd_humidity
 
   # ---- Dallas Sensors ----
   - platform: dallas_temp
     address: 0x9233BED446E61C28
-    name: "Coldframe Temp 1"
+    name: "Coldframe Outside on the ground"
     resolution: 12
     update_interval: 30s
 
   - platform: dallas_temp
     address: 0x6D0F81D446F75228
-    name: "Coldframe Temp 2"
+    name: "Coldframe Left top"
     id: coldframe_temp_2
     resolution: 12
     update_interval: 30s
 
   - platform: dallas_temp
     address: 0x225B1CD446DB1C28
-    name: "Coldframe Temp 3"
+    name: "Coldframe Right bottom"
     id: coldframe_temp_3
     resolution: 12
     update_interval: 30s
 
-  # ---- Average Temperature (Temp 2 + Temp 3) ----
+  # ---- Average Temperature ----
   - platform: template
     name: "Coldframe Average Temperature"
     id: coldframe_avg_temp
@@ -96,13 +111,10 @@ sensor:
     address: 0x76
     temperature:
       name: "Temperature in the plastic box"
-      oversampling: 16x
     pressure:
       name: "Pressure in the plastic box"
-      oversampling: 16x
     humidity:
       name: "Humidity in the plastic box"
-      oversampling: 16x
     update_interval: 60s
 
   # ---- Fan RPM ----
@@ -110,15 +122,24 @@ sensor:
     pin: GPIO0
     name: "Coldframe Fan Speed"
     unit_of_measurement: RPM
+    update_interval: 20s
+
+  # ---- Fan PWM Level ----
+  - platform: template
+    name: "Coldframe Fan Level"
+    id: fan_level
+    unit_of_measurement: "%"
     accuracy_decimals: 0
-    update_interval: 10s
+    update_interval: 20s
+    lambda: |-
+      return id(fan_pwm).get_state() * 100.0;
 
   - platform: wifi_signal
     name: "Coldframe Wifi Signal"
     update_interval: 60s
 
 # ======================
-# PWM Outputs
+# PWM OUTPUT
 # ======================
 output:
   - platform: ledc
@@ -127,7 +148,7 @@ output:
     id: fan_pwm
 
 # ======================
-# Fan (Manual + PID Controlled)
+# FAN (single fan, dual role)
 # ======================
 fan:
   - platform: speed
@@ -137,39 +158,84 @@ fan:
     speed_count: 100
 
 # ======================
-# PID Climate (COOLING ONLY)
+# FAN COOLING WITH HUMIDITY CONTROL
 # ======================
 climate:
-  - platform: pid
-    name: "Fan Cooling PID"
+  - platform: thermostat
+    name: "Fan Cooling"
+    id: fan_cooling
     sensor: coldframe_avg_temp
-    default_target_temperature: 18°C
-    heat_output: fan_pwm # Used as cooling output
+    humidity_sensor: sht3xd_humidity
 
-    control_parameters:
-      kp: 0.3
-      ki: 0.0015
-      kd: 0.0
+    cool_action:
+      - if:
+          condition:
+            binary_sensor.is_on: is_daytime
+          then:
+            # Daytime cooling based on temperature
+            - output.set_level:
+                id: fan_pwm
+                level: !lambda |-
+                  float temp_diff = id(coldframe_avg_temp).state - id(fan_cooling).target_temperature_high;
+                  if (temp_diff <= 0) return 0;
+                  return min(1.0f, temp_diff * 0.3f);
+          else:
+            # Night: no cooling
+            - output.set_level:
+                id: fan_pwm
+                level: 0%
 
-    deadband_parameters:
-      threshold_low: -1.0
-      threshold_high: 0.4
-      kp_multiplier: 0.0
-      ki_multiplier: 0.04
-      kd_multiplier: 0.0
+    dry_action:
+      - if:
+          condition:
+            and:
+              - binary_sensor.is_on: is_daytime
+              - lambda: "return id(sht3xd_humidity).state > 80.0;"
+          then:
+            # Daytime humidity control: gentle circulation
+            - output.set_level:
+                id: fan_pwm
+                level: 20%
+          else:
+            # Night or low humidity: no drying
+            - output.set_level:
+                id: fan_pwm
+                level: 0%
 
-  # ======================
-  # Thermostat (HEATING ONLY)
+    idle_action:
+      - output.set_level:
+          id: fan_pwm
+          level: 0%
+
+    min_idle_time: 30s
+    min_cooling_off_time: 30s
+    min_cooling_run_time: 30s
+
+    default_preset: COOL
+    preset:
+      - name: COOL
+        mode: COOL
+        default_target_temperature_high: 18°C
+      - name: DRY
+        mode: DRY
+        default_target_temperature_high: 18°C
+  # HEAT MAT (RESTRAINED)
   # ======================
   - platform: thermostat
     name: "Heat matt"
     sensor: coldframe_avg_temp
 
     heat_action:
-      - homeassistant.service:
-          service: switch.turn_on
-          data:
-            entity_id: switch.heat_mat
+      - if:
+          condition:
+            and:
+              - binary_sensor.is_off: is_daytime
+              - lambda: "return id(coldframe_avg_temp).state < 11.0;"
+          then:
+            - homeassistant.service:
+                service: switch.turn_on
+                data:
+                  entity_id: switch.heat_mat
 
     idle_action:
       - homeassistant.service:
@@ -180,14 +246,8 @@ climate:
     min_idle_time: 30s
     min_heating_off_time: 300s
     min_heating_run_time: 300s
-
-    # Cooling explicitly disabled
-    cool_action: []
-    min_cooling_off_time: 0s
-    min_cooling_run_time: 0s
-
     default_preset: HOME
     preset:
       - name: HOME
-        default_target_temperature_low: 15°C
-        default_target_temperature_high: 21°C
+        mode: HEAT
+        default_target_temperature_low: 10°C
