@@ -119,20 +119,19 @@ sensor:
 
   # ---- Fan RPM ----
   - platform: pulse_counter
-    pin: GPIO0
+    pin:
+      number: GPIO0
+      mode:
+        input: true
+        pullup: true
     name: "Coldframe Fan Speed"
     unit_of_measurement: RPM
-    update_interval: 20s
-
-  # ---- Fan PWM Level ----
-  - platform: template
-    name: "Coldframe Fan Level"
-    id: fan_level
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    update_interval: 20s
-    lambda: |-
-      return id(fan_pwm).get_state() * 100.0;
+    filters:
+      - multiply: 0.5
+    count_mode:
+      rising_edge: INCREMENT
+      falling_edge: DISABLE
+    update_interval: 5s
 
   - platform: wifi_signal
     name: "Coldframe Wifi Signal"
@@ -195,7 +194,8 @@ climate:
             # Daytime humidity control: gentle circulation
             - output.set_level:
                 id: fan_pwm
-                level: 20%
+                # set to 25% since 20% will be 0, (noctua fans)
+                level: 25%
           else:
             # Night or low humidity: no drying
             - output.set_level:
