@@ -69,6 +69,27 @@ sensor:
     humidity:
       name: "SHT3xD Humidity"
       id: sht3xd_humidity
+      on_value:
+        - if:
+            condition:
+              and:
+                - lambda: "return x > 80.0;"
+                - binary_sensor.is_on: is_daytime
+            then:
+              # Humidity control: gentle circulation (daytime only)
+              - output.set_level:
+                  id: fan_pwm
+                  # set to 25% since 20% will be 0, (noctua fans)
+                  level: 25%
+            else:
+              - if:
+                  condition:
+                    lambda: "return id(fan_cooling).action != climate::CLIMATE_ACTION_COOLING;"
+                  then:
+                    # Humidity below threshold: no drying needed (but don't interfere with cooling)
+                    - output.set_level:
+                        id: fan_pwm
+                        level: 0%
 
   # ---- Dallas Sensors ----
   - platform: dallas_temp
@@ -167,40 +188,15 @@ climate:
     humidity_sensor: sht3xd_humidity
 
     cool_action:
-      - if:
-          condition:
-            binary_sensor.is_on: is_daytime
-          then:
-            # Daytime cooling based on temperature
-            - output.set_level:
-                id: fan_pwm
-                level: !lambda |-
-                  float temp_diff = id(coldframe_avg_temp).state - id(fan_cooling).target_temperature_high;
-                  if (temp_diff <= 0) return 0;
-                  return min(1.0f, temp_diff * 0.3f);
-          else:
-            # Night: no cooling
-            - output.set_level:
-                id: fan_pwm
-                level: 0%
-
-    dry_action:
-      - if:
-          condition:
-            and:
-              - binary_sensor.is_on: is_daytime
-              - lambda: "return id(sht3xd_humidity).state > 80.0;"
-          then:
-            # Daytime humidity control: gentle circulation
-            - output.set_level:
-                id: fan_pwm
-                # set to 25% since 20% will be 0, (noctua fans)
-                level: 25%
-          else:
-            # Night or low humidity: no drying
-            - output.set_level:
-                id: fan_pwm
-                level: 0%
+      # Cooling based on temperature (25% min, 100% max)
+      - output.set_level:
+          id: fan_pwm
+          level: !lambda |-
+            float temp_diff = id(coldframe_avg_temp).state - id(fan_cooling).target_temperature_high;
+            if (temp_diff <= 0) return 0;
+            // Map 0-10°C over target to 25%-100% fan speed
+            float speed = 0.25 + (temp_diff / 10.0) * 0.75;
+            return min(1.0f, speed);
 
     idle_action:
       - output.set_level:
@@ -215,9 +211,6 @@ climate:
     preset:
       - name: COOL
         mode: COOL
-        default_target_temperature_high: 18°C
-      - name: DRY
-        mode: DRY
         default_target_temperature_high: 18°C
   # HEAT MAT (RESTRAINED)
   # ======================
