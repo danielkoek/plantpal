@@ -1,10 +1,5 @@
 {
   "files.associations": {
-    "*.html": "html",
-    "*.mdx": "mdx",
-    "*.tail": "css",
-    "ostream": "cpp"
-  },
-  "javascript.preferences.importModuleSpecifierEnding": "js",
-  "typescript.preferences.importModuleSpecifierEnding": "js"
+    "*.yaml": "esphome"
+  }
 }

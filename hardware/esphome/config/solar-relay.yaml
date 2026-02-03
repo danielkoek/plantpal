@@ -4,7 +4,7 @@ substitutions:
   SCL: GPIO7
   wifi_ssid: "Logcabin"
   wifi_password: "claireanddaniel"
-  BATTERY_LIGHT_MIN_VOLTAGE: 8.4
+  BATTERY_LIGHT_MIN_VOLTAGE: 10.1
 
 esphome:
   name: solar-relay
@@ -51,11 +51,11 @@ interval:
 wifi:
   ssid: ${wifi_ssid}
   password: ${wifi_password}
-  ap:
-    ssid: "${FRIENDLY_NAME} Fallback"
-    password: "fallback123"
-
-captive_portal:
+  manual_ip:
+    static_ip: 192.168.1.213
+    gateway: 192.168.1.1
+    subnet: 255.255.255.0
+  fast_connect: true
 
 # --------------------
 # Home Assistant Binary Sensors
@@ -130,15 +130,23 @@ sensor:
         name: "Solar Voltage"
       current:
         name: "Solar Current"
+        filters:
+          - multiply: -1
       power:
         name: "Solar Power"
         id: solar_power
+        filters:
+          - multiply: -1
 
     channel_2:
       shunt_resistance: 0.1 ohm
       bus_voltage:
         name: "Battery Voltage"
         id: battery_voltage
+        on_value:
+          - sensor.template.publish:
+              id: battery_soc
+              state: !lambda "return (x - 9.0) / (12.6 - 9.0) * 100.0;"
         on_value_range:
           - below: ${BATTERY_LIGHT_MIN_VOLTAGE} # Critical: ~2.8V per cell
             then:
@@ -146,9 +154,13 @@ sensor:
               - logger.log: "⚠️ Battery critically low (<${BATTERY_LIGHT_MIN_VOLTAGE}V) — light turned off"
       current:
         name: "Battery Charge Current"
+        filters:
+          - multiply: -1
       power:
         name: "Battery Power"
         id: battery_power
+        filters:
+          - multiply: -1
 
     channel_3:
       shunt_resistance: 0.1 ohm
@@ -163,22 +175,10 @@ sensor:
   # ---- Linear Battery SOC (3S Li-ion) ----
   - platform: template
     name: "Battery State of Charge"
+    id: battery_soc
     unit_of_measurement: "%"
     icon: mdi:battery
-    lambda: |-
-      float v = id(battery_voltage).state;
-
-      const float v_min = 9.0;
-      const float v_max = 12.6;
-
-      if (v <= v_min) return 0;
-      if (v >= v_max) return 100;
-
-      return (v - v_min) / (v_max - v_min) * 100.0;
-    filters:
-      - sliding_window_moving_average:
-          window_size: 3
-          send_every: 1
+    update_interval: never
 # --------------------
 # Deep Sleep (power saving)
 # --------------------
