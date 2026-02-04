@@ -76,11 +76,15 @@ sensor:
                 - lambda: "return x > 80.0;"
                 - binary_sensor.is_on: is_daytime
             then:
-              # Humidity control: gentle circulation (daytime only)
+              # Humidity control: dynamic speed based on humidity (daytime only)
               - output.set_level:
                   id: fan_pwm
-                  # set to 25% since 20% will be 0, (noctua fans)
-                  level: 25%
+                  level: !lambda |-
+                    // Scale from 25% at 80% humidity to 100% at 100% humidity
+                    float humidity = x;
+                    if (humidity <= 80.0) return 0.25;
+                    if (humidity >= 100.0) return 1.0;
+                    return 0.25 + ((humidity - 80.0) / 20.0) * 0.75;
             else:
               - if:
                   condition:
