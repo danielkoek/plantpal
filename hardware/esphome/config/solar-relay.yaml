@@ -140,6 +140,7 @@ binary_sensor:
     on_release:
       - logger.log: "turn_on_light is OFF - turning off light"
       - switch.turn_off: coop_light
+      - deep_sleep.enter: deep_sleep_ctrl
 
 # --------------------
 # I2C Bus
