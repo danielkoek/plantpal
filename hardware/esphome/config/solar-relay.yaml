@@ -10,6 +10,85 @@ esphome:
   name: solar-relay
   friendly_name: ${FRIENDLY_NAME}
 
+  on_boot:
+    priority: 700
+    then:
+      # Update all sensors first
+      - component.update: sht45_env
+      - component.update: measure_electricity
+      - delay: 500ms
+
+      # Log current state
+      - logger.log:
+          level: INFO
+          format: "Battery: %.2f V (%.0f %%), Solar: %.1f W, Load: %.1f W, Temp: %.1f °C"
+          args:
+            - "id(battery_voltage).state"
+            - "id(battery_soc).state"
+            - "id(solar_power).state"
+            - "id(load_power).state"
+            - "id(sht45_temp).state"
+
+      # Try to bring up Wi-Fi
+      - wait_until:
+          condition:
+            wifi.connected:
+          timeout: 10s
+
+      # If Wi-Fi connected, try API and evaluate HA switches
+      - if:
+          condition: wifi.connected
+          then:
+            # Try API connection
+            - wait_until:
+                condition: api.connected
+                timeout: 5s
+
+            # If API connected, check HA switches and handle logic
+            - if:
+                condition: api.connected
+                then:
+                  - delay: 1s # Give HA sensors time to update
+
+                  # Check if light should be on
+                  - if:
+                      condition:
+                        and:
+                          - binary_sensor.is_on: turn_on_light_switch
+                          - lambda: "return id(battery_voltage).state > ${BATTERY_LIGHT_MIN_VOLTAGE};"
+                      then:
+                        - logger.log: "Light switch ON & battery OK — turning on light"
+                        - switch.turn_on: coop_light
+
+                  # Check if we should skip deep sleep (keep awake for OTA or manual control)
+                  - if:
+                      condition:
+                        binary_sensor.is_on: turn_off_deep_sleep_switch
+                      then:
+                        - logger.log: "Deep sleep disabled by HA switch — staying awake"
+                        - deep_sleep.prevent: deep_sleep_ctrl
+                        - delay: 45s # Stay awake for OTA opportunity
+                      else:
+                        # Both switches off = enter deep sleep
+                        - if:
+                            condition:
+                              binary_sensor.is_off: turn_on_light_switch
+                            then:
+                              - logger.log: "Both switches OFF — entering deep sleep"
+                              - deep_sleep.enter: deep_sleep_ctrl
+                            else:
+                              # Light is on, stay awake
+                              - logger.log: "Light is ON — staying awake"
+                              - delay: 45s
+                else:
+                  # API not connected, stay awake briefly for retry
+                  - logger.log: "API not connected — staying awake briefly"
+                  - delay: 30s
+          else:
+            # Wi-Fi not connected, enter deep sleep to save power
+            - logger.log: "Wi-Fi not connected — entering deep sleep"
+            - deep_sleep.enter: deep_sleep_ctrl
+
 esp32:
   board: seeed_xiao_esp32c3
   framework:
@@ -25,28 +104,6 @@ ota:
       then:
         - deep_sleep.prevent: deep_sleep_ctrl
         - logger.log: "OTA started — deep sleep disabled"
-
-interval:
-  - interval: 30s
-    then:
-      - if:
-          condition:
-            and:
-              - api.connected
-              - binary_sensor.is_on: turn_on_light_switch
-              - lambda: "return id(battery_voltage).state > ${BATTERY_LIGHT_MIN_VOLTAGE};"
-          then:
-            - logger.log: "Interval: Light switch ON & battery OK — turning on light"
-            - switch.turn_on: coop_light
-      - if:
-          condition:
-            and:
-              - api.connected
-              - binary_sensor.is_off: turn_off_deep_sleep_switch
-              - binary_sensor.is_off: turn_on_light_switch
-          then:
-            - logger.log: "Both switches OFF - entering deep sleep"
-            - deep_sleep.enter: deep_sleep_ctrl
 
 wifi:
   ssid: ${wifi_ssid}
@@ -118,6 +175,8 @@ switch:
 sensor:
   # ---- SHT45 ----
   - platform: sht4x
+    update_interval: never
+    id: sht45_env
     temperature:
       name: "Coop Temperature"
       id: sht45_temp
@@ -127,6 +186,8 @@ sensor:
   # ---- INA3221 ----
   - platform: ina3221
     address: 0x40
+    id: measure_electricity
+    update_interval: never
     channel_1:
       shunt_resistance: 0.1 ohm
       bus_voltage:
@@ -140,7 +201,6 @@ sensor:
         id: solar_power
         filters:
           - multiply: -1
-
     channel_2:
       shunt_resistance: 0.1 ohm
       bus_voltage:
@@ -187,4 +247,4 @@ sensor:
 # --------------------
 deep_sleep:
   id: deep_sleep_ctrl
-  sleep_duration: 5min
+  sleep_duration: 20min
