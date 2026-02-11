@@ -125,9 +125,6 @@ binary_sensor:
     name: "Turn Off Deep Sleep"
     id: turn_off_deep_sleep_switch
     entity_id: input_boolean.turn_off_deep_sleep
-    on_press:
-      - logger.log: "turn_off_deep_sleep is ON - preventing deep sleep"
-      - deep_sleep.prevent: deep_sleep_ctrl
 
   - platform: homeassistant
     name: "Turn On Light"
@@ -148,7 +145,7 @@ binary_sensor:
 i2c:
   sda: ${SDA}
   scl: ${SCL}
-  scan: true
+  scan: false
   frequency: 400kHz
 
 # --------------------
@@ -176,7 +173,7 @@ switch:
 sensor:
   # ---- SHT45 ----
   - platform: sht4x
-    update_interval: never
+    update_interval: 60s
     id: sht45_env
     temperature:
       name: "Coop Temperature"
@@ -188,7 +185,7 @@ sensor:
   - platform: ina3221
     address: 0x40
     id: measure_electricity
-    update_interval: never
+    update_interval: 60s
     channel_1:
       shunt_resistance: 0.1 ohm
       bus_voltage:
@@ -243,6 +240,23 @@ sensor:
     unit_of_measurement: "%"
     icon: mdi:battery
     update_interval: never
+
+# --------------------
+# Periodic Sleep Re-evaluation
+# --------------------
+interval:
+  - interval: 60s
+    then:
+      # Periodically check if we should enter sleep mode
+      - if:
+          condition:
+            and:
+              - binary_sensor.is_off: turn_on_light_switch
+              - binary_sensor.is_off: turn_off_deep_sleep_switch
+          then:
+            - logger.log: "Periodic check: both switches OFF — entering deep sleep"
+            - deep_sleep.enter: deep_sleep_ctrl
+
 # --------------------
 # Deep Sleep (power saving)
 # --------------------
