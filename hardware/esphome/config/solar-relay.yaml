@@ -251,6 +251,8 @@ interval:
       - if:
           condition:
             and:
+              # make sure the api is connected before evaluating HA switches, otherwise we might sleep while HA is still starting up
+              - api.connected
               - binary_sensor.is_off: turn_on_light_switch
               - binary_sensor.is_off: turn_off_deep_sleep_switch
           then:
