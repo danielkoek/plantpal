@@ -5,7 +5,7 @@ substitutions:
   wifi_ssid: "Logcabin"
   wifi_password: "claireanddaniel"
   BATTERY_LIGHT_MIN_VOLTAGE: 10.1
-
+  sleep_for: 20min
 esphome:
   name: solar-relay
   friendly_name: ${FRIENDLY_NAME}
@@ -264,4 +264,4 @@ interval:
 # --------------------
 deep_sleep:
   id: deep_sleep_ctrl
-  sleep_duration: 20min
+  sleep_duration: ${sleep_for}
