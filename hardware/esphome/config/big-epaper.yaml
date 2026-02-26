@@ -25,11 +25,6 @@ wifi:
   reboot_timeout: 15min
   fast_connect: true
 
-script:
-  - id: update_display
-    then:
-      - component.update: my_display
-
 time:
   - platform: homeassistant
     id: homeassistant_time
@@ -37,55 +32,92 @@ time:
       # Update display every minute when seconds = 0
       - seconds: 0
         then:
-          - component.update: my_display
+          - component.update: epaper
 
-text_sensor:
+sensor:
   - platform: homeassistant
-    name: "Inside Temperature"
-    entity_id: sensor.inside_temperature
     id: inside_temp
+    entity_id: sensor.inside_temperature
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper
   - platform: homeassistant
-    name: "Inside Humidity"
-    entity_id: sensor.inside_humidity
     id: inside_humi
+    entity_id: sensor.inside_humidity
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper
   - platform: homeassistant
-    name: "Outside Temperature"
-    entity_id: sensor.outside_temperature
     id: outside_temp
+    entity_id: sensor.outside_temperature
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper
   - platform: homeassistant
-    name: "Outside Humidity"
-    entity_id: sensor.outside_humidity
     id: outside_humi
+    entity_id: sensor.outside_humidity
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper
   - platform: homeassistant
-    name: "Coldframe Temperature"
-    entity_id: sensor.coldframe_sht3xd_temperature
     id: coldframe_temp
+    entity_id: sensor.coldframe_sht3xd_temperature
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper
   - platform: homeassistant
-    name: "Coldframe Humidity"
-    entity_id: sensor.coldframe_sht3xd_humidity
     id: coldframe_humi
+    entity_id: sensor.coldframe_sht3xd_humidity
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper
   - platform: homeassistant
-    name: "Coldframe Fan Speed"
-    entity_id: sensor.coldframe_coldframe_fan_speed
     id: coldframe_fan_speed
+    entity_id: sensor.coldframe_coldframe_fan_speed
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper
   - platform: homeassistant
-    name: "Coop Temperature"
-    entity_id: sensor.solar_relay_coop_temperature
     id: coop_temp
+    entity_id: sensor.solar_relay_coop_temperature
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper
   - platform: homeassistant
-    name: "Coop Humidity"
-    entity_id: sensor.solar_relay_coop_humidity
     id: coop_humi
+    entity_id: sensor.solar_relay_coop_humidity
+    internal: true
+    on_value:
+      then:
+        - component.update: epaper
+  - platform: max17043
+    id: max17043_id
+    battery_voltage:
+      name: "Battery Voltage"
+      id: battery_voltage
+    battery_level:
+      name: "Battery Level"
+      id: battery_level
+    update_interval: 60s
 
 binary_sensor:
   - platform: homeassistant
-    name: "Coldframe Fan Status"
-    entity_id: binary_sensor.coldframe_cooling
     id: coldframe_fan_on
+    entity_id: binary_sensor.coldframe_cooling
+    internal: true
+
   - platform: homeassistant
-    name: "Light Status"
-    entity_id: switch.solar_relay_hen_coop_light
     id: light_on
+    entity_id: switch.solar_relay_hen_coop_light
+    internal: true
 
 font:
   - file: "gfonts://Inter@700"
@@ -126,24 +158,13 @@ i2c:
   scl: GPIO7
   scan: true
 
-sensor:
-  - platform: max17043
-    id: max17043_id
-    battery_voltage:
-      name: "Battery Voltage"
-      id: battery_voltage
-    battery_level:
-      name: "Battery Level"
-      id: battery_level
-    update_interval: 60s
-
 spi:
   clk_pin: GPIO8
   mosi_pin: GPIO10
 
 display:
   - platform: waveshare_epaper
-    id: my_display
+    id: epaper
     cs_pin: GPIO3
     dc_pin: GPIO5
     busy_pin:
@@ -182,4 +203,8 @@ display:
       it.printf(420, 180, id(sensor_font), "HENHOUSE");
       it.printf(420, 210, id(data_font), "%.1f°C", id(coop_temp).state);
       it.printf(420, 250, id(sensor_font), "Humidity: %.0f%%", id(coop_humi).state);
-      it.printf(420, 280, id(sensor_font), "Light: %s", id(light_on).state ? "ON" : "OFF");
+      if (id(light_on).has_state()) {
+        it.printf(420, 280, id(sensor_font), "Light: %s", id(light_on).state ? "ON" : "OFF");
+      } else {
+        it.print(420, 280, id(sensor_font), "Light: N/A");
+      }
