@@ -94,37 +94,14 @@ binary_sensor:
 
 font:
   - file: "gfonts://Inter@700"
-    id: font1
-    size: 24
+    id: data_font
+    size: 30
+  - file: "gfonts://Inter@400"
+    id: sensor_font
+    size: 22
   - file: "gfonts://Inter@700"
     id: web_font
     size: 20
-  - file: "gfonts://Inter@700"
-    id: data_font
-    size: 30
-  - file: "gfonts://Inter@700"
-    id: sensor_font
-    size: 22
-  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/master/fonts/materialdesignicons-webfont.ttf"
-    id: font_mdi_large
-    size: 200
-    glyphs: &mdi-weather-glyphs
-      - "\U000F050F" # Thermometer
-      - "\U000F058E" # Humidity
-      - "\U000F059D" # Wind speed
-      - "\U000F0D60" # Atmospheric pressure
-      - "\U000F0590" # Cloudy weather
-      - "\U000F0596" # Rainy weather
-      - "\U000F0598" # Snowy weather
-      - "\U000F0599" # Sunny weather
-  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/master/fonts/materialdesignicons-webfont.ttf"
-    id: font_weather
-    size: 200
-    glyphs: *mdi-weather-glyphs
-  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/master/fonts/materialdesignicons-webfont.ttf"
-    id: img_font_sensor
-    size: 70
-    glyphs: *mdi-weather-glyphs
 
 i2c:
   sda: GPIO6
@@ -148,36 +125,57 @@ display:
     update_interval: 50s
     full_update_every: 30
     lambda: |-
-      // Battery indicator top right
-      it.printf(700, 5, id(web_font), TextAlign::TOP_RIGHT, "%.0f%% (%.2fV)", id(battery_level).state, id(battery_voltage).state);
-
-      // Current time and date at top center
+      // Small date in top left with dashes
       auto time_now = id(homeassistant_time).now();
-      it.printf(400, 5, id(data_font), TextAlign::TOP_CENTER, "%02d.%02d.%04d %02d:%02d", 
-        time_now.day_of_month, time_now.month, time_now.year, time_now.hour, time_now.minute);
+      it.printf(10, 5, id(sensor_font), "%02d-%02d-%04d", 
+        time_now.day_of_month, time_now.month, time_now.year);
 
-      // Inside conditions (left side)
-      it.printf(20, 60, id(sensor_font), "INSIDE");
-      it.printf(20, 90, id(data_font), "%.1f°C", id(inside_temp).state);
-      it.printf(20, 130, id(sensor_font), "Humidity: %.0f%%", id(inside_humi).state);
+      // Time bold in the middle
+      it.printf(400, 8, id(data_font), TextAlign::TOP_CENTER, "%02d:%02d", 
+        time_now.hour, time_now.minute);
 
-      // Outside conditions (right side)
-      it.printf(420, 60, id(sensor_font), "OUTSIDE");
-      it.printf(420, 90, id(data_font), "%.1f°C", id(outside_temp).state);
-      it.printf(420, 130, id(sensor_font), "Humidity: %.0f%%", id(outside_humi).state);
+      // Battery indicator top right
+      it.printf(790, 5, id(web_font), TextAlign::TOP_RIGHT, "%.0f%%", id(battery_level).state);
 
-      // Coldframe section (left, middle)
-      it.printf(20, 180, id(sensor_font), "COLDFRAME");
-      it.printf(20, 210, id(data_font), "%.1f°C", id(coldframe_temp).state);
-      it.printf(20, 240, id(sensor_font), "Humidity: %.0f%%", id(coldframe_humi).state);
-      it.printf(20, 270, id(sensor_font), "Fan: %.0f RPM", id(coldframe_fan_speed).state);
+      // Thick line under the time
+      it.line(10, 41, 790, 41);
+      it.line(10, 42, 790, 42);
+      it.line(10, 43, 790, 43);
 
-      // Henhouse section (right, middle)
-      it.printf(420, 180, id(sensor_font), "HENHOUSE");
-      it.printf(420, 210, id(data_font), "%.1f°C", id(coop_temp).state);
-      it.printf(420, 250, id(sensor_font), "Humidity: %.0f%%", id(coop_humi).state);
+      // ===== TOP LEFT: INSIDE =====
+      it.printf(200, 55, id(data_font), TextAlign::TOP_CENTER, "Inside");
+      it.line(150, 83, 250, 83);
+      it.line(150, 84, 250, 84);
+      it.line(150, 85, 250, 85);
+      it.printf(200, 90, id(data_font), TextAlign::TOP_CENTER, "%.1f°C", id(inside_temp).state);
+      it.printf(200, 130, id(sensor_font), TextAlign::TOP_CENTER, "%.0f%% RH", id(inside_humi).state);
+
+      // ===== TOP RIGHT: OUTSIDE =====
+      it.printf(600, 55, id(data_font), TextAlign::TOP_CENTER, "Outside");
+      it.line(550, 83, 650, 83);
+      it.line(550, 84, 650, 84);
+      it.line(550, 85, 650, 85);
+      it.printf(600, 90, id(data_font), TextAlign::TOP_CENTER, "%.1f°C", id(outside_temp).state);
+      it.printf(600, 130, id(sensor_font), TextAlign::TOP_CENTER, "%.0f%% RH", id(outside_humi).state);
+
+      // ===== BOTTOM LEFT: COLDFRAME =====
+      it.printf(200, 200, id(data_font), TextAlign::TOP_CENTER, "Coldframe");
+      it.line(130, 228, 270, 228);
+      it.line(130, 229, 270, 229);
+      it.line(130, 230, 270, 230);
+      it.printf(200, 235, id(data_font), TextAlign::TOP_CENTER, "%.1f°C", id(coldframe_temp).state);
+      it.printf(200, 275, id(sensor_font), TextAlign::TOP_CENTER, "%.0f%% RH", id(coldframe_humi).state);
+      it.printf(200, 305, id(sensor_font), TextAlign::TOP_CENTER, "Fan: %.0f RPM", id(coldframe_fan_speed).state);
+
+      // ===== BOTTOM RIGHT: HENHOUSE =====
+      it.printf(600, 200, id(data_font), TextAlign::TOP_CENTER, "Henhouse");
+      it.line(530, 228, 670, 228);
+      it.line(530, 229, 670, 229);
+      it.line(530, 230, 670, 230);
+      it.printf(600, 235, id(data_font), TextAlign::TOP_CENTER, "%.1f°C", id(coop_temp).state);
+      it.printf(600, 275, id(sensor_font), TextAlign::TOP_CENTER, "%.0f%% RH", id(coop_humi).state);
       if (id(light_on).has_state()) {
-        it.printf(420, 280, id(sensor_font), "Light: %s", id(light_on).state ? "ON" : "OFF");
+        it.printf(600, 305, id(sensor_font), TextAlign::TOP_CENTER, "Light: %s", id(light_on).state ? "ON" : "OFF");
       } else {
-        it.print(420, 280, id(sensor_font), "Light: N/A");
+        it.printf(600, 305, id(sensor_font), TextAlign::TOP_CENTER, "Light: N/A");
       }
