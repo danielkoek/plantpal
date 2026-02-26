@@ -39,65 +39,38 @@ sensor:
     id: inside_temp
     entity_id: sensor.inside_temperature
     internal: true
-    on_value:
-      then:
-        - component.update: epaper
   - platform: homeassistant
     id: inside_humi
     entity_id: sensor.inside_humidity
     internal: true
-    on_value:
-      then:
-        - component.update: epaper
   - platform: homeassistant
     id: outside_temp
     entity_id: sensor.outside_temperature
     internal: true
-    on_value:
-      then:
-        - component.update: epaper
   - platform: homeassistant
     id: outside_humi
     entity_id: sensor.outside_humidity
     internal: true
-    on_value:
-      then:
-        - component.update: epaper
   - platform: homeassistant
     id: coldframe_temp
     entity_id: sensor.coldframe_sht3xd_temperature
     internal: true
-    on_value:
-      then:
-        - component.update: epaper
   - platform: homeassistant
     id: coldframe_humi
     entity_id: sensor.coldframe_sht3xd_humidity
     internal: true
-    on_value:
-      then:
-        - component.update: epaper
   - platform: homeassistant
     id: coldframe_fan_speed
     entity_id: sensor.coldframe_coldframe_fan_speed
     internal: true
-    on_value:
-      then:
-        - component.update: epaper
   - platform: homeassistant
     id: coop_temp
     entity_id: sensor.solar_relay_coop_temperature
     internal: true
-    on_value:
-      then:
-        - component.update: epaper
   - platform: homeassistant
     id: coop_humi
     entity_id: sensor.solar_relay_coop_humidity
     internal: true
-    on_value:
-      then:
-        - component.update: epaper
   - platform: max17043
     id: max17043_id
     battery_voltage:
