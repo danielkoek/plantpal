@@ -150,8 +150,9 @@ display:
       number: GPIO4
       inverted: true
     reset_pin: GPIO2
-    model: 7.50inv2
+    model: 7.50inV2p # 7.5 inch V2 partial update capable model
     update_interval: 50s
+    full_update_every: 30
     lambda: |-
       // Battery indicator top right
       it.printf(700, 5, id(web_font), TextAlign::TOP_RIGHT, "%.0f%% (%.2fV)", id(battery_level).state, id(battery_voltage).state);
@@ -163,22 +164,22 @@ display:
 
       // Inside conditions (left side)
       it.printf(20, 60, id(sensor_font), "INSIDE");
-      it.printf(20, 90, id(data_font), "%s°C", id(inside_temp).state.c_str());
-      it.printf(20, 130, id(sensor_font), "Humidity: %s%%", id(inside_humi).state.c_str());
+      it.printf(20, 90, id(data_font), "%.1f°C", id(inside_temp).state);
+      it.printf(20, 130, id(sensor_font), "Humidity: %.0f%%", id(inside_humi).state);
 
       // Outside conditions (right side)
       it.printf(420, 60, id(sensor_font), "OUTSIDE");
-      it.printf(420, 90, id(data_font), "%s°C", id(outside_temp).state.c_str());
-      it.printf(420, 130, id(sensor_font), "Humidity: %s%%", id(outside_humi).state.c_str());
+      it.printf(420, 90, id(data_font), "%.1f°C", id(outside_temp).state);
+      it.printf(420, 130, id(sensor_font), "Humidity: %.0f%%", id(outside_humi).state);
 
       // Coldframe section (left, middle)
       it.printf(20, 180, id(sensor_font), "COLDFRAME");
-      it.printf(20, 210, id(data_font), "%s°C", id(coldframe_temp).state.c_str());
-      it.printf(20, 240, id(sensor_font), "Humidity: %s%%", id(coldframe_humi).state.c_str());
-      it.printf(20, 270, id(sensor_font), "Fan: %s%%", id(coldframe_fan_speed).state.c_str());
+      it.printf(20, 210, id(data_font), "%.1f°C", id(coldframe_temp).state);
+      it.printf(20, 240, id(sensor_font), "Humidity: %.0f%%", id(coldframe_humi).state);
+      it.printf(20, 270, id(sensor_font), "Fan: %.0f RPM", id(coldframe_fan_speed).state);
 
       // Henhouse section (right, middle)
       it.printf(420, 180, id(sensor_font), "HENHOUSE");
-      it.printf(420, 210, id(data_font), "%s°C", id(coop_temp).state.c_str());
-      it.printf(420, 250, id(sensor_font), "Humidity: %s%%", id(coop_humi).state.c_str());
+      it.printf(420, 210, id(data_font), "%.1f°C", id(coop_temp).state);
+      it.printf(420, 250, id(sensor_font), "Humidity: %.0f%%", id(coop_humi).state);
       it.printf(420, 280, id(sensor_font), "Light: %s", id(light_on).state ? "ON" : "OFF");
