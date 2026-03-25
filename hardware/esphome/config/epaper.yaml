@@ -2,7 +2,10 @@ substitutions:
   FRIENDLY_NAME: "Mini Epaper"
   wifi_ssid: "Logcabin"
   wifi_password: "claireanddaniel"
-
+external_components:
+  - source: github://danielkoek/esphome@gdey029t94-partial-support
+    components: [epaper_spi]
+    refresh: 0s
 esphome:
   name: mini-epaper
   friendly_name: ${FRIENDLY_NAME}
@@ -94,13 +97,14 @@ font:
     size: 36
 
 display:
-  - platform: waveshare_epaper
+  - platform: epaper_spi
+    model: gdey029t94
     id: epaper_display
     cs_pin: GPIO1
     dc_pin: GPIO21
     busy_pin: GPIO23
     reset_pin: GPIO0
-    model: gdey029t94
+    full_update_every: 5
     update_interval: never
     lambda: |-
       // Display current time at the top
@@ -139,5 +143,3 @@ spi:
   clk_pin: GPIO19
   mosi_pin: GPIO18
   miso_pin: GPIO20
-
-captive_portal:
