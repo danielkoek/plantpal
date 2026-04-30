@@ -1,0 +1,161 @@
+substitutions:
+  FRIENDLY_NAME: "Water Irrigation"
+  SDA: GPIO6
+  SCL: GPIO7
+  RELAY_PIN: GPIO3
+  wifi_ssid: "Logcabin"
+  wifi_password: "claireanddaniel"
+  sleep_for: 20min
+
+esphome:
+  name: water-irrigation
+  friendly_name: ${FRIENDLY_NAME}
+
+  # on_boot:
+  #   priority: 700
+  #   then:
+  #     - component.update: sht45_env
+  #     - delay: 500ms
+
+  #     - logger.log:
+  #         level: INFO
+  #         format: "Temp: %.1f °C, Humidity: %.1f %%"
+  #         args:
+  #           - "id(gh_temp).state"
+  #           - "id(gh_humidity).state"
+
+  #     - wait_until:
+  #         condition:
+  #           wifi.connected:
+  #         timeout: 10s
+
+  #     - if:
+  #         condition: wifi.connected
+  #         then:
+  #           - wait_until:
+  #               condition: api.connected
+  #               timeout: 5s
+  #           - if:
+  #               condition: api.connected
+  #               then:
+  #                 - delay: 1s
+  #                 - if:
+  #                     condition:
+  #                       binary_sensor.is_on: turn_off_deep_sleep_switch
+  #                     then:
+  #                       - logger.log: "Deep sleep disabled by HA switch — staying awake"
+  #                       - deep_sleep.prevent: deep_sleep_ctrl
+  #               else:
+  #                 - logger.log: "API not connected — staying awake briefly"
+  #                 - delay: 30s
+  #         else:
+  #           - logger.log: "Wi-Fi not connected — entering deep sleep"
+  #           - deep_sleep.enter: deep_sleep_ctrl
+
+esp32:
+  board: seeed_xiao_esp32c3
+  variant: esp32c3
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+    on_begin:
+      then:
+        #- deep_sleep.prevent: deep_sleep_ctrl
+        - logger.log: "OTA started — deep sleep disabled"
+
+wifi:
+  ssid: ${wifi_ssid}
+  password: ${wifi_password}
+  # output_power: 14db
+  # power_save_mode: HIGH
+  # fast_connect: on
+  # reboot_timeout: 0s
+
+# # --------------------
+# # Home Assistant Binary Sensors
+# # --------------------
+# binary_sensor:
+#   - platform: homeassistant
+#     name: "Turn Off Deep Sleep"
+#     id: turn_off_deep_sleep_switch
+#     entity_id: input_boolean.turn_off_deep_sleep
+
+#   - platform: homeassistant
+#     name: "Turn On Fan"
+#     id: turn_on_fan_switch
+#     entity_id: input_boolean.greenhouse_fan_on
+#     on_press:
+#       - logger.log: "Fan switch ON — turning on fan"
+#       - switch.turn_on: greenhouse_fan
+#     on_release:
+#       - logger.log: "Fan switch OFF — turning off fan"
+#       - switch.turn_off: greenhouse_fan
+
+# # --------------------
+# # I2C Bus
+# # --------------------
+i2c:
+  sda: ${SDA}
+  scl: ${SCL}
+  scan: true
+  frequency: 400kHz
+
+# # --------------------
+# # Relay
+# # --------------------
+switch:
+  - platform: gpio
+    name: "Water Pump"
+    pin:
+      number: ${RELAY_PIN}
+      mode:
+        output: true
+    id: water_pump
+
+# # --------------------
+# # Sensors
+# # --------------------
+sensor:
+  # ---- INA3221 ----
+  - platform: ina3221
+    address: 0x40
+    id: measure_electricity
+    update_interval: 60s
+    channel_1:
+      shunt_resistance: 0.1 ohm
+      bus_voltage:
+        name: "Voltage"
+      current:
+        name: "Current"
+      power:
+        name: "Power"
+
+# # --------------------
+# # Periodic Sleep Re-evaluation
+# # --------------------
+# interval:
+#   - interval: 60s
+#     then:
+#       - if:
+#           condition:
+#             and:
+#               - api.connected
+#               - binary_sensor.is_off: turn_on_fan_switch
+#               - binary_sensor.is_off: turn_off_deep_sleep_switch
+#           then:
+#             - logger.log: "Periodic check: both switches OFF — entering deep sleep"
+#             - deep_sleep.enter: deep_sleep_ctrl
+
+# # --------------------
+# # Deep Sleep (disabled by default for monitoring)
+# # --------------------
+# deep_sleep:
+#   id: deep_sleep_ctrl
+#   sleep_duration: ${sleep_for}
+#   run_duration: 0s # Set to 0 to keep awake until explicitly triggered
