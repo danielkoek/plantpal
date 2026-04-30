@@ -62,6 +62,16 @@ logger:
 
 api:
 
+time:
+  - platform: ds1307
+    address: 0x68
+    id: DS3231_time
+  - platform: homeassistant
+    on_time_sync:
+      then:
+        ds1307.write_time:
+          id: DS3231_time
+
 ota:
   - platform: esphome
     on_begin:
@@ -124,10 +134,10 @@ switch:
 sensor:
   # ---- INA3221 ----
   - platform: ina3221
-    address: 0x40
+    address: 0x41
     id: measure_electricity
     update_interval: 60s
-    channel_1:
+    channel_3:
       shunt_resistance: 0.1 ohm
       bus_voltage:
         name: "Voltage"
