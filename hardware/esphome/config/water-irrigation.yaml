@@ -14,7 +14,6 @@ esphome:
   # on_boot:
   #   priority: 700
   #   then:
-  #     - component.update: sht45_env
   #     - delay: 500ms
 
   #     - logger.log:
@@ -66,11 +65,12 @@ time:
   - platform: ds1307
     address: 0x68
     id: DS3231_time
-  - platform: homeassistant
-    on_time_sync:
-      then:
-        ds1307.write_time:
-          id: DS3231_time
+  ##  from time to time you can reset this by uncommiting the below
+  # - platform: homeassistant
+  #   on_time_sync:
+  #     then:
+  #       ds1307.write_time:
+  #         id: DS3231_time
 
 ota:
   - platform: esphome
@@ -114,7 +114,7 @@ i2c:
   sda: ${SDA}
   scl: ${SCL}
   scan: true
-  frequency: 400kHz
+  #frequency: 400kHz
 
 # # --------------------
 # # Relay
