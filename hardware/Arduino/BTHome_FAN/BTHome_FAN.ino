@@ -51,33 +51,33 @@ void setup() {
 void loop() {
 #ifdef SOLAR_IN
   float solar_in_voltage = ina3221_getBusVoltage(SOLAR_IN);
-  float solar_in_current = ina3221_getCurrentAmps(SOLAR_IN);
+  float solar_in_current = ina3221_getCurrentMilliAmps(SOLAR_IN);
   Serial.print("Solar In: ");
   Serial.print(solar_in_voltage);
   Serial.print("V, ");
   Serial.print(solar_in_current);
-  Serial.println("A");
+  Serial.println("mA");
   bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  // 3
   bthome.addMeasurement(ID_CURRENT, solar_in_current);  // 3
 #endif
 #ifdef TO_BATTERY
   float to_battery_voltage = ina3221_getBusVoltage(TO_BATTERY);
-  float to_battery_current = ina3221_getCurrentAmps(TO_BATTERY);
+  float to_battery_current = ina3221_getCurrentMilliAmps(TO_BATTERY);
   Serial.print("To Battery: ");
   Serial.print(to_battery_voltage);
   Serial.print("V, ");
   Serial.print(to_battery_current);
-  Serial.println("A");
+  Serial.println("mA");
   bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  // 3
   bthome.addMeasurement(ID_CURRENT, to_battery_current);  // 3
 #endif
   float load_voltage = ina3221_getBusVoltage(LOAD_CHANNEL);
-  float load_current = ina3221_getCurrentAmps(LOAD_CHANNEL);
+  float load_current = ina3221_getCurrentMilliAmps(LOAD_CHANNEL);
   Serial.print("Load: ");
   Serial.print(load_voltage);
   Serial.print("V, ");
   Serial.print(load_current);
-  Serial.println("A");
+  Serial.println("mA");
   bthome.addMeasurement(ID_VOLTAGE, load_voltage);  // 3
   bthome.addMeasurement(ID_CURRENT, load_current);  // 3
 #ifdef TEMP_HUM

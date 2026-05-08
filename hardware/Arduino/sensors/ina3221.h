@@ -38,9 +38,9 @@ static float ina3221_getBusVoltage(int channel) {
   return (int16_t)raw / 1000.0f;
 }
 
-static float ina3221_getCurrentAmps(int channel) {
+static float ina3221_getCurrentMilliAmps(int channel) {
   uint16_t raw;
   if (!ina3221_read16(0x01 + channel * 2, &raw)) return 0;
-  float shuntVoltage = (int16_t)raw * 40.0f / 8.0f / 1000000.0f;
-  return shuntVoltage / INA3221_SHUNT_RESISTANCE;
+  float shuntVoltage_mV = (int16_t)raw * 40.0f / 8.0f / 1000.0f;
+  return shuntVoltage_mV / INA3221_SHUNT_RESISTANCE;
 }

@@ -1,8 +1,9 @@
+#include <bluefruit.h>
 #include <RTClib.h>
 #include <Wire.h>
 
+
 #include "../sensors/ina3221.h"
-#include "../sensors/sht4x.h"
 #include "BTHome.h"
 const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
 const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
@@ -12,7 +13,6 @@ const int BATTERY_CUTOFF_PERCENT = 15;
 #define LOAD_CHANNEL 1
 #define SOLAR_IN 0
 #define TO_BATTERY 2
-//#define TEMP_HUM
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
 #define DELAY_MS 10000       // 10s
@@ -53,8 +53,6 @@ Schedule programs[24] = {
     {true, 22, 0, 22, 10},  // 10 PM to 10:10 PM
     {true, 23, 0, 23, 10}   // 11 PM to 11:10 PM
 };
-#ifdef TEMP_HUM
-#endif
 RTC_DS3231 rtc;
 BTHome bthome;
 // Helper for consistent output
@@ -109,18 +107,18 @@ void setup() {
 void loop() {
 #ifdef SOLAR_IN
   float solar_in_voltage = ina3221_getBusVoltage(SOLAR_IN);
-  float solar_in_current = ina3221_getCurrentAmps(SOLAR_IN);
+  float solar_in_current = ina3221_getCurrentMilliAmps(SOLAR_IN);
   bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  // 3
   bthome.addMeasurement(ID_CURRENT, solar_in_current);  // 3
 #endif
 #ifdef TO_BATTERY
   float to_battery_voltage = ina3221_getBusVoltage(TO_BATTERY);
-  float to_battery_current = ina3221_getCurrentAmps(TO_BATTERY);
+  float to_battery_current = ina3221_getCurrentMilliAmps(TO_BATTERY);
   bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  // 3
   bthome.addMeasurement(ID_CURRENT, to_battery_current);  // 3
 #endif
   float load_voltage = ina3221_getBusVoltage(LOAD_CHANNEL);
-  float load_current = ina3221_getCurrentAmps(LOAD_CHANNEL);
+  float load_current = ina3221_getCurrentMilliAmps(LOAD_CHANNEL);
   float batteryVoltage = load_voltage;
   batteryVoltage =
       constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
@@ -131,13 +129,6 @@ void loop() {
   bthome.addMeasurement(ID_CURRENT, load_current);              // 3
   // send it
   bthome.sendPacket();
-#ifdef TEMP_HUM
-  float temperature, humidity;
-  if (sht4x_read(&temperature, &humidity)) {
-    bthome.addMeasurement(ID_TEMPERATURE, temperature);  // 3
-    bthome.addMeasurement(ID_HUMIDITY, humidity);        // 3
-  }
-#endif
   bool relayStatus = digitalRead(RELAY_PIN);
   bool shouldBeOn = false;
   DateTime now = rtc.now();
@@ -177,5 +168,5 @@ void loop() {
 
   digitalWrite(PIN_LED, !digitalRead(PIN_LED));
 
-  delay(DELAY_MS);  // Check every 3 seconds
+  delay(DELAY_MS);  // Check every 10 seconds
 }
