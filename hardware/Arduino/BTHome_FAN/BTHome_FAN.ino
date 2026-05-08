@@ -1,4 +1,5 @@
 #include <Wire.h>
+#include <bluefruit.h>
 
 #include "BTHome.h"
 
@@ -12,7 +13,7 @@ const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 #define TEMP_HUM
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
-#define DELAY_MS 10000  // 10s
+#define DELAY_MS 10000  // 5s
 // AIR, the air pump
 char device_name[] = "AIR-FAN";
 
@@ -97,7 +98,8 @@ static bool sht4x_read(float *temperature, float *humidity) {
   return true;
 }
 
-BTHome bthome;
+//set to extended mode by setting to true
+BTHome bthome(false);
 
 void printToSerial(const String &msg) {
   Serial.println(msg);
@@ -157,19 +159,8 @@ void loop() {
   Serial.print("V, ");
   Serial.print(load_current);
   Serial.println("A");
-  float batteryVoltage = load_voltage;
-  batteryVoltage =
-    constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
-  int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100,
-                           maxBatteryVoltage * 100, 0, 100);
-  Serial.print("Battery: ");
-  Serial.print(batteryPercent);
-  Serial.println("%");
-  bthome.addMeasurement(ID_BATTERY, (uint64_t)batteryPercent);  // 3
-  bthome.addMeasurement(ID_VOLTAGE, load_voltage);              // 3
-  bthome.addMeasurement(ID_CURRENT, load_current);              // 3
-  // send it
-  bthome.sendPacket();
+  bthome.addMeasurement(ID_VOLTAGE, load_voltage);  // 3
+  bthome.addMeasurement(ID_CURRENT, load_current);  // 3
 #ifdef TEMP_HUM
   float temperature, humidity;
   if (sht4x_read(&temperature, &humidity)) {
@@ -182,7 +173,12 @@ void loop() {
     bthome.addMeasurement(ID_HUMIDITY, humidity);        // 3
   }
 #endif
+
+  Serial.println("Sending info");
+  bthome.sendPacket();
+  delay(DELAY_MS);  // Check every 5 seconds
   bool relayStatus = digitalRead(RELAY_PIN);
+
   bool shouldBeOn = false;
   if (load_voltage < 10) {
     printToSerial("Voltage below 10V, not turning on");
@@ -195,10 +191,10 @@ void loop() {
   Serial.print("Relay: ");
   Serial.println(digitalRead(RELAY_PIN) ? "ON" : "OFF");
   bthome.addMeasurement_state(STATE_POWER_ON, digitalRead(RELAY_PIN));  // 1
-  // make sure you sent it anyway
+
+  Serial.println("Sending info");
   bthome.sendPacket();
+  delay(DELAY_MS);  // Check every 5 seconds
 
   digitalWrite(PIN_LED, !digitalRead(PIN_LED));
-
-  delay(DELAY_MS);  // Check every 10 seconds
 }
