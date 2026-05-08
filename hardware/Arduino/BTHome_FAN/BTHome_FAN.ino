@@ -19,10 +19,12 @@ const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 // AIR, the air pump
 char device_name[] = "AIR-FAN";
 
-// set to extended mode by setting to true
+// set to extended mode by setting to true, esphome does not support extended yet!
 BTHome bthome(false);
 
-void printToSerial(const String &msg) { Serial.println(msg); }
+void printToSerial(const String &msg) {
+  Serial.println(msg);
+}
 
 void setup() {
   pinMode(PIN_LED, OUTPUT);
@@ -57,8 +59,8 @@ void loop() {
   Serial.print("V, ");
   Serial.print(solar_in_current);
   Serial.println("mA");
-  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  // 3
-  bthome.addMeasurement(ID_CURRENT, solar_in_current);  // 3
+  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);           // 3
+  bthome.addMeasurement(ID_CURRENT, solar_in_current / 1000);  // 3
 #endif
 #ifdef TO_BATTERY
   float to_battery_voltage = ina3221_getBusVoltage(TO_BATTERY);
@@ -68,8 +70,8 @@ void loop() {
   Serial.print("V, ");
   Serial.print(to_battery_current);
   Serial.println("mA");
-  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  // 3
-  bthome.addMeasurement(ID_CURRENT, to_battery_current);  // 3
+  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);           // 3
+  bthome.addMeasurement(ID_CURRENT, to_battery_current / 1000);  // 3
 #endif
   float load_voltage = ina3221_getBusVoltage(LOAD_CHANNEL);
   float load_current = ina3221_getCurrentMilliAmps(LOAD_CHANNEL);
@@ -78,8 +80,8 @@ void loop() {
   Serial.print("V, ");
   Serial.print(load_current);
   Serial.println("mA");
-  bthome.addMeasurement(ID_VOLTAGE, load_voltage);  // 3
-  bthome.addMeasurement(ID_CURRENT, load_current);  // 3
+  bthome.addMeasurement(ID_VOLTAGE, load_voltage);           // 3
+  bthome.addMeasurement(ID_CURRENT, load_current / 1000);  // 3
 #ifdef TEMP_HUM
   float temperature, humidity;
   if (sht4x_read(&temperature, &humidity)) {
