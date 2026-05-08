@@ -15,8 +15,7 @@ const int BATTERY_CUTOFF_PERCENT = 15;
 #define TO_BATTERY 2
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
-#define DELAY_MS 10000       // 10s
-#define HOW_LONG_MANUAL 100  // HOW_LONG_MANUAL*DELAY_MS, for now 300s, or 5 min
+#define DELAY_MS 5000       // 5s
 struct Schedule {
   bool enabled;
   uint8_t startHour;
@@ -127,8 +126,9 @@ void loop() {
   bthome.addMeasurement(ID_BATTERY, (uint64_t)batteryPercent);  // 3
   bthome.addMeasurement(ID_VOLTAGE, load_voltage);              // 3
   bthome.addMeasurement(ID_CURRENT, load_current);              // 3
-  // send it
+  Serial.println("Sending info");
   bthome.sendPacket();
+  delay(DELAY_MS);  // Check every 5 seconds
   bool relayStatus = digitalRead(RELAY_PIN);
   bool shouldBeOn = false;
   DateTime now = rtc.now();
@@ -163,10 +163,10 @@ void loop() {
     digitalWrite(RELAY_PIN, shouldBeOn);
   }
   bthome.addMeasurement_state(STATE_POWER_ON, digitalRead(RELAY_PIN));  // 1
-  // make sure you sent it anyway
+  Serial.println("Sending info");
   bthome.sendPacket();
+  delay(DELAY_MS);  // Check every 5 seconds
 
   digitalWrite(PIN_LED, !digitalRead(PIN_LED));
 
-  delay(DELAY_MS);  // Check every 10 seconds
 }
