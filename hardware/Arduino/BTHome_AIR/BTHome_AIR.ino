@@ -1,9 +1,9 @@
-#include <Wire.h>
 #include <RTClib.h>
+#include <Wire.h>
 
-#include "BTHome.h"
 #include "../sensors/ina3221.h"
 #include "../sensors/sht4x.h"
+#include "BTHome.h"
 const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
 const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 const int BATTERY_CUTOFF_PERCENT = 15;
@@ -28,39 +28,37 @@ struct Schedule {
 char device_name[] = "AIR-PUMP";
 const int programLength = 24;
 Schedule programs[24] = {
-  { true, 0, 0, 0, 10 },    // 12 AM to 12:10 AM
-  { true, 1, 0, 1, 10 },    // 1 AM to 1:10 AM
-  { true, 2, 0, 2, 10 },    // 2 AM to 2:10 AM
-  { true, 3, 0, 3, 10 },    // 3 AM to 3:10 AM
-  { true, 4, 0, 4, 10 },    // 4 AM to 4:10 AM
-  { true, 5, 0, 5, 10 },    //  5 AM to 5:10 AM
-  { true, 6, 0, 6, 10 },    // 6 AM to 6:10 AM
-  { true, 7, 0, 7, 10 },    // 7 AM to 7:10 AM
-  { true, 8, 0, 8, 10 },    // 8 AM to 8:10 AM
-  { true, 9, 0, 9, 10 },    // 9 AM to 9:10 AM
-  { true, 10, 0, 10, 10 },  // 10 AM to 10:10 AM
-  { true, 11, 0, 11, 10 },  // 11 AM to 11:10 AM
-  { true, 12, 0, 12, 10 },  // 12 PM to 12:10 PM
-  { true, 13, 0, 13, 10 },  // 1 PM to 1:10 PM
-  { true, 14, 0, 14, 10 },  // 2 PM to 2:10 PM
-  { true, 15, 0, 15, 10 },  // 3 PM to 3:10 PM
-  { true, 16, 0, 16, 10 },  // 4 PM to 4:10 PM
-  { true, 17, 0, 17, 10 },  // 5 PM to 5:10 PM
-  { true, 18, 0, 18, 10 },  // 6 PM to 6:10 PM
-  { true, 19, 0, 19, 10 },  // 7 PM to 7:10 PM
-  { true, 20, 0, 20, 10 },  // 8 PM to 8:10 PM
-  { true, 21, 0, 21, 10 },  // 9 PM to 9:10 PM
-  { true, 22, 0, 22, 10 },  // 10 PM to 10:10 PM
-  { true, 23, 0, 23, 10 }   // 11 PM to 11:10 PM
+    {true, 0, 0, 0, 10},    // 12 AM to 12:10 AM
+    {true, 1, 0, 1, 10},    // 1 AM to 1:10 AM
+    {true, 2, 0, 2, 10},    // 2 AM to 2:10 AM
+    {true, 3, 0, 3, 10},    // 3 AM to 3:10 AM
+    {true, 4, 0, 4, 10},    // 4 AM to 4:10 AM
+    {true, 5, 0, 5, 10},    //  5 AM to 5:10 AM
+    {true, 6, 0, 6, 10},    // 6 AM to 6:10 AM
+    {true, 7, 0, 7, 10},    // 7 AM to 7:10 AM
+    {true, 8, 0, 8, 10},    // 8 AM to 8:10 AM
+    {true, 9, 0, 9, 10},    // 9 AM to 9:10 AM
+    {true, 10, 0, 10, 10},  // 10 AM to 10:10 AM
+    {true, 11, 0, 11, 10},  // 11 AM to 11:10 AM
+    {true, 12, 0, 12, 10},  // 12 PM to 12:10 PM
+    {true, 13, 0, 13, 10},  // 1 PM to 1:10 PM
+    {true, 14, 0, 14, 10},  // 2 PM to 2:10 PM
+    {true, 15, 0, 15, 10},  // 3 PM to 3:10 PM
+    {true, 16, 0, 16, 10},  // 4 PM to 4:10 PM
+    {true, 17, 0, 17, 10},  // 5 PM to 5:10 PM
+    {true, 18, 0, 18, 10},  // 6 PM to 6:10 PM
+    {true, 19, 0, 19, 10},  // 7 PM to 7:10 PM
+    {true, 20, 0, 20, 10},  // 8 PM to 8:10 PM
+    {true, 21, 0, 21, 10},  // 9 PM to 9:10 PM
+    {true, 22, 0, 22, 10},  // 10 PM to 10:10 PM
+    {true, 23, 0, 23, 10}   // 11 PM to 11:10 PM
 };
 #ifdef TEMP_HUM
 #endif
 RTC_DS3231 rtc;
 BTHome bthome;
 // Helper for consistent output
-void printToSerial(const String& msg) {
-  Serial.println(msg);
-}
+void printToSerial(const String& msg) { Serial.println(msg); }
 
 // Returns 0 if currently within schedule, >0 if minutes until next start, -1 if
 // not scheduled today
@@ -125,7 +123,7 @@ void loop() {
   float load_current = ina3221_getCurrentAmps(LOAD_CHANNEL);
   float batteryVoltage = load_voltage;
   batteryVoltage =
-    constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
+      constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
   int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100,
                            maxBatteryVoltage * 100, 0, 100);
   bthome.addMeasurement(ID_BATTERY, (uint64_t)batteryPercent);  // 3
@@ -147,7 +145,7 @@ void loop() {
   for (int i = 0; i < programLength; i++) {
     if (!programs[i].enabled) continue;
     int when = whenIsNextSheduleInSeconds(now, programs[i]);
-    //if zero then we should run now
+    // if zero then we should run now
     if (when == 0) {
       if (batteryPercent < BATTERY_CUTOFF_PERCENT) {
         printToSerial("Voltage below 15%");
