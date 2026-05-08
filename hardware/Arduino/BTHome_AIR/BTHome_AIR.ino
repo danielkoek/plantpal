@@ -14,7 +14,7 @@ const int BATTERY_CUTOFF_PERCENT = 15;
 //#define TEMP_HUM
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
-#define DELAY_MS 10000        // 10s
+#define DELAY_MS 10000       // 10s
 #define HOW_LONG_MANUAL 100  // HOW_LONG_MANUAL*DELAY_MS, for now 300s, or 5 min
 struct Schedule {
   bool enabled;
@@ -104,14 +104,14 @@ void loop() {
 #ifdef SOLAR_IN
   float solar_in_voltage = ina3221.getBusVoltage(SOLAR_IN);
   float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN);
-  // bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  // 3
-  // bthome.addMeasurement(ID_CURRENT, solar_in_current);  // 3
+  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  // 3
+  bthome.addMeasurement(ID_CURRENT, solar_in_current);  // 3
 #endif
 #ifdef TO_BATTERY
   float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
   float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY);
-// bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  // 3
-// bthome.addMeasurement(ID_CURRENT, to_battery_current);  // 3
+  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  // 3
+  bthome.addMeasurement(ID_CURRENT, to_battery_current);  // 3
 #endif
   float load_voltage = ina3221.getBusVoltage(LOAD_CHANNEL);
   float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL);
@@ -121,9 +121,10 @@ void loop() {
   int batteryPercent = map(batteryVoltage * 100, minBatteryVoltage * 100,
                            maxBatteryVoltage * 100, 0, 100);
   bthome.addMeasurement(ID_BATTERY, (uint64_t)batteryPercent);  // 3
-  bthome.addMeasurement(ID_VOLTAGE, load_voltage);  // 3
-  bthome.addMeasurement(ID_CURRENT, load_current);  // 3
-
+  bthome.addMeasurement(ID_VOLTAGE, load_voltage);              // 3
+  bthome.addMeasurement(ID_CURRENT, load_current);              // 3
+  // send it
+  bthome.sendPacket();
 #ifdef TEMP_HUM
   sensors_event_t humidity, temp;
   sht4.getEvent(&humidity, &temp);
