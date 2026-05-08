@@ -1,8 +1,9 @@
-#include <Adafruit_INA3221.h>
+#include <Wire.h>
 #include <RTClib.h>
 
-#include "Adafruit_SHT4x.h"
 #include "BTHome.h"
+#include "../sensors/ina3221.h"
+#include "../sensors/sht4x.h"
 const float maxBatteryVoltage = 12.6;  // Full 3S LiPo
 const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 const int BATTERY_CUTOFF_PERCENT = 15;
@@ -53,10 +54,8 @@ Schedule programs[24] = {
   { true, 23, 0, 23, 10 }   // 11 PM to 11:10 PM
 };
 #ifdef TEMP_HUM
-Adafruit_SHT4x sht4 = Adafruit_SHT4x();
 #endif
 RTC_DS3231 rtc;
-Adafruit_INA3221 ina3221;
 BTHome bthome;
 // Helper for consistent output
 void printToSerial(const String& msg) {
@@ -96,25 +95,34 @@ void setup() {
   if (rtc.lostPower() || now < buildTime) {
     rtc.adjust(buildTime);
   }
-  ina3221.begin(0x40, &Wire);
+  if (!ina3221_init()) {
+    Serial.println("Couldn't init INA3221");
+    while (1) delay(1);
+  }
+#ifdef TEMP_HUM
+  if (!sht4x_init()) {
+    Serial.println("Couldn't find SHT4x");
+    while (1) delay(1);
+  }
+#endif
   bthome.begin(device_name);
 }
 
 void loop() {
 #ifdef SOLAR_IN
-  float solar_in_voltage = ina3221.getBusVoltage(SOLAR_IN);
-  float solar_in_current = ina3221.getCurrentAmps(SOLAR_IN);
+  float solar_in_voltage = ina3221_getBusVoltage(SOLAR_IN);
+  float solar_in_current = ina3221_getCurrentAmps(SOLAR_IN);
   bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);  // 3
   bthome.addMeasurement(ID_CURRENT, solar_in_current);  // 3
 #endif
 #ifdef TO_BATTERY
-  float to_battery_voltage = ina3221.getBusVoltage(TO_BATTERY);
-  float to_battery_current = ina3221.getCurrentAmps(TO_BATTERY);
+  float to_battery_voltage = ina3221_getBusVoltage(TO_BATTERY);
+  float to_battery_current = ina3221_getCurrentAmps(TO_BATTERY);
   bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);  // 3
   bthome.addMeasurement(ID_CURRENT, to_battery_current);  // 3
 #endif
-  float load_voltage = ina3221.getBusVoltage(LOAD_CHANNEL);
-  float load_current = ina3221.getCurrentAmps(LOAD_CHANNEL);
+  float load_voltage = ina3221_getBusVoltage(LOAD_CHANNEL);
+  float load_current = ina3221_getCurrentAmps(LOAD_CHANNEL);
   float batteryVoltage = load_voltage;
   batteryVoltage =
     constrain(batteryVoltage, minBatteryVoltage, maxBatteryVoltage);
@@ -126,10 +134,11 @@ void loop() {
   // send it
   bthome.sendPacket();
 #ifdef TEMP_HUM
-  sensors_event_t humidity, temp;
-  sht4.getEvent(&humidity, &temp);
-  bthome.addMeasurement(ID_TEMPERATURE, temp.temperature);         // 3
-  bthome.addMeasurement(ID_HUMIDITY, humidity.relative_humidity);  // 3
+  float temperature, humidity;
+  if (sht4x_read(&temperature, &humidity)) {
+    bthome.addMeasurement(ID_TEMPERATURE, temperature);  // 3
+    bthome.addMeasurement(ID_HUMIDITY, humidity);        // 3
+  }
 #endif
   bool relayStatus = digitalRead(RELAY_PIN);
   bool shouldBeOn = false;
