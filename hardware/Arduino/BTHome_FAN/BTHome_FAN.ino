@@ -15,7 +15,7 @@ const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 #define TEMP_HUM
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
-#define DELAY_MS 10000  // 5s
+#define DELAY_MS 5000  // 5s
 // AIR, the air pump
 char device_name[] = "AIR-FAN";
 
