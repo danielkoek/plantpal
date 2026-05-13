@@ -38,13 +38,11 @@ void setup() {
 #ifdef TEMP_HUM
   if (!sht4x_init()) {
     Serial.println("Couldn't find SHT4x");
-    while (1) delay(1);
   }
   Serial.println("Found SHT4x sensor");
 #endif
   if (!ina3221_init()) {
     Serial.println("Couldn't init INA3221");
-    while (1) delay(1);
   }
   Serial.println("Found INA3221");
   bthome.begin(device_name);
@@ -59,7 +57,7 @@ void loop() {
   Serial.print("V, ");
   Serial.print(solar_in_current);
   Serial.println("mA");
-  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);           // 3
+  bthome.addMeasurement(ID_VOLTAGE, solar_in_voltage);         // 3
   bthome.addMeasurement(ID_CURRENT, solar_in_current / 1000);  // 3
 #endif
 #ifdef TO_BATTERY
@@ -70,7 +68,7 @@ void loop() {
   Serial.print("V, ");
   Serial.print(to_battery_current);
   Serial.println("mA");
-  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);           // 3
+  bthome.addMeasurement(ID_VOLTAGE, to_battery_voltage);         // 3
   bthome.addMeasurement(ID_CURRENT, to_battery_current / 1000);  // 3
 #endif
   float load_voltage = ina3221_getBusVoltage(LOAD_CHANNEL);
@@ -80,7 +78,7 @@ void loop() {
   Serial.print("V, ");
   Serial.print(load_current);
   Serial.println("mA");
-  bthome.addMeasurement(ID_VOLTAGE, load_voltage);           // 3
+  bthome.addMeasurement(ID_VOLTAGE, load_voltage);         // 3
   bthome.addMeasurement(ID_CURRENT, load_current / 1000);  // 3
 #ifdef TEMP_HUM
   float temperature, humidity;
