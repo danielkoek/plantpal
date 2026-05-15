@@ -1,7 +1,6 @@
-#include <bluefruit.h>
 #include <RTClib.h>
 #include <Wire.h>
-
+#include <bluefruit.h>
 
 #include "../sensors/ina3221.h"
 #include "BTHome.h"
@@ -15,7 +14,7 @@ const int BATTERY_CUTOFF_PERCENT = 15;
 #define TO_BATTERY 2
 #define MAX_RUN_LOGS 144
 #define MAX_POWER_LOGS 50
-#define DELAY_MS 5000       // 5s
+#define DELAY_MS 5000  // 5s
 struct Schedule {
   bool enabled;
   uint8_t startHour;
@@ -81,6 +80,28 @@ void setup() {
   digitalWrite(RELAY_PIN, LOW);
 
   Wire.begin();
+
+  // Scan and display all I2C addresses
+  Serial.begin(115200);
+  while (!Serial) delay(10);
+  Serial.println("Scanning I2C bus...");
+  int deviceCount = 0;
+  for (uint8_t addr = 1; addr < 127; addr++) {
+    Wire.beginTransmission(addr);
+    if (Wire.endTransmission() == 0) {
+      Serial.print("  Found device at 0x");
+      if (addr < 16) Serial.print("0");
+      Serial.println(addr, HEX);
+      deviceCount++;
+    }
+  }
+  if (deviceCount == 0) {
+    Serial.println("  No I2C devices found.");
+  } else {
+    Serial.print("  Total devices found: ");
+    Serial.println(deviceCount);
+  }
+
   rtc.begin();
   // Get build time as DateTime
   DateTime buildTime(F(__DATE__), F(__TIME__));
@@ -168,5 +189,4 @@ void loop() {
   delay(DELAY_MS);  // Check every 5 seconds
 
   digitalWrite(PIN_LED, !digitalRead(PIN_LED));
-
 }
