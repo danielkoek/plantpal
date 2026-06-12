@@ -20,17 +20,17 @@ const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 // Fan control thresholds — tune these to suit the greenhouse
 const float VOLTAGE_TURN_OFF = 10.0f;  // Hard cut-off (under load)
 const float VOLTAGE_TURN_ON =
-  11.0f;  // Re-arm level (no-load voltage bounces up after cut-off)
+    11.0f;  // Re-arm level (no-load voltage bounces up after cut-off)
 const float MIN_TEMP_C =
-  12.0f;                            // Below this it's too nippy — fan would only cool things down
+    12.0f;  // Below this it's too nippy — fan would only cool things down
 const float HUMIDITY_HIGH = 75.0f;  // Turn fan on above this %RH
 const float HUMIDITY_LOW = 60.0f;   // Turn fan off below this %RH (hysteresis)
-const unsigned long FAN_COOLDOWN_MS =
-  5UL * 60UL * 1000UL;  // Minimum off-time before fan can restart (5 min)
-const unsigned long CIRCULATION_INTERVAL_MS =
-  1UL * 60UL * 60UL * 1000UL;  // Run fan for circulation every 1 hour
-const unsigned long CIRCULATION_DURATION_MS =
-  15UL * 60UL * 1000UL;  // Run for 15 minutes each circulation cycle
+const float TEMP_THRESHOLD_ON = 18.0f;  // Turn fan on above this temperature
+const float TEMP_THRESHOLD_OFF =
+    15.0f;  // Turn fan off below this temperature (hysteresis)
+const unsigned long MIN_RUN_TIME_MS =
+    5UL * 1000UL;  // Minimum run time before checking state again (5 seconds to
+                   // prevent jitter)
 
 // AIR, the air pump
 char device_name[] = "AIR-FAN";
@@ -39,9 +39,7 @@ char device_name[] = "AIR-FAN";
 // yet!
 BTHome bthome(false);
 
-void printToSerial(const String &msg) {
-  Serial.println(msg);
-}
+void printToSerial(const String &msg) { Serial.println(msg); }
 
 void setup() {
   pinMode(PIN_LED, OUTPUT);
@@ -85,7 +83,7 @@ void scanI2C() {
 }
 void loop() {
   // enable to have simple scanning
-  //scanI2C();
+  // scanI2C();
 #ifdef SOLAR_IN
   float solar_in_voltage = ina3221_getBusVoltage(SOLAR_IN);
   float solar_in_current = ina3221_getCurrentMilliAmps(SOLAR_IN);
@@ -138,62 +136,57 @@ void loop() {
 
   // Persistent state across loop iterations
   static bool fanIsOn = false;
-  static unsigned long fanOffTime = 0;
-  static unsigned long lastCirculationStart =
-    0;  // millis() when last circulation run began
-  static bool circulationRunning = false;
+  static unsigned long lastStateChangeTime =
+      0;  // Track when fan state last changed
 
   bool shouldBeOn = fanIsOn;  // default: hold current state
+  unsigned long now = millis();
+  bool enoughTimePassed = (now - lastStateChangeTime) >= MIN_RUN_TIME_MS;
 
   if (load_voltage < VOLTAGE_TURN_OFF) {
     // Battery too low — hard cut-off regardless of anything else
-    shouldBeOn = false;
-    circulationRunning = false;
-    printToSerial("Voltage below cut-off, fan off");
+    if (enoughTimePassed) {
+      shouldBeOn = false;
+      printToSerial("Voltage below cut-off, fan off");
+    }
 
   } else if (!isnan(temperature) && temperature < MIN_TEMP_C) {
     // Too cold — fan would just chill the greenhouse further
-    shouldBeOn = false;
-    circulationRunning = false;
-    printToSerial("Too cold for ventilation");
-
-  } else if (fanIsOn) {
-    // Fan is running — keep it on until humidity drops to the lower threshold
-    if (!isnan(humidity) && humidity < HUMIDITY_LOW) {
+    if (enoughTimePassed) {
       shouldBeOn = false;
-      printToSerial("Humidity acceptable, turning fan off");
+      printToSerial("Too cold for ventilation");
     }
 
-  } else {
-    // Fan is off — check humidity trigger or periodic circulation
-    unsigned long now = millis();
-    bool cooldownDone = (now - fanOffTime) >= FAN_COOLDOWN_MS;
+  } else if (fanIsOn && enoughTimePassed) {
+    // Fan is running — check if it should turn off (temperature or humidity
+    // drops)
+    bool tempOk = !isnan(temperature) && temperature < TEMP_THRESHOLD_OFF;
+    bool humidityOk = !isnan(humidity) && humidity < HUMIDITY_LOW;
 
-    if (circulationRunning) {
-      // We're mid-circulation run — check if duration has elapsed
-      if ((now - lastCirculationStart) >= CIRCULATION_DURATION_MS) {
-        circulationRunning = false;
-        printToSerial("Circulation run complete");
+    if (tempOk || humidityOk) {
+      shouldBeOn = false;
+      if (tempOk) {
+        printToSerial("Temperature acceptable, turning fan off");
       } else {
-        shouldBeOn = true;  // keep running until duration is up
+        printToSerial("Humidity acceptable, turning fan off");
       }
-    } else if (cooldownDone && load_voltage >= VOLTAGE_TURN_ON) {
-      if (!isnan(humidity) && humidity >= HUMIDITY_HIGH) {
-        shouldBeOn = true;
-        printToSerial("High humidity, turning fan on");
-      } else if ((now - lastCirculationStart) >= CIRCULATION_INTERVAL_MS) {
-        // Time for a periodic circulation run
-        circulationRunning = true;
-        lastCirculationStart = now;
-        shouldBeOn = true;
-        printToSerial("Periodic circulation run started");
-      }
+    }
+
+  } else if (!fanIsOn && enoughTimePassed && load_voltage >= VOLTAGE_TURN_ON) {
+    // Fan is off — check if it should turn on (high temperature or humidity)
+    if (!isnan(temperature) && temperature >= TEMP_THRESHOLD_ON) {
+      shouldBeOn = true;
+      printToSerial("High temperature, turning fan on");
+    } else if (!isnan(humidity) && humidity >= HUMIDITY_HIGH) {
+      shouldBeOn = true;
+      printToSerial("High humidity, turning fan on");
     }
   }
 
-  // Record the moment the fan turns off so the cooldown timer starts
-  if (fanIsOn && !shouldBeOn) {
-    fanOffTime = millis();
+  // Record the moment the fan state changes to start the jitter prevention
+  // timer
+  if (fanIsOn != shouldBeOn) {
+    lastStateChangeTime = now;
   }
   fanIsOn = shouldBeOn;
 

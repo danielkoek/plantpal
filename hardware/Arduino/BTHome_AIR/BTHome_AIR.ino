@@ -23,7 +23,7 @@ struct Schedule {
   uint8_t endMinute;
 };
 // AIR, the air pump
-char device_name[] = "AIR-PUMP";
+char device_name[] = "ALWAYS-ON";
 const int programLength = 24;
 Schedule programs[24] = {
     {true, 0, 0, 0, 10},    // 12 AM to 12:10 AM
@@ -151,35 +151,14 @@ void loop() {
   bthome.sendPacket();
   delay(DELAY_MS);  // Check every 5 seconds
   bool relayStatus = digitalRead(RELAY_PIN);
-  bool shouldBeOn = false;
-  DateTime now = rtc.now();
-  int soonest = 0;
-  for (int i = 0; i < programLength; i++) {
-    if (!programs[i].enabled) continue;
-    int when = whenIsNextSheduleInSeconds(now, programs[i]);
-    // if zero then we should run now
-    if (when == 0) {
-      if (batteryPercent < BATTERY_CUTOFF_PERCENT) {
-        printToSerial("Voltage below 15%");
-        break;
-      }
-      shouldBeOn = true;
-      break;
-    } else {
-      //-1 means not today or already happened
-      if (when != -1) {
-        if (soonest == 0) {
-          soonest = when;
-        }
-        if (when < soonest) {
-          soonest = when;
-        }
-      }
-    }
+  bool shouldBeOn = true;  // Always run
+
+  // But cut off if battery gets too low
+  if (batteryPercent < BATTERY_CUTOFF_PERCENT) {
+    shouldBeOn = false;
+    printToSerial("Battery below 15%, pump off");
   }
-  if (soonest != 0) {
-    bthome.addMeasurement(ID_DURATION, (uint64_t)soonest);  // 3
-  }
+
   if (relayStatus != shouldBeOn) {
     digitalWrite(RELAY_PIN, shouldBeOn);
   }
