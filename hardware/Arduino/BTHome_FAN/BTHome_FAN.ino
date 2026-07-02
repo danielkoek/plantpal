@@ -18,19 +18,12 @@ const float minBatteryVoltage = 9.0;   // Empty 3S LiPo
 #define DELAY_MS 5000  // 5s
 
 // Fan control thresholds — tune these to suit the greenhouse
-const float VOLTAGE_TURN_OFF = 10.0f;  // Hard cut-off (under load)
-const float VOLTAGE_TURN_ON =
-    11.0f;  // Re-arm level (no-load voltage bounces up after cut-off)
-const float MIN_TEMP_C =
-    12.0f;  // Below this it's too nippy — fan would only cool things down
-const float HUMIDITY_HIGH = 75.0f;  // Turn fan on above this %RH
-const float HUMIDITY_LOW = 60.0f;   // Turn fan off below this %RH (hysteresis)
+const float VOLTAGE_TURN_OFF = 10.0f;   // Hard cut-off (under load)
+const float HUMIDITY_HIGH = 75.0f;      // Turn fan on above this %RH
+const float TEMP_LOW_CUTOFF = 15.0f;    // Below this is considered low temp
 const float TEMP_THRESHOLD_ON = 18.0f;  // Turn fan on above this temperature
-const float TEMP_THRESHOLD_OFF =
-    15.0f;  // Turn fan off below this temperature (hysteresis)
-const unsigned long MIN_RUN_TIME_MS =
-    5UL * 1000UL;  // Minimum run time before checking state again (5 seconds to
-                   // prevent jitter)
+const unsigned long FAN_ON_SETTLE_MS =
+    10UL * 1000UL;  // After turning fan on, wait for readings to stabilize
 
 // AIR, the air pump
 char device_name[] = "AIR-FAN";
@@ -40,6 +33,60 @@ char device_name[] = "AIR-FAN";
 BTHome bthome(false);
 
 void printToSerial(const String &msg) { Serial.println(msg); }
+
+bool decideFanState(float loadVoltage, float temperature, float humidity,
+                    bool fanIsOn, unsigned long fanTurnedOnAt,
+                    unsigned long now, const char *&reason) {
+  // 1) Battery protection always wins, regardless of any other condition.
+  if (loadVoltage < VOLTAGE_TURN_OFF) {
+    reason = "Voltage below cut-off, fan OFF";
+    return false;
+  }
+
+  // 2) After turning on, hold ON briefly so readings can settle.
+  bool inSettleWindow = fanIsOn && ((now - fanTurnedOnAt) < FAN_ON_SETTLE_MS);
+  if (inSettleWindow) {
+    reason = "Settle window active, holding fan ON";
+    return true;
+  }
+
+  bool hasTemp = !isnan(temperature);
+  bool hasHumidity = !isnan(humidity);
+  bool tempHigh = hasTemp && (temperature >= TEMP_THRESHOLD_ON);
+  bool tempLow = hasTemp && (temperature < TEMP_LOW_CUTOFF);
+  bool tempMid = hasTemp && (temperature >= TEMP_LOW_CUTOFF) &&
+                 (temperature < TEMP_THRESHOLD_ON);
+  bool humidityHigh = hasHumidity && (humidity >= HUMIDITY_HIGH);
+  bool humidityLow = hasHumidity && (humidity < HUMIDITY_HIGH);
+
+  // 3) High humidity: always ON.
+  if (humidityHigh) {
+    reason = "High humidity, fan ON";
+    return true;
+  }
+
+  // 4) High temperature: always ON.
+  if (tempHigh) {
+    reason = "High temperature, fan ON";
+    return true;
+  }
+
+  // 5) Temperature between 15C and 18C: ON.
+  if (tempMid) {
+    reason = "Temp 15-18C, fan ON";
+    return true;
+  }
+
+  // 6) Turn OFF only when temp is low and humidity is low.
+  if (tempLow && humidityLow) {
+    reason = "Temp low + humidity low, fan OFF";
+    return false;
+  }
+
+  // 7) For all other valid combinations, keep ventilation ON.
+  reason = "Defaulting fan ON for non-low-low conditions";
+  return true;
+}
 
 void setup() {
   pinMode(PIN_LED, OUTPUT);
@@ -132,65 +179,22 @@ void loop() {
   Serial.println("Sending info");
   bthome.sendPacket();
   delay(DELAY_MS);  // Check every 5 seconds
-  bool relayStatus = digitalRead(RELAY_PIN);
-
   // Persistent state across loop iterations
   static bool fanIsOn = false;
-  static unsigned long lastStateChangeTime =
-      0;  // Track when fan state last changed
+  static unsigned long fanTurnedOnAt = 0;  // Track when fan was last turned on
 
-  bool shouldBeOn = fanIsOn;  // default: hold current state
   unsigned long now = millis();
-  bool enoughTimePassed = (now - lastStateChangeTime) >= MIN_RUN_TIME_MS;
+  const char *decisionReason = "";
+  bool shouldBeOn = decideFanState(load_voltage, temperature, humidity, fanIsOn,
+                                   fanTurnedOnAt, now, decisionReason);
+  printToSerial(decisionReason);
 
-  if (load_voltage < VOLTAGE_TURN_OFF) {
-    // Battery too low — hard cut-off regardless of anything else
-    if (enoughTimePassed) {
-      shouldBeOn = false;
-      printToSerial("Voltage below cut-off, fan off");
-    }
-
-  } else if (!isnan(temperature) && temperature < MIN_TEMP_C) {
-    // Too cold — fan would just chill the greenhouse further
-    if (enoughTimePassed) {
-      shouldBeOn = false;
-      printToSerial("Too cold for ventilation");
-    }
-
-  } else if (fanIsOn && enoughTimePassed) {
-    // Fan is running — check if it should turn off (temperature or humidity
-    // drops)
-    bool tempOk = !isnan(temperature) && temperature < TEMP_THRESHOLD_OFF;
-    bool humidityOk = !isnan(humidity) && humidity < HUMIDITY_LOW;
-
-    if (tempOk || humidityOk) {
-      shouldBeOn = false;
-      if (tempOk) {
-        printToSerial("Temperature acceptable, turning fan off");
-      } else {
-        printToSerial("Humidity acceptable, turning fan off");
-      }
-    }
-
-  } else if (!fanIsOn && enoughTimePassed && load_voltage >= VOLTAGE_TURN_ON) {
-    // Fan is off — check if it should turn on (high temperature or humidity)
-    if (!isnan(temperature) && temperature >= TEMP_THRESHOLD_ON) {
-      shouldBeOn = true;
-      printToSerial("High temperature, turning fan on");
-    } else if (!isnan(humidity) && humidity >= HUMIDITY_HIGH) {
-      shouldBeOn = true;
-      printToSerial("High humidity, turning fan on");
-    }
-  }
-
-  // Record the moment the fan state changes to start the jitter prevention
-  // timer
-  if (fanIsOn != shouldBeOn) {
-    lastStateChangeTime = now;
+  if (!fanIsOn && shouldBeOn) {
+    fanTurnedOnAt = now;
   }
   fanIsOn = shouldBeOn;
 
-  if (relayStatus != fanIsOn) {
+  if (digitalRead(RELAY_PIN) != fanIsOn) {
     digitalWrite(RELAY_PIN, fanIsOn);
   }
   Serial.print("Relay: ");
