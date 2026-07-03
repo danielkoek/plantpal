@@ -8,6 +8,7 @@ void App::Setup() {
 
   _display.Begin();
   _broadcaster.Begin(DeviceName);
+  _clock.Begin();  // clock-less if the DS3231 is missing; node still runs
 
   // A missing sensor must not stop us: show a fault, keep advertising a
   // heartbeat, and stay reachable for OTA (see CLAUDE.md).
@@ -20,7 +21,10 @@ void App::Loop() {
   AirReading reading;
   _sensor.TryRead(reading);  // reading.IsValid == false on failure; that's fine
 
-  _display.ShowReading(reading);
+  String time;
+  _clock.TryFormatTime(time);  // stays "" when clock-less; display hides it
+
+  _display.ShowReading(reading, time);
   _broadcaster.Broadcast(reading);
 
   delay(CycleDelayMs);
