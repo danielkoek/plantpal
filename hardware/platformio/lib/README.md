@@ -1,7 +1,8 @@
-# lib/
+# lib/PlantPalCommon
 
-Shared firmware classes reused across nodes go here — the firmware equivalent of a
-shared C# class library. Empty for now: the single air node keeps everything in `src/`.
+Shared firmware classes reused across nodes — the firmware equivalent of a shared C#
+class library: `Log`, `BthomeBroadcaster`, `Ina3221Sensor`, `Sht4xSensor`, `Relay`.
 
-When a second node is added, move `Log`, the DTOs, `BthomeBroadcaster`, and the sensor
-wrappers here so every node references one copy. See the repo `README.md` → "Adding a node".
+Classes only one node needs (e.g. `RtcClock` + `Sen66Sensor` for `air-node`,
+`IrrigationValve` + `FlowSensor` for `irrigation-node`) stay local to that node's
+`src/<node>/` folder instead. See the repo `README.md` → "Adding a node".

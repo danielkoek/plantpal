@@ -6,9 +6,17 @@ Firmware for PlantPal field nodes. Arduino framework on the **Adafruit nRF52 cor
 
 ## Nodes (PlatformIO envs)
 
-| Env         | MCU                | Does                                                        |
-|-------------|--------------------|------------------------------------------------------------|
-| `air-node`  | Seeed XIAO nRF52840 | SEN66 air sensor → 4.26" e-paper + BTHome (extended adv) BLE |
+| Env                | MCU                 | Does                                                                  |
+|---------------------|--------------------|------------------------------------------------------------------------|
+| `air-node`          | Seeed XIAO nRF52840 | SEN66 air sensor → 4.26" e-paper + BTHome (extended adv) BLE           |
+| `fan-node`          | Seeed XIAO nRF52840 | INA3221 solar/battery/load power + SHT4x climate → ventilation relay + BTHome |
+| `pump-node`         | Seeed XIAO nRF52840 | INA3221 solar/battery/load power → always-on irrigation pump (battery cutoff) + BTHome |
+| `irrigation-node`   | Seeed XIAO nRF52840 | Latching valve + YF-B1 flow sensor → scheduled drip irrigation with no-flow/over-runtime safety trips + BTHome |
+| `ultrasonic-node`   | Seeed XIAO nRF52840 | DS18B20 water temp + JSN-SR04T tank level + battery gauge → BTHome     |
+
+Every node advertises under a fixed BTHome device name that Home Assistant/the
+C# app key off of: `PLANTPAL-AIR`, `AIR-FAN`, `ALWAYS-ON`, `WATER-IRRIGATION`,
+`ULTRASONIC` respectively (unchanged from the original Arduino sketches).
 
 ## Toolchain
 
@@ -83,19 +91,22 @@ still needs the double-tap.
 
 ---
 
-## Adding a node (future)
+## Adding a node
 
-Today everything is in `src/` for the single air node. When a second node arrives:
+Each node is a folder under `src/<node>/` with its own `main.cpp` + `App`, and a
+matching `[env:<node>]` in `platformio.ini` whose `build_src_filter` compiles only
+that folder plus everything under `lib/PlantPalCommon` (`Log`, `BthomeBroadcaster`,
+`Ina3221Sensor`, `Sht4xSensor`, `Relay` — shared across nodes, like a shared C#
+class library). Node-specific classes (e.g. `FanController`, `IrrigationValve`)
+stay local to that node's folder.
 
-1. Move shared classes (`Log`, DTOs, `BthomeBroadcaster`, sensor wrappers) into `lib/`
-   so both nodes reference them — like a shared C# class library.
-2. Give each node its own `main.cpp` + `App` under a per-node folder and use
-   `build_src_filter` in that env to compile only its folder + shared code.
-3. Add the `[env:<node>]` block (a `pump-node` stub is commented in `platformio.ini`).
+To add a new node: create `src/<node>/` with `main.cpp` + `App.h/.cpp`, add its
+`[env:<node>]` block (copy an existing one as a template), and add any node-only
+`lib_deps`.
 
-## Converting the existing Arduino sketches
+## Flashing a specific node
 
-The `../Arduino/*` sketches (BTHome_AIR, FAN, etc.) can move here as envs. Each becomes
-an `App`-style class using the shared `BthomeBroadcaster` + a sensor wrapper, dropping
-the per-sketch copies of RTC/INA3221 logic into reusable `lib/` classes. Do this
-incrementally, one node at a time, after `air-node` is proven on hardware.
+```powershell
+pio run -e fan-node -t upload          # swap the env for whichever node
+pio device monitor -b 115200
+```
