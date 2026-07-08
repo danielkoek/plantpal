@@ -15,10 +15,13 @@ class FanController {
 
  private:
   bool _fanIsOn = false;
+  bool _lowVoltageLockout = false;
   unsigned long _fanTurnedOnAtMs = 0;
 
-  // Hard cut-off (under load).
-  static constexpr float VoltageTurnOff = 10.0f;
+  // Hard cut-off: battery protection (3S LiPo safe minimum)
+  static constexpr float VoltageTurnOff = 9.8f;
+  // Recovery threshold: only exit lockout when solar recovers to this level
+  static constexpr float VoltageTurnBackOn = 11.1f;
   // Turn fan on above this %RH.
   static constexpr float HumidityHigh = 75.0f;
   // Below this is considered low temp.

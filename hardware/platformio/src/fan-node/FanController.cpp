@@ -3,12 +3,22 @@
 bool FanController::Update(float loadVoltage, float temperature,
                             float humidity, unsigned long nowMs,
                             String& outReason) {
-  // 1) Battery protection always wins, regardless of any other condition.
+  // 1) Hysteresis: battery protection with recovery threshold.
   if (loadVoltage < VoltageTurnOff) {
+    _lowVoltageLockout = true;
     outReason = "Voltage below cut-off, fan OFF";
     _fanIsOn = false;
     return _fanIsOn;
   }
+
+  if (_lowVoltageLockout && loadVoltage < VoltageTurnBackOn) {
+    outReason = "Low voltage lockout active, waiting for recovery";
+    _fanIsOn = false;
+    return _fanIsOn;
+  }
+
+  // Voltage recovered: exit lockout and proceed to normal logic
+  _lowVoltageLockout = false;
 
   // 2) After turning on, hold ON briefly so readings can settle.
   const bool inSettleWindow =
