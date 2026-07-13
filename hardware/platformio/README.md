@@ -6,13 +6,13 @@ Firmware for PlantPal field nodes. Arduino framework on the **Adafruit nRF52 cor
 
 ## Nodes (PlatformIO envs)
 
-| Env                | MCU                 | Does                                                                  |
-|---------------------|--------------------|------------------------------------------------------------------------|
-| `air-node`          | Seeed XIAO nRF52840 | SEN66 air sensor → 4.26" e-paper + BTHome (extended adv) BLE           |
-| `fan-node`          | Seeed XIAO nRF52840 | INA3221 solar/battery/load power + SHT4x climate → ventilation relay + BTHome |
-| `pump-node`         | Seeed XIAO nRF52840 | INA3221 solar/battery/load power → always-on irrigation pump (battery cutoff) + BTHome |
-| `irrigation-node`   | Seeed XIAO nRF52840 | Latching valve + YF-B1 flow sensor → scheduled drip irrigation with no-flow/over-runtime safety trips + BTHome |
-| `ultrasonic-node`   | Seeed XIAO nRF52840 | DS18B20 water temp + JSN-SR04T tank level + battery gauge → BTHome     |
+| Env               | MCU                 | Does                                                                                                           |
+| ----------------- | ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `air-node`        | Seeed XIAO nRF52840 | SEN66 air sensor → 4.26" e-paper + BTHome (extended adv) BLE                                                   |
+| `fan-node`        | Seeed XIAO nRF52840 | INA3221 solar/battery/load power + SHT4x climate → ventilation relay + BTHome                                  |
+| `pump-node`       | Seeed XIAO nRF52840 | INA3221 solar/battery/load power → always-on irrigation pump (battery cutoff) + BTHome                         |
+| `irrigation-node` | Seeed XIAO nRF52840 | Latching valve + YF-B1 flow sensor → scheduled drip irrigation with no-flow/over-runtime safety trips + BTHome |
+| `ultrasonic-node` | Seeed XIAO nRF52840 | DS18B20 water temp + JSN-SR04T tank level + battery gauge → BTHome                                             |
 
 Every node advertises under a fixed BTHome device name that Home Assistant/the
 C# app key off of: `PLANTPAL-AIR`, `AIR-FAN`, `ALWAYS-ON`, `WATER-IRRIGATION`,
@@ -25,6 +25,7 @@ C# app key off of: `PLANTPAL-AIR`, `AIR-FAN`, `ALWAYS-ON`, `WATER-IRRIGATION`,
   and all `lib_deps`. No Arduino IDE needed.
 
 ### Board / platform note
+
 `platformio.ini` uses the **Seeed** platform (`platform-seeedboards`), which ships the
 XIAO nRF52840 board defs on the Adafruit core. The stock `nordicnrf52` platform does
 **not** have this board. If Seeed's platform ever breaks, the community fallback (in a
@@ -35,6 +36,7 @@ comment in `platformio.ini`) is `maxgerhardt/platform-nordicnrf52` +
 > board id, run `pio boards xiao` and swap `board =` for the matching Plus variant.
 
 ### Display config
+
 The panel is selected by [`src/driver.h`](src/driver.h) (`BOARD_SCREEN_COMBO 506`,
 EN05 driver board). `build_flags = -I src` puts it on the include path so Seeed_GFX
 finds it. Include order matters: `driver.h` **before** `TFT_eSPI.h`
@@ -60,6 +62,7 @@ OTA pain points: falls back to OTA DFU when no valid app is present, higher BLE 
 faster/lazy flash erase, better iOS throughput, and a max-TX-power DFU advert.
 
 ### One-time: flash the OTAFIX bootloader (USB, per device)
+
 1. Download `update-<board>.uf2` from the OTAFIX releases page.
 2. Double-tap RESET on the XIAO → it mounts as a USB mass-storage drive.
 3. Drag the `.uf2` onto that drive. It reboots into the new bootloader.
@@ -67,26 +70,31 @@ faster/lazy flash erase, better iOS throughput, and a max-TX-power DFU advert.
 > This replaces only the bootloader, not your app. Do it once per board.
 
 ### Every release: build → package → send
+
 PlatformIO builds the app; package it into a signed DFU zip with `adafruit-nrfutil`:
 
 ```powershell
 pio run -e air-node                                  # produces .pio/build/air-node/firmware.hex
-adafruit-nrfutil dfu genpkg --dev-type 0x0052 `
-    --application .pio/build/air-node/firmware.hex `
-    air-node_dfu.zip
+adafruit-nrfutil dfu genpkg --dev-type 0x0052  --application .pio/build/air-node/firmware.hex air-node_dfu.zip
+
+
+pio run -e fan-node
+adafruit-nrfutil dfu genpkg --dev-type 0x0052  --application .pio/build/fan-node/firmware.hex fan-node_dfu.zip
 ```
 
 (`pip install adafruit-nrfutil` if missing. `0x0052` = nRF52.)
 
 Then push the zip over BLE with the **nRF Device Firmware Update** app (Android/iOS,
 preferred) or **nRF Connect**:
+
 - select the device (DFU advert name e.g. `XIAO_DFU`), pick `air-node_dfu.zip`, start.
 - Android: enable High MTU + PRN(30) for speed. iOS is capped at 20-byte packets.
 
 ### Entering DFU
+
 Double-tap RESET within ~0.5s. With OTAFIX, a device with no valid app enters OTA
 automatically. Because our firmware never hangs on a failed sensor (it keeps
-advertising), a bricked-by-bad-sensor node stays reachable — but a bad *app* flash
+advertising), a bricked-by-bad-sensor node stays reachable — but a bad _app_ flash
 still needs the double-tap.
 
 ---
