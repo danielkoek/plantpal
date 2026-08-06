@@ -9,6 +9,14 @@ bool BTHomeBLE_Bluefruit::Init(const char* deviceName, int8_t txPower) {
   Bluefruit.autoConnLed(false);
   Bluefruit.setTxPower(txPower);
   Bluefruit.setName(deviceName);
+
+  // One-time advertising config. Re-applying these on every packet (as part
+  // of the old stop/reconfigure/start cycle) reconfigures the advertising
+  // set while it's being torn down and rebuilt — with two packets per loop
+  // only ~150ms apart, that was enough to make the SoftDevice reject the
+  // second start() outright, not just intermittently.
+  Bluefruit.Advertising.restartOnDisconnect(true);
+  Bluefruit.Advertising.setFastTimeout(30);
   return true;
 }
 
@@ -43,11 +51,16 @@ bool BTHomeBLE_Bluefruit::UpdateLegacy(const uint8_t* serviceData,
 
   Bluefruit.ScanResponse.addName();
   Bluefruit.ScanResponse.addTxPower();
-  Bluefruit.Advertising.restartOnDisconnect(true);
   Bluefruit.Advertising.setInterval(interval625Us, interval625Us);
-  Bluefruit.Advertising.setFastTimeout(30);
 
-  return Bluefruit.Advertising.start(0);
+  // stop() above only requests a stop; the SoftDevice may not have released
+  // the radio yet, so an immediate start() can fail. Retry with a short
+  // backoff rather than dropping the packet.
+  for (uint8_t attempt = 0; attempt < 3; attempt++) {
+    if (Bluefruit.Advertising.start(0)) return true;
+    delay(10);
+  }
+  return false;
 }
 
 bool BTHomeBLE_Bluefruit::UpdateExtended(const uint8_t* serviceData,

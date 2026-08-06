@@ -47,4 +47,11 @@ inline void Error(const String& message) {
 #endif
 }
 
+inline void Debug(const String& message) {
+#if PLANTPAL_LOGGING
+  Serial.print("[DBG ] ");
+  Serial.println(message);
+#endif
+}
+
 }  // namespace Log

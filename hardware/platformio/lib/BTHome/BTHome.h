@@ -28,8 +28,9 @@ class BTHome {
   void Begin(const char* deviceName, int8_t txPower = 0);
 
   /// Advertises whatever measurements have been added since the last
-  /// `SendPacket()`/`ResetMeasurement()`, then clears the buffer.
-  void SendPacket();
+  /// `SendPacket()`/`ResetMeasurement()`, then clears the buffer. Returns
+  /// false if there was nothing to send or advertising failed to start.
+  bool SendPacket();
 
   /// Clears the measurement buffer without sending it.
   void ResetMeasurement();
@@ -47,7 +48,7 @@ class BTHome {
   }
 
  private:
-  void StartAdvertising();
+  bool StartAdvertising();
   uint8_t GetByteCount(BthomeId id) const;
   uint16_t GetScaleFactor(BthomeId id) const;
   void SortSensorData();

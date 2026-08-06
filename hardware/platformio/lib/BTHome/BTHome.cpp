@@ -101,11 +101,11 @@ void BTHome::AddMeasurement(BthomeId id, const uint8_t* value, uint8_t size) {
   _lastObjectId = id;
 }
 
-void BTHome::SendPacket() {
-  if (_sensorDataIdx > 0) {
-    StartAdvertising();
-    ResetMeasurement();
-  }
+bool BTHome::SendPacket() {
+  if (_sensorDataIdx == 0) return false;
+  bool started = StartAdvertising();
+  ResetMeasurement();
+  return started;
 }
 
 void BTHome::SortSensorData() {
@@ -155,7 +155,7 @@ void BTHome::SortSensorData() {
   }
 }
 
-void BTHome::StartAdvertising() {
+bool BTHome::StartAdvertising() {
   if (_sortEnabled) SortSensorData();
 
   // Build BTHome service data: UUID16(2) + device_info(1) + measurements
@@ -181,12 +181,12 @@ void BTHome::StartAdvertising() {
 
   if (!_ble) {
     Log::Error("BTHome: No BLE backend");
-    return;
+    return false;
   }
 
   if (!_ble->UpdateAdvertising(serviceData, pos)) {
     Log::Error("BTHome: Failed to start advertising");
-    return;
+    return false;
   }
 
   uint8_t mac[6];
@@ -200,6 +200,7 @@ void BTHome::StartAdvertising() {
     }
   }
   Log::Info("BTHome: Advertising started | MAC: " + macStr);
+  return true;
 }
 
 uint8_t BTHome::GetByteCount(BthomeId id) const {

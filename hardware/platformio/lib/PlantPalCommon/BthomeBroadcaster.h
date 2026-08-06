@@ -43,8 +43,14 @@ class BthomeBroadcaster {
   /// Sends the packet built up since BeginPacket().
   void Send();
 
+  /// When true, every AddX() call also logs the value it added via
+  /// `Log::Debug`. Off by default — flip on per-node while chasing a
+  /// telemetry bug, not left on for normal operation.
+  void SetDebugLogging(bool enabled) { _debugLogging = enabled; }
+
  private:
   BTHome _bthome;
   bool _started = false;
   uint8_t _packetId = 0;
+  bool _debugLogging = false;
 };
