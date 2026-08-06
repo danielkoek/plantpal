@@ -29,14 +29,15 @@ bool BTHomeBLE_Bluefruit::UpdateLegacy(const uint8_t* serviceData,
                                         uint16_t interval625Us) {
   if (Bluefruit.Advertising.isRunning()) {
     Bluefruit.Advertising.stop();
-    Bluefruit.Advertising.clearData();
-    Bluefruit.ScanResponse.clearData();
   }
+  Bluefruit.Advertising.clearData();
+  Bluefruit.ScanResponse.clearData();
 
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
 
   if (!Bluefruit.Advertising.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, serviceData,
                                       len)) {
+    Log::Error("BTHomeBLE: addData failed, svc_data_len=" + String(len));
     return false;
   }
 

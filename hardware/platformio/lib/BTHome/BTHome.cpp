@@ -73,7 +73,8 @@ void BTHome::AddMeasurement(BthomeId id, uint64_t value) {
   _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
   uint64_t scaled = value * factor;
   for (uint8_t i = 0; i < size; i++) {
-    _sensorData[_sensorDataIdx++] = static_cast<uint8_t>((scaled >> (8 * i)) & 0xFF);
+    _sensorData[_sensorDataIdx++] =
+        static_cast<uint8_t>((scaled >> (8 * i)) & 0xFF);
   }
   if (!_sortEnabled && id < _lastObjectId) _sortEnabled = true;
   _lastObjectId = id;
@@ -94,7 +95,8 @@ void BTHome::AddMeasurement(BthomeId id, float value) {
   uint64_t scaled = static_cast<uint64_t>(value * factor);
   _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
   for (uint8_t i = 0; i < size; i++) {
-    _sensorData[_sensorDataIdx++] = static_cast<uint8_t>((scaled >> (8 * i)) & 0xFF);
+    _sensorData[_sensorDataIdx++] =
+        static_cast<uint8_t>((scaled >> (8 * i)) & 0xFF);
   }
   if (!_sortEnabled && id < _lastObjectId) _sortEnabled = true;
   _lastObjectId = id;
