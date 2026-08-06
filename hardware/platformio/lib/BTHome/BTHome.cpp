@@ -3,354 +3,311 @@
 #include <Arduino.h>
 #include <string.h>
 
-static BTHomeBLE_Bluefruit g_defaultBackend;
+#include "Log.h"
+
+static BTHomeBLE_Bluefruit gDefaultBackend;
 
 BTHome::BTHome(bool useExtended)
-    : m_ble(nullptr),
-      m_extended(useExtended),
-      m_sensorDataIdx(0),
-      m_sortEnable(false),
-      last_object_id(0) {
-  m_ble = &g_defaultBackend;
-  memset(m_sensorData, 0, sizeof(m_sensorData));
+    : _ble(&gDefaultBackend),
+      _extended(useExtended),
+      _sensorDataIdx(0),
+      _sortEnabled(false),
+      _lastObjectId(BthomeId::Packet) {
+  memset(_sensorData, 0, sizeof(_sensorData));
 }
 
 BTHome::BTHome(BTHomeBLE& backend, bool useExtended)
-    : m_ble(&backend),
-      m_extended(useExtended),
-      m_sensorDataIdx(0),
-      m_sortEnable(false),
-      last_object_id(0) {
-  memset(m_sensorData, 0, sizeof(m_sensorData));
+    : _ble(&backend),
+      _extended(useExtended),
+      _sensorDataIdx(0),
+      _sortEnabled(false),
+      _lastObjectId(BthomeId::Packet) {
+  memset(_sensorData, 0, sizeof(_sensorData));
 }
 
-void BTHome::begin(const char* device_name, int8_t txPower) {
-  if (!m_ble) {
-    Serial.println("BTHome: No BLE backend available");
+void BTHome::Begin(const char* deviceName, int8_t txPower) {
+  if (!_ble) {
+    Log::Error("BTHome: No BLE backend available");
     return;
   }
-  m_ble->init(device_name, txPower);
+  _ble->Init(deviceName, txPower);
 }
 
-void BTHome::resetMeasurement() {
-  this->m_sensorDataIdx = 0;
-  this->last_object_id = 0;
-  this->m_sortEnable = false;
+void BTHome::ResetMeasurement() {
+  _sensorDataIdx = 0;
+  _lastObjectId = BthomeId::Packet;
+  _sortEnabled = false;
 }
 
-void BTHome::addMeasurement_state(uint8_t sensor_id, uint8_t state,
-                                  uint8_t steps) {
-  if ((this->m_sensorDataIdx + 2 + (steps > 0 ? 1 : 0)) <=
-      maxMeasurementLen()) {
-    this->m_sensorData[this->m_sensorDataIdx] =
-        static_cast<byte>(sensor_id & 0xff);
-    this->m_sensorDataIdx++;
-    this->m_sensorData[this->m_sensorDataIdx] = static_cast<byte>(state & 0xff);
-    this->m_sensorDataIdx++;
-    if (steps > 0) {
-      this->m_sensorData[this->m_sensorDataIdx] =
-          static_cast<byte>(steps & 0xff);
-      this->m_sensorDataIdx++;
-    }
-    if (!this->m_sortEnable) {
-      if (sensor_id < this->last_object_id) this->m_sortEnable = true;
-    }
-    last_object_id = sensor_id;
-  } else {
-    Serial.println(
-        "BTHome: packet full, auto-flushing. Call sendPacket() earlier to "
+void BTHome::AddMeasurementState(BthomeId id, uint8_t state, uint8_t steps) {
+  if ((_sensorDataIdx + 2 + (steps > 0 ? 1 : 0)) > MaxMeasurementLen()) {
+    Log::Warn(
+        "BTHome: packet full, auto-flushing. Call SendPacket() earlier to "
         "avoid split.");
-    sendPacket();
-    addMeasurement_state(sensor_id, state, steps);
+    SendPacket();
+    AddMeasurementState(id, state, steps);
+    return;
   }
+
+  _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
+  _sensorData[_sensorDataIdx++] = state;
+  if (steps > 0) {
+    _sensorData[_sensorDataIdx++] = steps;
+  }
+  if (!_sortEnabled && id < _lastObjectId) _sortEnabled = true;
+  _lastObjectId = id;
 }
 
-void BTHome::addMeasurement(uint8_t sensor_id, uint64_t value) {
-  uint8_t size = getByteNumber(sensor_id);
-  uint16_t factor = getFactor(sensor_id);
-  if ((this->m_sensorDataIdx + size + 1) <= maxMeasurementLen()) {
-    this->m_sensorData[this->m_sensorDataIdx] =
-        static_cast<byte>(sensor_id & 0xff);
-    this->m_sensorDataIdx++;
-    for (uint8_t i = 0; i < size; i++) {
-      this->m_sensorData[this->m_sensorDataIdx] =
-          static_cast<byte>(((value * factor) >> (8 * i)) & 0xff);
-      this->m_sensorDataIdx++;
-    }
-    if (!this->m_sortEnable) {
-      if (sensor_id < this->last_object_id) this->m_sortEnable = true;
-    }
-    last_object_id = sensor_id;
-  } else {
-    Serial.println(
-        "BTHome: packet full, auto-flushing. Call sendPacket() earlier to "
+void BTHome::AddMeasurement(BthomeId id, uint64_t value) {
+  uint8_t size = GetByteCount(id);
+  uint16_t factor = GetScaleFactor(id);
+  if ((_sensorDataIdx + size + 1) > MaxMeasurementLen()) {
+    Log::Warn(
+        "BTHome: packet full, auto-flushing. Call SendPacket() earlier to "
         "avoid split.");
-    sendPacket();
-    addMeasurement(sensor_id, value);
+    SendPacket();
+    AddMeasurement(id, value);
+    return;
   }
+
+  _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
+  uint64_t scaled = value * factor;
+  for (uint8_t i = 0; i < size; i++) {
+    _sensorData[_sensorDataIdx++] = static_cast<uint8_t>((scaled >> (8 * i)) & 0xFF);
+  }
+  if (!_sortEnabled && id < _lastObjectId) _sortEnabled = true;
+  _lastObjectId = id;
 }
 
-void BTHome::addMeasurement(uint8_t sensor_id, float value) {
-  uint8_t size = getByteNumber(sensor_id);
-  uint16_t factor = getFactor(sensor_id);
-  if ((this->m_sensorDataIdx + size + 1) <= maxMeasurementLen()) {
-    uint64_t value2 = static_cast<uint64_t>(value * factor);
-    this->m_sensorData[this->m_sensorDataIdx] =
-        static_cast<byte>(sensor_id & 0xff);
-    this->m_sensorDataIdx++;
-    for (uint8_t i = 0; i < size; i++) {
-      this->m_sensorData[this->m_sensorDataIdx] =
-          static_cast<byte>((value2 >> (8 * i)) & 0xff);
-      this->m_sensorDataIdx++;
-    }
-    if (!this->m_sortEnable) {
-      if (sensor_id < this->last_object_id) this->m_sortEnable = true;
-    }
-    last_object_id = sensor_id;
-  } else {
-    Serial.println(
-        "BTHome: packet full, auto-flushing. Call sendPacket() earlier to "
+void BTHome::AddMeasurement(BthomeId id, float value) {
+  uint8_t size = GetByteCount(id);
+  uint16_t factor = GetScaleFactor(id);
+  if ((_sensorDataIdx + size + 1) > MaxMeasurementLen()) {
+    Log::Warn(
+        "BTHome: packet full, auto-flushing. Call SendPacket() earlier to "
         "avoid split.");
-    sendPacket();
-    addMeasurement(sensor_id, value);
+    SendPacket();
+    AddMeasurement(id, value);
+    return;
   }
+
+  uint64_t scaled = static_cast<uint64_t>(value * factor);
+  _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
+  for (uint8_t i = 0; i < size; i++) {
+    _sensorData[_sensorDataIdx++] = static_cast<uint8_t>((scaled >> (8 * i)) & 0xFF);
+  }
+  if (!_sortEnabled && id < _lastObjectId) _sortEnabled = true;
+  _lastObjectId = id;
 }
 
-// TEXT and RAW data
-void BTHome::addMeasurement(uint8_t sensor_id, uint8_t* value, uint8_t size) {
-  if ((this->m_sensorDataIdx + size + 1) <= maxMeasurementLen()) {
-    // Add sensor id
-    this->m_sensorData[this->m_sensorDataIdx] =
-        static_cast<byte>(sensor_id & 0xff);
-    this->m_sensorDataIdx++;
-    // Add data size, 1 byte
-    this->m_sensorData[this->m_sensorDataIdx] = static_cast<byte>(size & 0xff);
-    this->m_sensorDataIdx++;
-    // Add data bytes
-    for (uint8_t i = 0; i < size; i++) {
-      this->m_sensorData[this->m_sensorDataIdx] =
-          static_cast<byte>(value[i] & 0xff);
-      this->m_sensorDataIdx++;
-    }
-    if (!this->m_sortEnable) {
-      if (sensor_id < this->last_object_id) this->m_sortEnable = true;
-    }
-    last_object_id = sensor_id;
-  } else {
-    Serial.println(
-        "BTHome: packet full, auto-flushing. Call sendPacket() earlier to "
+void BTHome::AddMeasurement(BthomeId id, const uint8_t* value, uint8_t size) {
+  if ((_sensorDataIdx + size + 1) > MaxMeasurementLen()) {
+    Log::Warn(
+        "BTHome: packet full, auto-flushing. Call SendPacket() earlier to "
         "avoid split.");
-    sendPacket();
-    addMeasurement(sensor_id, value, size);
+    SendPacket();
+    AddMeasurement(id, value, size);
+    return;
   }
+
+  _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
+  _sensorData[_sensorDataIdx++] = size;
+  for (uint8_t i = 0; i < size; i++) {
+    _sensorData[_sensorDataIdx++] = value[i];
+  }
+  if (!_sortEnabled && id < _lastObjectId) _sortEnabled = true;
+  _lastObjectId = id;
 }
-void BTHome::sendPacket() {
-  if (this->m_sensorDataIdx > 0) {
-    startAdv();
-    resetMeasurement();
+
+void BTHome::SendPacket() {
+  if (_sensorDataIdx > 0) {
+    StartAdvertising();
+    ResetMeasurement();
   }
 }
 
-void BTHome::sortSensorData() {
-  uint16_t i, j, k, data_block_num;
-
-  struct DATA_BLOCK {
-    byte object_id;
-    byte data[4];
-    uint8_t data_len;
+void BTHome::SortSensorData() {
+  struct DataBlock {
+    uint8_t objectId;
+    uint8_t data[4];
+    uint8_t dataLen;
   };
-  struct DATA_BLOCK data_block[MEASUREMENT_MAX_LEN_EXTENDED / 2 + 1];
-  struct DATA_BLOCK temp_data_block;
+  DataBlock blocks[BthomeExtendedMaxLen / 2 + 1];
+  uint16_t blockCount = 0;
 
-  for (i = 0, j = 0, data_block_num = 0; j < this->m_sensorDataIdx; i++) {
-    // copy the object id
-    data_block[i].object_id = this->m_sensorData[j];
-    data_block_num++;
-    // copy the data length
-    if (this->m_sensorData[j] == EVENT_DIMMER) {
-      if (this->m_sensorData[j + 1] == EVENT_DIMMER_NONE)
-        data_block[i].data_len = 1;
-      else
-        data_block[i].data_len = 2;
+  for (uint16_t j = 0; j < _sensorDataIdx;) {
+    DataBlock& block = blocks[blockCount++];
+    block.objectId = _sensorData[j];
+    if (_sensorData[j] == static_cast<uint8_t>(BthomeId::EventDimmer)) {
+      block.dataLen =
+          _sensorData[j + 1] == static_cast<uint8_t>(BthomeDimmerEvent::None)
+              ? 1
+              : 2;
     } else {
-      data_block[i].data_len = getByteNumber(this->m_sensorData[j]);
+      block.dataLen = GetByteCount(static_cast<BthomeId>(_sensorData[j]));
     }
-    // copy the data
-    for (k = 0; k < data_block[i].data_len; k++) {
-      data_block[i].data[k] = this->m_sensorData[j + 1 + k];
+    for (uint8_t k = 0; k < block.dataLen; k++) {
+      block.data[k] = _sensorData[j + 1 + k];
     }
-    // move to the next object id location
-    j = j + data_block[i].data_len + 1;
+    j += block.dataLen + 1;
   }
 
-  if (data_block_num > 1) {
-    // bubble sort
-    for (i = 0; i < data_block_num - 1; i++) {
-      for (j = 0; j < data_block_num - 1 - i; j++) {
-        if (data_block[j].object_id > data_block[j + 1].object_id) {
-          memcpy(&temp_data_block, &data_block[j], sizeof(struct DATA_BLOCK));
-          memcpy(&data_block[j], &data_block[j + 1], sizeof(struct DATA_BLOCK));
-          memcpy(&data_block[j + 1], &temp_data_block,
-                 sizeof(struct DATA_BLOCK));
+  if (blockCount > 1) {
+    for (uint16_t i = 0; i < blockCount - 1; i++) {
+      for (uint16_t j = 0; j < blockCount - 1 - i; j++) {
+        if (blocks[j].objectId > blocks[j + 1].objectId) {
+          DataBlock temp = blocks[j];
+          blocks[j] = blocks[j + 1];
+          blocks[j + 1] = temp;
         }
       }
     }
-    // copy the new order to m_sensorData array
-    for (i = 0, j = 0; i < data_block_num && j < this->m_sensorDataIdx; i++) {
-      this->m_sensorData[j] = data_block[i].object_id;
-      for (k = 0; k < data_block[i].data_len; k++) {
-        this->m_sensorData[j + 1 + k] = data_block[i].data[k];
+    uint16_t j = 0;
+    for (uint16_t i = 0; i < blockCount && j < _sensorDataIdx; i++) {
+      _sensorData[j] = blocks[i].objectId;
+      for (uint8_t k = 0; k < blocks[i].dataLen; k++) {
+        _sensorData[j + 1 + k] = blocks[i].data[k];
       }
-      j = j + data_block[i].data_len + 1;
+      j += blocks[i].dataLen + 1;
     }
   }
 }
 
-void BTHome::startAdv() {
-  if (this->m_sortEnable) sortSensorData();
+void BTHome::StartAdvertising() {
+  if (_sortEnabled) SortSensorData();
 
   // Build BTHome service data: UUID16(2) + device_info(1) + measurements
-  uint8_t serviceData[MEASUREMENT_MAX_LEN_EXTENDED + 3];
+  uint8_t serviceData[BthomeExtendedMaxLen + 3];
   uint16_t pos = 0;
 
   // UUID16 little-endian
-  serviceData[pos++] = UUID16_SVC_BTHOME & 0xFF;
-  serviceData[pos++] = (UUID16_SVC_BTHOME >> 8) & 0xFF;
+  serviceData[pos++] = BthomeUuid16Service & 0xFF;
+  serviceData[pos++] = (BthomeUuid16Service >> 8) & 0xFF;
   // Device info byte (BTHome v2, no encryption)
-  serviceData[pos++] = NO_ENCRYPT;
+  serviceData[pos++] = BthomeNoEncrypt;
   // Sensor measurements
-  for (uint16_t i = 0; i < this->m_sensorDataIdx; i++) {
-    serviceData[pos++] = this->m_sensorData[i];
+  for (uint16_t i = 0; i < _sensorDataIdx; i++) {
+    serviceData[pos++] = _sensorData[i];
   }
 
-  Serial.print("Data length:");
-  Serial.println(this->m_sensorDataIdx);
-  Serial.print("Service Data: ");
-  for (uint16_t i = 0; i < this->m_sensorDataIdx; i++) {
-    Serial.print("0x");
-    if (this->m_sensorData[i] < 0x10) Serial.print("0");
-    Serial.print(this->m_sensorData[i], HEX);
-    Serial.print(" ");
+  String hexDump;
+  for (uint16_t i = 0; i < _sensorDataIdx; i++) {
+    if (_sensorData[i] < 0x10) hexDump += "0";
+    hexDump += String(_sensorData[i], HEX) + " ";
   }
-  Serial.println();
+  Log::Info("BTHome: data_len=" + String(_sensorDataIdx) + " data=" + hexDump);
 
-  if (!m_ble) {
-    Serial.println("No BLE backend");
+  if (!_ble) {
+    Log::Error("BTHome: No BLE backend");
     return;
   }
 
-  if (m_ble->updateAdvertising(serviceData, pos)) {
-    Serial.print("Advertising started | MAC: ");
-    uint8_t mac[6];
-    if (m_ble->getAddress(mac)) {
-      for (int8_t i = 5; i >= 0; i--) {
-        if (mac[i] < 0x10) Serial.print("0");
-        Serial.print(mac[i], HEX);
-        if (i > 0) Serial.print(":");
-      }
-    } else {
-      Serial.print("unknown");
-    }
-    Serial.println();
-  } else {
-    Serial.println("Failed to start advertising");
+  if (!_ble->UpdateAdvertising(serviceData, pos)) {
+    Log::Error("BTHome: Failed to start advertising");
+    return;
   }
+
+  uint8_t mac[6];
+  String macStr = "unknown";
+  if (_ble->GetAddress(mac)) {
+    macStr = "";
+    for (int8_t i = 5; i >= 0; i--) {
+      if (mac[i] < 0x10) macStr += "0";
+      macStr += String(mac[i], HEX);
+      if (i > 0) macStr += ":";
+    }
+  }
+  Log::Info("BTHome: Advertising started | MAC: " + macStr);
 }
 
-uint8_t BTHome::getByteNumber(uint8_t sens) {
-  switch (sens) {
-    case ID_PACKET:
-    case ID_BATTERY:
-    case ID_COUNT:
-    case ID_HUMIDITY:
-    case ID_MOISTURE:
-    case ID_UV:
-    case STATE_BATTERY_LOW:
-    case STATE_BATTERY_CHARHING:
-    case STATE_CO:
-    case STATE_COLD:
-    case STATE_CONNECTIVITY:
-    case STATE_DOOR:
-    case STATE_GARAGE_DOOR:
-    case STATE_GAS_DETECTED:
-    case STATE_GENERIC_BOOLEAN:
-    case STATE_HEAT:
-    case STATE_LIGHT:
-    case STATE_LOCK:
-    case STATE_MOISTURE:
-    case STATE_MOTION:
-    case STATE_MOVING:
-    case STATE_OCCUPANCY:
-    case STATE_OPENING:
-    case STATE_PLUG:
-    case STATE_POWER_ON:
-    case STATE_PRESENCE:
-    case STATE_PROBLEM:
-    case STATE_RUNNING:
-    case STATE_SAFETY:
-    case STATE_SMOKE:
-    case STATE_SOUND:
-    case STATE_TAMPER:
-    case STATE_VIBRATION:
-    case STATE_WINDOW:
-    case EVENT_BUTTON:
+uint8_t BTHome::GetByteCount(BthomeId id) const {
+  switch (id) {
+    case BthomeId::Packet:
+    case BthomeId::Battery:
+    case BthomeId::Count:
+    case BthomeId::Humidity:
+    case BthomeId::Moisture:
+    case BthomeId::Uv:
+    case BthomeId::StateBatteryLow:
+    case BthomeId::StateBatteryCharging:
+    case BthomeId::StateCo:
+    case BthomeId::StateCold:
+    case BthomeId::StateConnectivity:
+    case BthomeId::StateDoor:
+    case BthomeId::StateGarageDoor:
+    case BthomeId::StateGasDetected:
+    case BthomeId::StateGenericBoolean:
+    case BthomeId::StateHeat:
+    case BthomeId::StateLight:
+    case BthomeId::StateLock:
+    case BthomeId::StateMoisture:
+    case BthomeId::StateMotion:
+    case BthomeId::StateMoving:
+    case BthomeId::StateOccupancy:
+    case BthomeId::StateOpening:
+    case BthomeId::StatePlug:
+    case BthomeId::StatePowerOn:
+    case BthomeId::StatePresence:
+    case BthomeId::StateProblem:
+    case BthomeId::StateRunning:
+    case BthomeId::StateSafety:
+    case BthomeId::StateSmoke:
+    case BthomeId::StateSound:
+    case BthomeId::StateTamper:
+    case BthomeId::StateVibration:
+    case BthomeId::StateWindow:
+    case BthomeId::EventButton:
       return 1;
-      break;
-    case ID_DURATION:
-    case ID_ENERGY:
-    case ID_GAS:
-    case ID_ILLUMINANCE:
-    case ID_POWER:
-    case ID_PRESSURE:
+    case BthomeId::Duration:
+    case BthomeId::Energy:
+    case BthomeId::Gas:
+    case BthomeId::Illuminance:
+    case BthomeId::Power:
+    case BthomeId::Pressure:
       return 3;
-      break;
-    case ID_COUNT4:
-    case ID_ENERGY4:
-    case ID_GAS4:
-    case ID_VOLUME:
-    case ID_WATER:
-    case ID_TIMESTAMP:
+    case BthomeId::Count4:
+    case BthomeId::Energy4:
+    case BthomeId::Gas4:
+    case BthomeId::Volume:
+    case BthomeId::Water:
+    case BthomeId::Timestamp:
       return 4;
-      break;
     default:
       return 2;
   }
 }
 
-uint16_t BTHome::getFactor(uint8_t sens) {
-  switch (sens) {
-    case ID_DISTANCEM:
-    case ID_ROTATION:
-    case ID_TEMPERATURE:
-    case ID_VOLTAGE1:
-    case ID_VOLUME1:
-    case ID_UV:
+uint16_t BTHome::GetScaleFactor(BthomeId id) const {
+  switch (id) {
+    case BthomeId::DistanceM:
+    case BthomeId::Rotation:
+    case BthomeId::Temperature:
+    case BthomeId::Voltage1:
+    case BthomeId::Volume1:
+    case BthomeId::Uv:
       return 10;
-      break;
-    case ID_DEWPOINT:
-    case ID_HUMIDITY_PRECISE:
-    case ID_ILLUMINANCE:
-    case ID_MASS:
-    case ID_MASSLB:
-    case ID_MOISTURE_PRECISE:
-    case ID_POWER:
-    case ID_PRESSURE:
-    case ID_SPD:
-    case ID_TEMPERATURE_PRECISE:
+    case BthomeId::Dewpoint:
+    case BthomeId::HumidityPrecise:
+    case BthomeId::Illuminance:
+    case BthomeId::Mass:
+    case BthomeId::MassLb:
+    case BthomeId::MoisturePrecise:
+    case BthomeId::Power:
+    case BthomeId::Pressure:
+    case BthomeId::Speed:
+    case BthomeId::TemperaturePrecise:
       return 100;
-      break;
-    case ID_CURRENT:
-    case ID_DURATION:
-    case ID_ENERGY:
-    case ID_ENERGY4:
-    case ID_GAS:
-    case ID_GAS4:
-    case ID_VOLTAGE:
-    case ID_VOLUME:
-    case ID_VOLUMEFR:
-    case ID_WATER:
+    case BthomeId::Current:
+    case BthomeId::Duration:
+    case BthomeId::Energy:
+    case BthomeId::Energy4:
+    case BthomeId::Gas:
+    case BthomeId::Gas4:
+    case BthomeId::Voltage:
+    case BthomeId::Volume:
+    case BthomeId::VolumeFlowRate:
+    case BthomeId::Water:
       return 1000;
-      break;
     default:
       return 1;
   }

@@ -17,8 +17,10 @@ for readability and debuggability over cleverness.
 
 ## C#-style C++ conventions
 
-These apply to **our** code (`hardware/platformio/src`, `lib/`). Third-party libs
-(Bluefruit, Seeed_GFX, Sensirion, the BTHome lib) keep their own style — don't touch.
+These apply to **our** code (`hardware/platformio/src`, `lib/`), including the
+`lib/BTHome` fork — it's ours to maintain now, so it follows these conventions too.
+Other third-party libs (Bluefruit, Seeed_GFX, Sensirion) keep their own style — don't
+touch.
 
 ### Structure
 - **One class per file**, file name = class name (`Sen66Sensor.h` / `Sen66Sensor.cpp`).

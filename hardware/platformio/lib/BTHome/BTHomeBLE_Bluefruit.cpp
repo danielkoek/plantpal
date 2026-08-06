@@ -1,6 +1,10 @@
 #include "BTHomeBLE_Bluefruit.h"
 
-bool BTHomeBLE_Bluefruit::init(const char* deviceName, int8_t txPower) {
+#include <string.h>
+
+#include "Log.h"
+
+bool BTHomeBLE_Bluefruit::Init(const char* deviceName, int8_t txPower) {
   Bluefruit.begin();
   Bluefruit.autoConnLed(false);
   Bluefruit.setTxPower(txPower);
@@ -8,22 +12,21 @@ bool BTHomeBLE_Bluefruit::init(const char* deviceName, int8_t txPower) {
   return true;
 }
 
-bool BTHomeBLE_Bluefruit::updateAdvertising(const uint8_t* serviceData,
-                                            uint16_t len,
-                                            uint16_t interval625us) {
+bool BTHomeBLE_Bluefruit::UpdateAdvertising(const uint8_t* serviceData,
+                                             uint16_t len,
+                                             uint16_t interval625Us) {
   // Legacy overhead: 3(flags) + 2(AD header) = 5; leaves 26 bytes for svc data
-  Serial.print("BTHomeBLE: svc_data_len=");
-  Serial.print(len);
   if (len > 26) {
-    Serial.println(" -> EXTENDED path");
-    return updateExtended(serviceData, len, interval625us);
+    Log::Info("BTHomeBLE: svc_data_len=" + String(len) + " -> EXTENDED path");
+    return UpdateExtended(serviceData, len, interval625Us);
   }
-  Serial.println(" -> LEGACY path");
-  return updateLegacy(serviceData, len, interval625us);
+  Log::Info("BTHomeBLE: svc_data_len=" + String(len) + " -> LEGACY path");
+  return UpdateLegacy(serviceData, len, interval625Us);
 }
 
-bool BTHomeBLE_Bluefruit::updateLegacy(const uint8_t* serviceData, uint16_t len,
-                                       uint16_t interval625us) {
+bool BTHomeBLE_Bluefruit::UpdateLegacy(const uint8_t* serviceData,
+                                        uint16_t len,
+                                        uint16_t interval625Us) {
   if (Bluefruit.Advertising.isRunning()) {
     Bluefruit.Advertising.stop();
     Bluefruit.Advertising.clearData();
@@ -33,24 +36,25 @@ bool BTHomeBLE_Bluefruit::updateLegacy(const uint8_t* serviceData, uint16_t len,
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
 
   if (!Bluefruit.Advertising.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, serviceData,
-                                     len)) {
+                                      len)) {
     return false;
   }
 
   Bluefruit.ScanResponse.addName();
   Bluefruit.ScanResponse.addTxPower();
   Bluefruit.Advertising.restartOnDisconnect(true);
-  Bluefruit.Advertising.setInterval(interval625us, interval625us);
+  Bluefruit.Advertising.setInterval(interval625Us, interval625Us);
   Bluefruit.Advertising.setFastTimeout(30);
 
   return Bluefruit.Advertising.start(0);
 }
 
-bool BTHomeBLE_Bluefruit::updateExtended(const uint8_t* serviceData,
-                                         uint16_t len, uint16_t interval625us) {
+bool BTHomeBLE_Bluefruit::UpdateExtended(const uint8_t* serviceData,
+                                          uint16_t len,
+                                          uint16_t interval625Us) {
   // Stop any existing advertising on our extended handle
-  if (m_extAdvHandle != BLE_GAP_ADV_SET_HANDLE_NOT_SET) {
-    sd_ble_gap_adv_stop(m_extAdvHandle);
+  if (_extAdvHandle != BLE_GAP_ADV_SET_HANDLE_NOT_SET) {
+    sd_ble_gap_adv_stop(_extAdvHandle);
   }
 
   // Also stop legacy advertising if running
@@ -92,58 +96,53 @@ bool BTHomeBLE_Bluefruit::updateExtended(const uint8_t* serviceData,
     advPayload[pos++] = static_cast<uint8_t>(Bluefruit.getTxPower());
   }
 
-  // Configure extended advertising via SoftDevice directly
+  // Configure extended advertising via SoftDevice directly.
   // Use CONNECTABLE type so iOS/CoreBluetooth reports the device
-  // (NONSCANNABLE_NONSCANNABLE is invisible to iOS and some proxies)
-  ble_gap_adv_params_t adv_params = {};
-  adv_params.properties.type =
+  // (NONSCANNABLE_NONSCANNABLE is invisible to iOS and some proxies).
+  ble_gap_adv_params_t advParams = {};
+  advParams.properties.type =
       BLE_GAP_ADV_TYPE_EXTENDED_CONNECTABLE_NONSCANNABLE_UNDIRECTED;
-  adv_params.p_peer_addr = NULL;
-  adv_params.filter_policy = BLE_GAP_ADV_FP_ANY;
-  adv_params.interval = interval625us;
-  adv_params.duration = 0;  // advertise indefinitely
-  adv_params.primary_phy = BLE_GAP_PHY_1MBPS;
-  adv_params.secondary_phy = BLE_GAP_PHY_1MBPS;
+  advParams.p_peer_addr = NULL;
+  advParams.filter_policy = BLE_GAP_ADV_FP_ANY;
+  advParams.interval = interval625Us;
+  advParams.duration = 0;  // advertise indefinitely
+  advParams.primary_phy = BLE_GAP_PHY_1MBPS;
+  advParams.secondary_phy = BLE_GAP_PHY_1MBPS;
 
-  static ble_gap_adv_data_t gap_adv;
-  gap_adv.adv_data.p_data = advPayload;
-  gap_adv.adv_data.len = pos;
-  gap_adv.scan_rsp_data.p_data = NULL;
-  gap_adv.scan_rsp_data.len = 0;
+  static ble_gap_adv_data_t gapAdv;
+  gapAdv.adv_data.p_data = advPayload;
+  gapAdv.adv_data.len = pos;
+  gapAdv.scan_rsp_data.p_data = NULL;
+  gapAdv.scan_rsp_data.len = 0;
 
   uint32_t err =
-      sd_ble_gap_adv_set_configure(&m_extAdvHandle, &gap_adv, &adv_params);
+      sd_ble_gap_adv_set_configure(&_extAdvHandle, &gapAdv, &advParams);
   if (err != NRF_SUCCESS) {
-    Serial.print("BTHomeBLE: adv_set_configure failed err=0x");
-    Serial.println(err, HEX);
+    Log::Error("BTHomeBLE: adv_set_configure failed err=0x" + String(err, HEX));
     return false;
   }
 
-  err = sd_ble_gap_tx_power_set(BLE_GAP_TX_POWER_ROLE_ADV, m_extAdvHandle,
-                                Bluefruit.getTxPower());
+  err = sd_ble_gap_tx_power_set(BLE_GAP_TX_POWER_ROLE_ADV, _extAdvHandle,
+                                 Bluefruit.getTxPower());
   if (err != NRF_SUCCESS) {
-    Serial.print("BTHomeBLE: tx_power_set failed err=0x");
-    Serial.println(err, HEX);
+    Log::Error("BTHomeBLE: tx_power_set failed err=0x" + String(err, HEX));
     return false;
   }
 
-  err = sd_ble_gap_adv_start(m_extAdvHandle, CONN_CFG_PERIPHERAL);
+  err = sd_ble_gap_adv_start(_extAdvHandle, CONN_CFG_PERIPHERAL);
   if (err != NRF_SUCCESS) {
-    Serial.print("BTHomeBLE: adv_start failed err=0x");
-    Serial.println(err, HEX);
+    Log::Error("BTHomeBLE: adv_start failed err=0x" + String(err, HEX));
     return false;
   }
 
-  Serial.print("BTHomeBLE: Extended ADV started, payload=");
-  Serial.print(pos);
-  Serial.print(" bytes, handle=");
-  Serial.println(m_extAdvHandle);
+  Log::Info("BTHomeBLE: Extended ADV started, payload=" + String(pos) +
+             " bytes, handle=" + String(_extAdvHandle));
   return true;
 }
 
-bool BTHomeBLE_Bluefruit::getAddress(uint8_t addr[6]) {
-  ble_gap_addr_t gap_addr;
-  if (sd_ble_gap_addr_get(&gap_addr) != NRF_SUCCESS) return false;
-  memcpy(addr, gap_addr.addr, 6);
+bool BTHomeBLE_Bluefruit::GetAddress(uint8_t addr[6]) {
+  ble_gap_addr_t gapAddr;
+  if (sd_ble_gap_addr_get(&gapAddr) != NRF_SUCCESS) return false;
+  memcpy(addr, gapAddr.addr, 6);
   return true;
 }

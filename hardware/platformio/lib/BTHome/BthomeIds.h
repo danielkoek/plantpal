@@ -1,0 +1,100 @@
+#pragma once
+
+#include <stdint.h>
+
+/// BTHome v2 object ids. All measurement, state and event ids share one byte
+/// value space on the wire, so they live in a single enum here too. Values
+/// come from the BTHome v2 spec (https://bthome.io/format) — do not renumber.
+enum class BthomeId : uint8_t {
+  Packet = 0x00,
+  Battery = 0x01,
+  TemperaturePrecise = 0x02,
+  HumidityPrecise = 0x03,
+  Pressure = 0x04,
+  Illuminance = 0x05,
+  Mass = 0x06,
+  MassLb = 0x07,
+  Dewpoint = 0x08,
+  Count = 0x09,
+  Energy = 0x0A,
+  Power = 0x0B,
+  Voltage = 0x0C,
+  Pm25 = 0x0D,
+  Pm10 = 0x0E,
+  StateGenericBoolean = 0x0F,
+  StatePowerOn = 0x10,
+  StateOpening = 0x11,
+  Co2 = 0x12,
+  Tvoc = 0x13,
+  MoisturePrecise = 0x14,
+  StateBatteryLow = 0x15,
+  StateBatteryCharging = 0x16,
+  StateCo = 0x17,
+  StateCold = 0x18,
+  StateConnectivity = 0x19,
+  StateDoor = 0x1A,
+  StateGarageDoor = 0x1B,
+  StateGasDetected = 0x1C,
+  StateHeat = 0x1D,
+  StateLight = 0x1E,
+  StateLock = 0x1F,
+  StateMoisture = 0x20,
+  StateMotion = 0x21,
+  StateMoving = 0x22,
+  StateOccupancy = 0x23,
+  StatePlug = 0x24,
+  StatePresence = 0x25,
+  StateProblem = 0x26,
+  StateRunning = 0x27,
+  StateSafety = 0x28,
+  StateSmoke = 0x29,
+  StateSound = 0x2A,
+  StateTamper = 0x2B,
+  StateVibration = 0x2C,
+  StateWindow = 0x2D,
+  Humidity = 0x2E,
+  Moisture = 0x2F,
+  EventButton = 0x3A,
+  EventDimmer = 0x3C,
+  Count2 = 0x3D,
+  Count4 = 0x3E,
+  Rotation = 0x3F,
+  Distance = 0x40,
+  DistanceM = 0x41,
+  Duration = 0x42,
+  Speed = 0x44,
+  Temperature = 0x45,
+  Uv = 0x46,
+  Volume1 = 0x47,
+  Volume2 = 0x48,
+  VolumeFlowRate = 0x49,
+  Voltage1 = 0x4A,
+  Gas = 0x4B,
+  Gas4 = 0x4C,
+  Energy4 = 0x4D,
+  Volume = 0x4E,
+  Water = 0x4F,
+  Timestamp = 0x50,
+  Text = 0x53,
+  Raw = 0x54,
+  Current = 0x5D,  // signed value in amps
+};
+
+/// Values for the `EventButton` object id — a one-shot press event, not a
+/// held state.
+enum class BthomeButtonEvent : uint8_t {
+  None = 0x00,
+  Press = 0x01,
+  DoublePress = 0x02,
+  TriplePress = 0x03,
+  LongPress = 0x04,
+  LongDoublePress = 0x05,
+  LongTriplePress = 0x06,
+};
+
+/// Values for the `EventDimmer` object id.
+enum class BthomeDimmerEvent : uint8_t {
+  None = 0x00,
+  Left = 0x01,
+  Right = 0x02,
+};
