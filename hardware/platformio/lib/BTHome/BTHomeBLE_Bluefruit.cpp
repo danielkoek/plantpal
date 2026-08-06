@@ -87,7 +87,8 @@ bool BTHomeBLE_Bluefruit::UpdateExtended(const uint8_t* serviceData,
   advPayload[pos++] = 0x06;  // LE General Discoverable + BR/EDR Not Supported
 
   // Service Data AD structure
-  if (pos + 2 + len > sizeof(advPayload)) return false;
+  constexpr uint16_t payloadCapacity = sizeof(advPayload);
+  if (pos + 2 + len > payloadCapacity) return false;
   advPayload[pos++] = static_cast<uint8_t>(len + 1);  // AD length
   advPayload[pos++] = 0x16;  // type: Service Data - 16-bit UUID
   memcpy(&advPayload[pos], serviceData, len);
@@ -96,7 +97,7 @@ bool BTHomeBLE_Bluefruit::UpdateExtended(const uint8_t* serviceData,
   // Complete Local Name AD structure
   char name[32];
   uint8_t nameLen = Bluefruit.getName(name, sizeof(name));
-  if (nameLen > 0 && pos + 2 + nameLen <= sizeof(advPayload)) {
+  if (nameLen > 0 && pos + 2 + nameLen <= payloadCapacity) {
     advPayload[pos++] = nameLen + 1;  // AD length
     advPayload[pos++] = 0x09;         // type: Complete Local Name
     memcpy(&advPayload[pos], name, nameLen);
@@ -104,7 +105,7 @@ bool BTHomeBLE_Bluefruit::UpdateExtended(const uint8_t* serviceData,
   }
 
   // TX Power Level AD structure
-  if (pos + 3 <= sizeof(advPayload)) {
+  if (pos + 3 <= payloadCapacity) {
     advPayload[pos++] = 0x02;  // AD length
     advPayload[pos++] = 0x0A;  // type: TX Power Level
     advPayload[pos++] = static_cast<uint8_t>(Bluefruit.getTxPower());
