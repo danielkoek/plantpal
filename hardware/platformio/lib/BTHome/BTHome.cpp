@@ -39,15 +39,16 @@ void BTHome::ResetMeasurement() {
   _sortEnabled = false;
 }
 
+void BTHome::FlushIfWouldOverflow(uint16_t bytesNeeded) {
+  if ((_sensorDataIdx + bytesNeeded) <= MaxMeasurementLen()) return;
+  Log::Warn(
+      "BTHome: packet full, auto-flushing. Call SendPacket() earlier to "
+      "avoid split.");
+  SendPacket();
+}
+
 void BTHome::AddMeasurementState(BthomeId id, uint8_t state, uint8_t steps) {
-  if ((_sensorDataIdx + 2 + (steps > 0 ? 1 : 0)) > MaxMeasurementLen()) {
-    Log::Warn(
-        "BTHome: packet full, auto-flushing. Call SendPacket() earlier to "
-        "avoid split.");
-    SendPacket();
-    AddMeasurementState(id, state, steps);
-    return;
-  }
+  FlushIfWouldOverflow(2 + (steps > 0 ? 1 : 0));
 
   _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
   _sensorData[_sensorDataIdx++] = state;
@@ -61,14 +62,7 @@ void BTHome::AddMeasurementState(BthomeId id, uint8_t state, uint8_t steps) {
 void BTHome::AddMeasurement(BthomeId id, uint64_t value) {
   uint8_t size = GetByteCount(id);
   uint16_t factor = GetScaleFactor(id);
-  if ((_sensorDataIdx + size + 1) > MaxMeasurementLen()) {
-    Log::Warn(
-        "BTHome: packet full, auto-flushing. Call SendPacket() earlier to "
-        "avoid split.");
-    SendPacket();
-    AddMeasurement(id, value);
-    return;
-  }
+  FlushIfWouldOverflow(size + 1);
 
   _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
   uint64_t scaled = value * factor;
@@ -83,14 +77,7 @@ void BTHome::AddMeasurement(BthomeId id, uint64_t value) {
 void BTHome::AddMeasurement(BthomeId id, float value) {
   uint8_t size = GetByteCount(id);
   uint16_t factor = GetScaleFactor(id);
-  if ((_sensorDataIdx + size + 1) > MaxMeasurementLen()) {
-    Log::Warn(
-        "BTHome: packet full, auto-flushing. Call SendPacket() earlier to "
-        "avoid split.");
-    SendPacket();
-    AddMeasurement(id, value);
-    return;
-  }
+  FlushIfWouldOverflow(size + 1);
 
   uint64_t scaled = static_cast<uint64_t>(value * factor);
   _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
@@ -103,14 +90,7 @@ void BTHome::AddMeasurement(BthomeId id, float value) {
 }
 
 void BTHome::AddMeasurement(BthomeId id, const uint8_t* value, uint8_t size) {
-  if ((_sensorDataIdx + size + 1) > MaxMeasurementLen()) {
-    Log::Warn(
-        "BTHome: packet full, auto-flushing. Call SendPacket() earlier to "
-        "avoid split.");
-    SendPacket();
-    AddMeasurement(id, value, size);
-    return;
-  }
+  FlushIfWouldOverflow(size + 1);
 
   _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
   _sensorData[_sensorDataIdx++] = size;

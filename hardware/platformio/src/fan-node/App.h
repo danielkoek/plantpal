@@ -28,4 +28,7 @@ class App {
   static constexpr uint8_t ToBatteryChannel = 1;
   static constexpr uint8_t LoadChannel = 2;
   static constexpr uint32_t CycleDelayMs = 5000;  // 5s
+  // >= one advertising interval (100ms default), so a scanner catches the
+  // first packet before the radio restarts for the second.
+  static constexpr uint32_t InterPacketDelayMs = 150;
 };

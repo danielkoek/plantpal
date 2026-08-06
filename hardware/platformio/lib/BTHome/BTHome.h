@@ -52,6 +52,11 @@ class BTHome {
   uint16_t GetScaleFactor(BthomeId id) const;
   void SortSensorData();
 
+  /// Flushes (sends + clears) the buffer if `bytesNeeded` more bytes wouldn't
+  /// fit, so every Add* overload gets the same "auto-flush and warn" behaviour
+  /// from one place.
+  void FlushIfWouldOverflow(uint16_t bytesNeeded);
+
   BTHomeBLE* _ble;
   bool _extended;
   uint16_t _sensorDataIdx;

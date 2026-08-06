@@ -41,6 +41,10 @@ void App::Loop() {
   Log::Info(reason);
   _fanRelay.Set(fanShouldBeOn);
 
+  // Power + climate + state don't fit one legacy (23-byte) BTHome packet, so
+  // we split deliberately into two, each well under the cap. A short gap
+  // between sends gives a scanner time to catch the first advert before we
+  // swap in the second (the radio fully stops/restarts on each Send()).
   _broadcaster.BeginPacket();
   _broadcaster.AddVoltage(solarVoltage);
   _broadcaster.AddCurrentAmps(solarCurrentMa / 1000.0f);
@@ -48,6 +52,11 @@ void App::Loop() {
   _broadcaster.AddCurrentAmps(batteryCurrentMa / 1000.0f);
   _broadcaster.AddVoltage(loadVoltage);
   _broadcaster.AddCurrentAmps(loadCurrentMa / 1000.0f);
+  _broadcaster.Send();
+
+  delay(InterPacketDelayMs);
+
+  _broadcaster.BeginPacket();
   if (hasClimate) {
     _broadcaster.AddTemperature(temperature);
     _broadcaster.AddHumidity(humidity);
