@@ -16,7 +16,6 @@ class App {
   Ina3221Sensor _power;  // channel 0 = solar in, 1 = load (pump), 2 = to battery
   Relay _pumpRelay;
   BthomeBroadcaster _broadcaster{false};  // legacy adv — ESPHome BLE proxy compat
-  bool _sendLoadPacketNext = false;  // alternates which telemetry half we send
 
   static constexpr const char* DeviceName = "ALWAYS-ON";
   static constexpr uint8_t RelayPin = D1;
@@ -29,4 +28,7 @@ class App {
   static constexpr int BatteryCutoffPercent = 15;
 
   static constexpr uint32_t CycleDelayMs = 5000;  // 5s
+  // >= one advertising interval (100ms default), so a scanner catches the
+  // first packet before the radio restarts for the second.
+  static constexpr uint32_t InterPacketDelayMs = 150;
 };

@@ -41,25 +41,25 @@ void App::Loop() {
   }
   _pumpRelay.Set(shouldBeOn);
 
-  // 9 measurements don't fit one legacy (23-byte) BTHome packet. Restarting
-  // BLE advertising twice in the same cycle is unreliable on this stack (the
-  // SoftDevice reliably refuses a stop/start that comes < CycleDelayMs after
-  // the last one), so instead of two sends per loop we alternate which half
-  // goes out each loop — one stop/start per cycle, same as before the split.
+  // 9 measurements don't fit one legacy (23-byte) BTHome packet, so we split
+  // deliberately into two, each well under the cap. A short gap between
+  // sends gives a scanner time to catch the first advert before we swap in
+  // the second (the radio fully stops/restarts on each Send()).
   _broadcaster.BeginPacket();
-  if (_sendLoadPacketNext) {
-    _broadcaster.AddVoltage(loadVoltage);
-    _broadcaster.AddCurrentAmps(loadCurrentMa / 1000.0f);
-    _broadcaster.AddPowerState(_pumpRelay.IsOn());
-  } else {
-    _broadcaster.AddBatteryPercent(static_cast<uint8_t>(batteryPercent));
-    _broadcaster.AddVoltage(solarVoltage);
-    _broadcaster.AddCurrentAmps(solarCurrentMa / 1000.0f);
-    _broadcaster.AddVoltage(batteryVoltage);
-    _broadcaster.AddCurrentAmps(batteryCurrentMa / 1000.0f);
-  }
+  _broadcaster.AddBatteryPercent(static_cast<uint8_t>(batteryPercent));
+  _broadcaster.AddVoltage(solarVoltage);
+  _broadcaster.AddCurrentAmps(solarCurrentMa / 1000.0f);
+  _broadcaster.AddVoltage(batteryVoltage);
+  _broadcaster.AddCurrentAmps(batteryCurrentMa / 1000.0f);
   _broadcaster.Send();
-  _sendLoadPacketNext = !_sendLoadPacketNext;
+
+  delay(InterPacketDelayMs);
+
+  _broadcaster.BeginPacket();
+  _broadcaster.AddVoltage(loadVoltage);
+  _broadcaster.AddCurrentAmps(loadCurrentMa / 1000.0f);
+  _broadcaster.AddPowerState(_pumpRelay.IsOn());
+  _broadcaster.Send();
 
   delay(CycleDelayMs);
 }

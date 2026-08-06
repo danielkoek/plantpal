@@ -41,28 +41,28 @@ void App::Loop() {
   Log::Info(reason);
   _fanRelay.Set(fanShouldBeOn);
 
-  // Power + climate + state don't fit one legacy (23-byte) BTHome packet.
-  // Restarting BLE advertising twice in the same cycle is unreliable on this
-  // stack (the SoftDevice reliably refuses a stop/start that comes <
-  // CycleDelayMs after the last one), so instead of two sends per loop we
-  // alternate which half goes out each loop — one stop/start per cycle.
+  // Power + climate + state don't fit one legacy (23-byte) BTHome packet, so
+  // we split deliberately into two, each well under the cap. A short gap
+  // between sends gives a scanner time to catch the first advert before we
+  // swap in the second (the radio fully stops/restarts on each Send()).
   _broadcaster.BeginPacket();
-  if (_sendClimatePacketNext) {
-    if (hasClimate) {
-      _broadcaster.AddTemperature(temperature);
-      _broadcaster.AddHumidity(humidity);
-    }
-    _broadcaster.AddPowerState(_fanRelay.IsOn());
-  } else {
-    _broadcaster.AddVoltage(solarVoltage);
-    _broadcaster.AddCurrentAmps(solarCurrentMa / 1000.0f);
-    _broadcaster.AddVoltage(batteryVoltage);
-    _broadcaster.AddCurrentAmps(batteryCurrentMa / 1000.0f);
-    _broadcaster.AddVoltage(loadVoltage);
-    _broadcaster.AddCurrentAmps(loadCurrentMa / 1000.0f);
-  }
+  _broadcaster.AddVoltage(solarVoltage);
+  _broadcaster.AddCurrentAmps(solarCurrentMa / 1000.0f);
+  _broadcaster.AddVoltage(batteryVoltage);
+  _broadcaster.AddCurrentAmps(batteryCurrentMa / 1000.0f);
+  _broadcaster.AddVoltage(loadVoltage);
+  _broadcaster.AddCurrentAmps(loadCurrentMa / 1000.0f);
   _broadcaster.Send();
-  _sendClimatePacketNext = !_sendClimatePacketNext;
+
+  delay(InterPacketDelayMs);
+
+  _broadcaster.BeginPacket();
+  if (hasClimate) {
+    _broadcaster.AddTemperature(temperature);
+    _broadcaster.AddHumidity(humidity);
+  }
+  _broadcaster.AddPowerState(_fanRelay.IsOn());
+  _broadcaster.Send();
 
   delay(CycleDelayMs);
 }
