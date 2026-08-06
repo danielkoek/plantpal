@@ -17,6 +17,7 @@ void App::Setup() {
   }
 
   _broadcaster.Begin(DeviceName);
+  _broadcaster.SetDebugLogging(true);
 }
 
 void App::Loop() {
