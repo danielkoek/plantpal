@@ -114,7 +114,38 @@ To add a new node: create `src/<node>/` with `main.cpp` + `App.h/.cpp`, add its
 
 ## Flashing a specific node
 
+### fan node
+
+For the fan node, which is the fans in the greenhouse
+
 ```powershell
 pio run -e fan-node -t upload          # swap the env for whichever node
+pio device monitor -b 115200
+```
+
+### always-node
+
+For always on node, that basically runs all the time
+
+```powershell
+pio run -e always-node -t upload          # swap the env for whichever node
+pio device monitor -b 115200
+```
+
+### air node
+
+For the air node that displays the air quality
+
+```powershell
+pio run -e air-node -t upload          # swap the env for whichever node
+pio device monitor -b 115200
+```
+
+### irrigation node
+
+small pump that will pump up water
+
+```powershell
+pio run -e irrigation-node -t upload          # swap the env for whichever node
 pio device monitor -b 115200
 ```
