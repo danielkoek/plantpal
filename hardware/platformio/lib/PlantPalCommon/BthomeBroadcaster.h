@@ -17,6 +17,11 @@ class BthomeBroadcaster {
   explicit BthomeBroadcaster(bool extendedAdvertising = true)
       : _bthome(extendedAdvertising) {}
 
+  /// Adds manufacturer-specific data (company id first, little-endian) to every
+  /// extended advert. Call before Begin()'s first Send(); ignored when the
+  /// backend cannot carry it.
+  void SetManufacturerData(const uint8_t* data, uint8_t length);
+
   /// Starts BLE advertising under `deviceName`. Returns false if BLE init failed.
   bool Begin(const char* deviceName, int8_t txPower = 4);
 

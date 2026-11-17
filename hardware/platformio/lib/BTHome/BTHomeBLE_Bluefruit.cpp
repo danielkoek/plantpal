@@ -5,6 +5,11 @@
 #include "Log.h"
 
 bool BTHomeBLE_Bluefruit::Init(const char* deviceName, int8_t txPower) {
+  // Allow the largest ATT MTU so a connected client (e.g. an e-paper image
+  // push) can use big writes. Must be configured before begin().
+  Bluefruit.configPrphConn(MaxAttMtu, BLE_GAP_EVENT_LENGTH_DEFAULT,
+                           BLE_GATTS_HVN_TX_QUEUE_SIZE_DEFAULT,
+                           BLE_GATTC_WRITE_CMD_TX_QUEUE_SIZE_DEFAULT);
   Bluefruit.begin();
   Bluefruit.autoConnLed(false);
   Bluefruit.setTxPower(txPower);
@@ -23,6 +28,10 @@ bool BTHomeBLE_Bluefruit::Init(const char* deviceName, int8_t txPower) {
 bool BTHomeBLE_Bluefruit::UpdateAdvertising(const uint8_t* serviceData,
                                              uint16_t len,
                                              uint16_t interval625Us) {
+  // A connected client owns the only peripheral link; connectable adverts
+  // cannot restart until it disconnects.
+  if (Bluefruit.connected()) return false;
+
   // Legacy overhead: 3(flags) + 2(AD header) = 5; leaves 26 bytes for svc data
   if (len > 26) {
     Log::Info("BTHomeBLE: svc_data_len=" + String(len) + " -> EXTENDED path");
@@ -111,6 +120,14 @@ bool BTHomeBLE_Bluefruit::UpdateExtended(const uint8_t* serviceData,
     advPayload[pos++] = static_cast<uint8_t>(Bluefruit.getTxPower());
   }
 
+  // Manufacturer Specific Data AD structure (optional)
+  if (_manufacturerDataLen > 0 && pos + 2 + _manufacturerDataLen <= payloadCapacity) {
+    advPayload[pos++] = _manufacturerDataLen + 1;  // AD length
+    advPayload[pos++] = 0xFF;                      // type: Manufacturer Specific Data
+    memcpy(&advPayload[pos], _manufacturerData, _manufacturerDataLen);
+    pos += _manufacturerDataLen;
+  }
+
   // Configure extended advertising via SoftDevice directly.
   // Use CONNECTABLE type so iOS/CoreBluetooth reports the device
   // (NONSCANNABLE_NONSCANNABLE is invisible to iOS and some proxies).
@@ -153,6 +170,11 @@ bool BTHomeBLE_Bluefruit::UpdateExtended(const uint8_t* serviceData,
   Log::Info("BTHomeBLE: Extended ADV started, payload=" + String(pos) +
              " bytes, handle=" + String(_extAdvHandle));
   return true;
+}
+
+void BTHomeBLE_Bluefruit::SetManufacturerData(const uint8_t* data, uint8_t len) {
+  _manufacturerDataLen = (len > MaxManufacturerDataLen) ? MaxManufacturerDataLen : len;
+  if (_manufacturerDataLen > 0) memcpy(_manufacturerData, data, _manufacturerDataLen);
 }
 
 bool BTHomeBLE_Bluefruit::GetAddress(uint8_t addr[6]) {

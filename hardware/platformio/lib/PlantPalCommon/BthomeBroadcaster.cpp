@@ -9,6 +9,11 @@ bool BthomeBroadcaster::Begin(const char* deviceName, int8_t txPower) {
   return _started;
 }
 
+void BthomeBroadcaster::SetManufacturerData(const uint8_t* data, uint8_t length) {
+  BTHomeBLE* backend = _bthome.Backend();
+  if (backend != nullptr) backend->SetManufacturerData(data, length);
+}
+
 void BthomeBroadcaster::BeginPacket() {
   _bthome.ResetMeasurement();
   _bthome.AddMeasurement(BthomeId::Packet, static_cast<uint64_t>(_packetId++));

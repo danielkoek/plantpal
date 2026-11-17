@@ -8,7 +8,7 @@ Firmware for PlantPal field nodes. Arduino framework on the **Adafruit nRF52 cor
 
 | Env               | MCU                 | Does                                                                                                           |
 | ----------------- | ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `air-node`        | Seeed XIAO nRF52840 | SEN66 air sensor → 4.26" e-paper + BTHome (extended adv) BLE                                                   |
+| `air-node`        | Seeed XIAO nRF52840 | SEN66 → BTHome (ext. adv); e-paper driven by HA (OpenDisplay)                                                  |
 | `fan-node`        | Seeed XIAO nRF52840 | INA3221 solar/battery/load power + SHT4x climate → ventilation relay + BTHome                                  |
 | `pump-node`       | Seeed XIAO nRF52840 | INA3221 solar/battery/load power → always-on irrigation pump (battery cutoff) + BTHome                         |
 | `irrigation-node` | Seeed XIAO nRF52840 | Latching valve + YF-B1 flow sensor → scheduled drip irrigation with no-flow/over-runtime safety trips + BTHome |
@@ -42,6 +42,16 @@ EN05 driver board). `build_flags = -I src` puts it on the include path so Seeed_
 finds it. Include order matters: `driver.h` **before** `TFT_eSPI.h`
 (handled in `EpaperDisplay.h`). To change panels, regenerate `driver.h` from the
 Seeed_GFX online config tool rather than hand-editing.
+
+### air-node display (OpenDisplay)
+
+The node does no layout. Home Assistant's OpenDisplay integration renders the
+picture and pushes it over BLE; the firmware only implements the receiver side
+(`OpenDisplayReceiver`): config/version reads, full-frame upload (0x70-0x72) and
+rectangle upload (0x76). Not supported: compression, the pipe (0x80) transfer,
+encryption. The advert carries OpenDisplay's manufacturer data (company id
+0x2446) so HA discovers it; BTHome sensor values keep flowing as before.
+If an image shows inverted, flip `InvertIncomingBits` in `EpaperDisplay.h`.
 
 ## Build / flash / monitor
 

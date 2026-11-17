@@ -32,6 +32,12 @@ class BTHomeBLE {
   /// True if this backend supports extended advertising (BLE 5.0+).
   virtual bool SupportsExtended() { return false; }
 
+  /// Optional manufacturer-specific data (AD type 0xFF) appended to extended
+  /// adverts, e.g. so another app can recognise the device. `data` starts with
+  /// the 2-byte little-endian company id. Pass len 0 to clear. Backends that
+  /// cannot carry it ignore the call.
+  virtual void SetManufacturerData(const uint8_t* data, uint8_t len) {}
+
   /// Writes the BLE MAC address (MSB first) to `addr`. Returns false if
   /// unavailable.
   virtual bool GetAddress(uint8_t addr[6]) { return false; }

@@ -1,9 +1,19 @@
 # PlantPal firmware repo — working agreement
 
-This repo holds the **hardware/firmware** side of PlantPal: field nodes that read
-sensors, broadcast telemetry over BLE (BTHome v2), relay it over LoRa/MeshCore to a
-base station, and drive local displays. Telemetry ends up in a separate C# app +
-website (the `plantpal` repo) via Home Assistant / MQTT or a direct BLE receiver.
+> **Read `REFOCUS.md` first.** It is the current plan (15 Nov 2026). The old
+> `Hardware plan.md` / `System spec.md` / `What and how.md` live in `archive/` and
+> no longer drive decisions.
+
+This repo holds the **hardware/firmware** side of PlantPal. Current direction:
+
+- **Home Assistant is the brain at both sites** (home, and an allotment HA box on 4G).
+  Control logic lives in HA automations plus on-device ESPHome fallbacks.
+- **ESPHome (`hardware/esphome/config`) is the primary firmware** for anything that
+  switches a relay (greenhouse fan, pump, cold frame).
+- **nRF52 BTHome nodes (`hardware/platformio`) are for battery-only sensors** (air node
+  with e-paper, tank/soil sensors). HA reads BTHome natively; no bridge code.
+- **Parked, not in the critical path:** MeshCore/LoRa link, the C# bridge idea,
+  the `plantpal.ie` telemetry/bridge API. Don't extend them without re-reading REFOCUS.md.
 
 The owner is a **senior C# / JS developer**, not a C expert. So all firmware here is
 written to read like **modern C# / OOP**, not like typical terse embedded C. Optimise
@@ -84,10 +94,12 @@ Shared code lives in `lib/` so multiple nodes reuse it — same idea as a shared
 class library referenced by several projects.
 
 ## BLE / telemetry
-- Transport is **BTHome v2** via the owner's lib (`danielkoek/bluefruit-bthome`),
+- Transport is **BTHome v2** via the owner's lib fork in `lib/BTHome`,
   which supports **extended advertising** (raw SoftDevice), so large payloads (e.g.
   all SEN66 values) fit one advert. Construct with `BTHome(true)` to force extended.
-- Keep telemetry format consistent across nodes (the system spec wants one format).
+- Consumer is **Home Assistant's native BTHome integration** (via the HA box's own
+  Bluetooth or an ESPHome Bluetooth proxy). Use standard BTHome object ids so HA
+  names entities without custom mapping.
 
 ## OTA
 - Nodes run the **OTAFIX** Adafruit nRF52 bootloader for BLE DFU. See
@@ -96,6 +108,7 @@ class library referenced by several projects.
 
 ## Platform notes
 - MCU for the display/air node: **Seeed XIAO nRF52840** (Adafruit nRF52 core + Bluefruit,
-  **not** the mbed core). ESP32 nodes (repeaters, pump) may come later — keep them as
-  separate envs.
+  **not** the mbed core). Relay-switching nodes (fan, pump, cold frame) are **ESPHome on
+  ESP32-C3/C6**, configured in yaml, not PlatformIO envs. `fan-node`, `always-node` and
+  `irrigation-node` under `src/` are superseded by the ESPHome versions and kept for reference.
 - Windows dev box. PowerShell is the primary shell.
