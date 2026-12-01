@@ -48,7 +48,7 @@ void BthomeBroadcaster::AddVoltage(float volts) {
 
 void BthomeBroadcaster::AddCurrentAmps(float amps) {
   _bthome.AddMeasurement(BthomeId::Current, amps);
-  if (_debugLogging) Log::Debug("BTHome: current=" + String(amps) + "A");
+  if (_debugLogging) Log::Debug("BTHome: current=" + String(amps, 3) + "A");
 }
 
 void BthomeBroadcaster::AddBatteryPercent(uint8_t percent) {

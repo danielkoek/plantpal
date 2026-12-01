@@ -5,10 +5,10 @@
 
 void App::Setup() {
   Log::Begin();
-  Log::Info("PlantPal pump node starting");
+  Log::Info("PlantPal always-on light node starting");
 
   Wire.begin();
-  _pumpRelay.Begin(RelayPin);
+  _lightRelay.Begin(RelayPin);
 
   // A missing sensor must not stop us: log it and keep advertising a
   // heartbeat, so the node stays reachable for OTA (see CLAUDE.md).
@@ -34,12 +34,9 @@ void App::Loop() {
       map(clampedBatteryVoltage * 100, MinBatteryVoltage * 100,
           MaxBatteryVoltage * 100, 0, 100);
 
-  bool shouldBeOn = true;  // always run...
-  if (batteryPercent < BatteryCutoffPercent) {
-    shouldBeOn = false;  // ...unless the battery is too low.
-    Log::Info("Battery below cutoff, pump OFF");
-  }
-  _pumpRelay.Set(shouldBeOn);
+  const bool shouldBeOn = _lightController.Update(
+      solarVoltage, static_cast<uint8_t>(batteryPercent));
+  ApplyLightState(shouldBeOn, solarVoltage, batteryPercent);
 
   // 9 measurements don't fit one legacy (23-byte) BTHome packet, so we split
   // deliberately into two, each well under the cap. A short gap between
@@ -58,8 +55,20 @@ void App::Loop() {
   _broadcaster.BeginPacket();
   _broadcaster.AddVoltage(loadVoltage);
   _broadcaster.AddCurrentAmps(loadCurrentMa / 1000.0f);
-  _broadcaster.AddPowerState(_pumpRelay.IsOn());
+  _broadcaster.AddPowerState(_lightRelay.IsOn());
   _broadcaster.Send();
 
   delay(CycleDelayMs);
+}
+
+void App::ApplyLightState(bool shouldBeOn, float solarVoltage,
+                          int batteryPercent) {
+  if (shouldBeOn == _lightRelay.IsOn()) return;
+
+  _lightRelay.Set(shouldBeOn);
+  Log::Info(String("Light ") + (shouldBeOn ? "ON" : "OFF") +
+            " (solar=" + String(solarVoltage) + "V, battery=" +
+            String(batteryPercent) + "%, dark=" +
+            (_lightController.IsDark() ? "yes" : "no") + ", batteryLow=" +
+            (_lightController.IsBatteryLow() ? "yes" : "no") + ")");
 }
