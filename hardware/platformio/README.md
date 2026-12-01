@@ -139,6 +139,7 @@ For always on node, that basically runs all the time
 
 ```powershell
 pio run -e always-node -t upload          # swap the env for whichever node
+pio run -e always-node -t upload -t monitor (to monitor straight away)
 pio device monitor -b 115200
 ```
 
