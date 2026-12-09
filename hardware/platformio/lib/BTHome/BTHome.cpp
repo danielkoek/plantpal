@@ -79,7 +79,11 @@ void BTHome::AddMeasurement(BthomeId id, float value) {
   uint16_t factor = GetScaleFactor(id);
   FlushIfWouldOverflow(size + 1);
 
-  uint64_t scaled = static_cast<uint64_t>(value * factor);
+  // Round, and go via a signed int: casting a negative float straight to
+  // unsigned is undefined (ARM clamps it to 0), which zeroed negative
+  // currents. Two's complement bytes then encode signed objects correctly.
+  uint64_t scaled =
+      static_cast<uint64_t>(static_cast<int64_t>(lroundf(value * factor)));
   _sensorData[_sensorDataIdx++] = static_cast<uint8_t>(id);
   for (uint8_t i = 0; i < size; i++) {
     _sensorData[_sensorDataIdx++] =

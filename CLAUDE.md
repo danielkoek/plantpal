@@ -108,7 +108,13 @@ class library referenced by several projects.
 
 ## Platform notes
 - MCU for the display/air node: **Seeed XIAO nRF52840** (Adafruit nRF52 core + Bluefruit,
-  **not** the mbed core). Relay-switching nodes (fan, pump, cold frame) are **ESPHome on
-  ESP32-C3/C6**, configured in yaml, not PlatformIO envs. `fan-node`, `always-node` and
-  `irrigation-node` under `src/` are superseded by the ESPHome versions and kept for reference.
+  **not** the mbed core). Mains/Wi-Fi relay nodes (fan, pump, cold frame) are **ESPHome
+  on ESP32-C3/C6**, configured in yaml, not PlatformIO envs.
+- Active PlatformIO nodes: **`air-node`** (SEN66 + e-paper) and **`always-node`**
+  (solar/battery, INA3221 + SHT4x, switches a light on when dark with battery cutoff;
+  local `LightController` decides, no HA needed). **`irrigation-node`** is the next
+  project after always-node is finished.
+- BLE debugging: **bthome.plantpal.ie** decodes BTHome adverts live over Web Bluetooth.
+  Source lives in the `plantpal-frontend` repo (`src/js/BTHome/`, `wrangler.bthome.toml`);
+  its object table mirrors `lib/BTHome/BthomeIds.h` — keep both in step.
 - Windows dev box. PowerShell is the primary shell.

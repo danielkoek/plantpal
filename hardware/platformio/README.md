@@ -9,13 +9,12 @@ Firmware for PlantPal field nodes. Arduino framework on the **Adafruit nRF52 cor
 | Env               | MCU                 | Does                                                                                                           |
 | ----------------- | ------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `air-node`        | Seeed XIAO nRF52840 | SEN66 → BTHome (ext. adv); e-paper driven by HA (OpenDisplay)                                                  |
-| `fan-node`        | Seeed XIAO nRF52840 | INA3221 solar/battery/load power + SHT4x climate → ventilation relay + BTHome                                  |
-| `pump-node`       | Seeed XIAO nRF52840 | INA3221 solar/battery/load power → always-on irrigation pump (battery cutoff) + BTHome                         |
+| `always-node`     | Seeed XIAO nRF52840 | INA3221 solar/battery/load power + SHT4x climate → light on when dark (battery cutoff) + BTHome                 |
 | `irrigation-node` | Seeed XIAO nRF52840 | Latching valve + YF-B1 flow sensor → scheduled drip irrigation with no-flow/over-runtime safety trips + BTHome |
 | `ultrasonic-node` | Seeed XIAO nRF52840 | DS18B20 water temp + JSN-SR04T tank level + battery gauge → BTHome                                             |
 
 Every node advertises under a fixed BTHome device name that Home Assistant/the
-C# app key off of: `PLANTPAL-AIR`, `AIR-FAN`, `ALWAYS-ON`, `WATER-IRRIGATION`,
+C# app key off of: `PLANTPAL-AIR`, `ALWAYS-ON`, `WATER-IRRIGATION`,
 `ULTRASONIC` respectively (unchanged from the original Arduino sketches).
 
 ## Toolchain
@@ -87,9 +86,6 @@ PlatformIO builds the app; package it into a signed DFU zip with `adafruit-nrfut
 pio run -e air-node                                  # produces .pio/build/air-node/firmware.hex
 adafruit-nrfutil dfu genpkg --dev-type 0x0052  --application .pio/build/air-node/firmware.hex air-node_dfu.zip
 
-
-pio run -e fan-node
-adafruit-nrfutil dfu genpkg --dev-type 0x0052  --application .pio/build/fan-node/firmware.hex fan-node_dfu.zip
 ```
 
 (`pip install adafruit-nrfutil` if missing. `0x0052` = nRF52.)
@@ -115,7 +111,7 @@ Each node is a folder under `src/<node>/` with its own `main.cpp` + `App`, and a
 matching `[env:<node>]` in `platformio.ini` whose `build_src_filter` compiles only
 that folder plus everything under `lib/PlantPalCommon` (`Log`, `BthomeBroadcaster`,
 `Ina3221Sensor`, `Sht4xSensor`, `Relay` — shared across nodes, like a shared C#
-class library). Node-specific classes (e.g. `FanController`, `IrrigationValve`)
+class library). Node-specific classes (e.g. `LightController`, `IrrigationValve`)
 stay local to that node's folder.
 
 To add a new node: create `src/<node>/` with `main.cpp` + `App.h/.cpp`, add its
@@ -124,18 +120,9 @@ To add a new node: create `src/<node>/` with `main.cpp` + `App.h/.cpp`, add its
 
 ## Flashing a specific node
 
-### fan node
-
-For the fan node, which is the fans in the greenhouse
-
-```powershell
-pio run -e fan-node -t upload          # swap the env for whichever node
-pio device monitor -b 115200
-```
-
 ### always-node
 
-For always on node, that basically runs all the time
+Solar/battery node that switches a light on once it's too dark to charge
 
 ```powershell
 pio run -e always-node -t upload          # swap the env for whichever node

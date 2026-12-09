@@ -15,54 +15,59 @@ void App::Setup() {
   if (!_power.Begin()) {
     Log::Warn("INA3221 not found - power readings will be zero");
   }
+  if (!_climate.Begin()) {
+    Log::Warn("SHT4x not found - no temperature/humidity");
+  }
 
   _broadcaster.Begin(DeviceName);
   _broadcaster.SetDebugLogging(true);
 }
 
 void App::Loop() {
-  const float solarVoltage = _power.ReadBusVoltage(SolarInChannel);
-  const float solarCurrentMa = _power.ReadCurrentMilliAmps(SolarInChannel);
-  const float batteryVoltage = _power.ReadBusVoltage(ToBatteryChannel);
-  const float batteryCurrentMa = _power.ReadCurrentMilliAmps(ToBatteryChannel);
-  const float loadVoltage = _power.ReadBusVoltage(LoadChannel);
-  const float loadCurrentMa = _power.ReadCurrentMilliAmps(LoadChannel);
+  const PowerReading power = ReadPower();
+  // The load channel sits directly on the battery, so its voltage is used
+  // for battery % (as the original sketch did).
+  const uint8_t batteryPercent = CalculateBatteryPercent(power.LoadVoltage);
 
-  const float clampedBatteryVoltage =
-      constrain(loadVoltage, MinBatteryVoltage, MaxBatteryVoltage);
-  const int batteryPercent =
-      map(clampedBatteryVoltage * 100, MinBatteryVoltage * 100,
-          MaxBatteryVoltage * 100, 0, 100);
+  const bool shouldBeOn =
+      _lightController.Update(power.SolarVoltage, batteryPercent);
+  ApplyLightState(shouldBeOn, power.SolarVoltage, batteryPercent);
 
-  const bool shouldBeOn = _lightController.Update(
-      solarVoltage, static_cast<uint8_t>(batteryPercent));
-  ApplyLightState(shouldBeOn, solarVoltage, batteryPercent);
-
-  // 9 measurements don't fit one legacy (23-byte) BTHome packet, so we split
-  // deliberately into two, each well under the cap. A short gap between
-  // sends gives a scanner time to catch the first advert before we swap in
-  // the second (the radio fully stops/restarts on each Send()).
-  _broadcaster.BeginPacket();
-  _broadcaster.AddBatteryPercent(static_cast<uint8_t>(batteryPercent));
-  _broadcaster.AddVoltage(solarVoltage);
-  _broadcaster.AddCurrentAmps(solarCurrentMa / 1000.0f);
-  _broadcaster.AddVoltage(batteryVoltage);
-  _broadcaster.AddCurrentAmps(batteryCurrentMa / 1000.0f);
-  _broadcaster.Send();
-
-  delay(InterPacketDelayMs);
-
-  _broadcaster.BeginPacket();
-  _broadcaster.AddVoltage(loadVoltage);
-  _broadcaster.AddCurrentAmps(loadCurrentMa / 1000.0f);
-  _broadcaster.AddPowerState(_lightRelay.IsOn());
-  _broadcaster.Send();
+  // Everything doesn't fit one legacy (23-byte) packet, so alternate two
+  // packets per cycle. Each object type lives in only one of them: HA numbers
+  // repeated objects (voltage 1/2/3) by position within a packet, so mixing a
+  // type across packets would make those entities jump between values.
+  if (_sendStatusNext) {
+    SendStatusPacket(batteryPercent);
+  } else {
+    SendPowerPacket(power);
+  }
+  _sendStatusNext = !_sendStatusNext;
 
   delay(CycleDelayMs);
 }
 
+PowerReading App::ReadPower() const {
+  PowerReading reading;
+  reading.SolarVoltage = _power.ReadBusVoltage(SolarInChannel);
+  reading.SolarCurrentMa = _power.ReadCurrentMilliAmps(SolarInChannel);
+  reading.BatteryVoltage = _power.ReadBusVoltage(ToBatteryChannel);
+  reading.BatteryCurrentMa = _power.ReadCurrentMilliAmps(ToBatteryChannel);
+  reading.LoadVoltage = _power.ReadBusVoltage(LoadChannel);
+  reading.LoadCurrentMa = _power.ReadCurrentMilliAmps(LoadChannel);
+  return reading;
+}
+
+uint8_t App::CalculateBatteryPercent(float batteryVoltage) const {
+  const float clamped =
+      constrain(batteryVoltage, MinBatteryVoltage, MaxBatteryVoltage);
+  const float fraction =
+      (clamped - MinBatteryVoltage) / (MaxBatteryVoltage - MinBatteryVoltage);
+  return static_cast<uint8_t>(lroundf(fraction * 100.0f));
+}
+
 void App::ApplyLightState(bool shouldBeOn, float solarVoltage,
-                          int batteryPercent) {
+                          uint8_t batteryPercent) {
   if (shouldBeOn == _lightRelay.IsOn()) return;
 
   _lightRelay.Set(shouldBeOn);
@@ -71,4 +76,36 @@ void App::ApplyLightState(bool shouldBeOn, float solarVoltage,
             String(batteryPercent) + "%, dark=" +
             (_lightController.IsDark() ? "yes" : "no") + ", batteryLow=" +
             (_lightController.IsBatteryLow() ? "yes" : "no") + ")");
+}
+
+/// 20 bytes: packet id + 3 voltages + 3 currents. Order solar, battery, load
+/// keeps HA's voltage/current 1/2/3 entities stable.
+void App::SendPowerPacket(const PowerReading& power) {
+  _broadcaster.BeginPacket();
+  _broadcaster.AddVoltage(power.SolarVoltage);
+  _broadcaster.AddCurrentAmps(power.SolarCurrentMa / 1000.0f);
+  _broadcaster.AddVoltage(power.BatteryVoltage);
+  _broadcaster.AddCurrentAmps(power.BatteryCurrentMa / 1000.0f);
+  _broadcaster.AddVoltage(power.LoadVoltage);
+  _broadcaster.AddCurrentAmps(power.LoadCurrentMa / 1000.0f);
+  _broadcaster.Send();
+}
+
+/// 11 bytes: packet id + battery % + temperature + humidity + light state.
+/// Temperature/humidity are skipped when the SHT4x read fails.
+void App::SendStatusPacket(uint8_t batteryPercent) {
+  _broadcaster.BeginPacket();
+  _broadcaster.AddBatteryPercent(batteryPercent);
+
+  float temperature = 0.0f;
+  float humidity = 0.0f;
+  if (_climate.TryRead(temperature, humidity)) {
+    _broadcaster.AddTemperature(temperature);
+    _broadcaster.AddHumidity(humidity);
+  } else {
+    Log::Warn("SHT4x read failed");
+  }
+
+  _broadcaster.AddPowerState(_lightRelay.IsOn());
+  _broadcaster.Send();
 }
