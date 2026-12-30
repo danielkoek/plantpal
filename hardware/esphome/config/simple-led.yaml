@@ -15,8 +15,10 @@ nrf52:
 
 external_components:
   - source:
-      type: local
-      path: components
+      type: git
+      url: https://github.com/danielkoek/plantpal
+      ref: main
+      path: hardware/esphome/config/components
     components: [xiao_thread_ota, xiao_thread_low_power]
 
 xiao_thread_ota:
