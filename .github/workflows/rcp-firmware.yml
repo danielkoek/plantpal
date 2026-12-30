@@ -6,17 +6,16 @@ name: rcp-firmware
 on:
   workflow_dispatch:
   push:
-    tags: ['rcp-v*']
     paths:
-      - 'hardware/rcp/**'
-      - '.github/workflows/rcp-firmware.yml'
+      - "hardware/rcp/**"
+      - ".github/workflows/rcp-firmware.yml"
 
 permissions:
   contents: write
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +27,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
       - name: Install host tools
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build device-tree-compiler
