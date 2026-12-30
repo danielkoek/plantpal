@@ -1,0 +1,72 @@
+# Builds the OpenThread RCP UF2 for the XIAO nRF52840.
+# Runs on demand, or when an rcp-v* tag is pushed, which also publishes a release.
+# NOT YET RUN: first run may need fixes. See hardware/rcp/README.md.
+name: rcp-firmware
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['rcp-v*']
+    paths:
+      - 'hardware/rcp/**'
+      - '.github/workflows/rcp-firmware.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read pinned NCS tag
+        run: |
+          set -a; source hardware/rcp/versions.env; set +a
+          echo "NCS_TAG=$NCS_TAG" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install host tools
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build device-tree-compiler
+
+      - name: Fetch NCS workspace at the pinned tag
+        run: |
+          pip install west
+          west init -m https://github.com/nrfconnect/sdk-nrf --mr "$NCS_TAG" "$HOME/ncs/$NCS_TAG"
+          cd "$HOME/ncs/$NCS_TAG"
+          west update --narrow -o=--depth=1
+
+      - name: Install Zephyr Python deps and ARM toolchain
+        run: |
+          cd "$HOME/ncs/$NCS_TAG"
+          pip install -r zephyr/scripts/requirements.txt
+          west sdk install -t arm-zephyr-eabi
+
+      - name: Build RCP UF2
+        run: |
+          cd "$HOME/ncs/$NCS_TAG"
+          west build -p always -b xiao_ble/nrf52840 nrf/samples/openthread/coprocessor \
+            -d "$GITHUB_WORKSPACE/hardware/rcp/build" -- \
+            "-DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/hardware/rcp/app/usb.conf" \
+            "-DEXTRA_DTC_OVERLAY_FILE=$GITHUB_WORKSPACE/hardware/rcp/app/usb.overlay"
+
+      - name: Collect UF2
+        run: |
+          mkdir -p hardware/rcp/dist
+          cp hardware/rcp/build/coprocessor/zephyr/zephyr.uf2 \
+             "hardware/rcp/dist/plantpal-rcp-${NCS_TAG}-${GITHUB_SHA::7}.uf2"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plantpal-rcp-uf2
+          path: hardware/rcp/dist/*.uf2
+
+      - name: Publish release on rcp-v* tag
+        if: startsWith(github.ref, 'refs/tags/rcp-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" hardware/rcp/dist/*.uf2 --title "$GITHUB_REF_NAME" --generate-notes

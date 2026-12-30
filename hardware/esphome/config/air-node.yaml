@@ -3,8 +3,9 @@
 # `air-node` env (BTHome advert + OpenDisplay receiver).
 #
 # Needs ESPHome with nRF52 OpenThread support (2027.1.0-dev or newer at time of writing).
-# First flash: double-tap reset, drag the UF2 onto XIAO-SENSE. The Adafruit/OTAFIX
-# bootloader stays; after that, OTA goes over Thread (mcumgr SMP over UDP).
+# First flash: double-tap reset, drag the UF2 onto XIAO-SENSE. Uses the sdk-nrf toolchain
+# and MCUboot (not the Adafruit/OTAFIX bootloader), so an existing Adafruit-bootloader node
+# must be reflashed over USB/UF2 once; after that, OTA goes over Thread (mcumgr SMP over UDP).
 #
 # Pins are the ones Seeed_GFX uses for EN05 on the XIAO nRF52840 Plus, translated from the
 # Arduino variant table to nRF port numbers:
@@ -21,23 +22,33 @@ esphome:
 
 nrf52:
   board: xiao_ble
-  bootloader: adafruit_nrf52_sd140_v7
+  toolchain: sdk-nrf
+  framework:
+    version: "2.9.2"
+
+# Components are pulled from this repo on GitHub (hardware/esphome/config/components), so changes
+# must be pushed to `main` before ESPHome sees them.
+# xiao_thread_ota requires xiao_ble, SDK 2.9.2 and the MCUboot overlay; it raises at compile time otherwise.
+external_components:
+  - source:
+      type: git
+      url: https://github.com/danielkoek/plantpal
+      ref: main
+      path: hardware/esphome/config/components
+    components: [xiao_thread_ota]
+
+xiao_thread_ota:
 
 logger:
 
 network:
   enable_ipv6: true
 
-# Mains/USB powered, so run as a full Thread device: it also routes for other nodes.
-# TLV = the active dataset from the HA OpenThread Border Router add-on (Thread integration ->
-# Configure -> "..." -> show dataset), as one hex string.
 openthread:
   device_type: FTD
   tlv: !secret openthread_tlv
 
 api:
-  encryption:
-    key: !secret air_node_api_key
 
 ota:
   - platform: zephyr_mcumgr
@@ -107,7 +118,7 @@ display:
     id: epaper
     model: waveshare-4.26in
     spi_id: spi_bus
-    data_rate: 8MHz  # nRF52 SPIM tops out at 8 MHz; the model default is 20 MHz
+    data_rate: 8MHz # nRF52 SPIM tops out at 8 MHz; the model default is 20 MHz
     cs_pin: P1.12
     dc_pin: P0.31
     reset_pin: P0.15

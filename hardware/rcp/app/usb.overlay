@@ -1,0 +1,8 @@
+// Spinel (OpenThread RCP protocol) goes over the USB CDC ACM port, not the
+// hardware UART. The NCS coprocessor sample's own usb snippet expects a
+// usb.overlay that is not in this NCS tree, so we supply the chosen node here.
+/ {
+	chosen {
+		zephyr,ot-uart = &board_cdc_acm_uart;
+	};
+};
