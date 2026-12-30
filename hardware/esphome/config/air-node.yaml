@@ -1,0 +1,144 @@
+# Air node: SEN66 air sensor + 4.26" e-paper on a XIAO nRF52840 Plus (EN05 driver board).
+# Talks the native ESPHome API to Home Assistant over Thread. Replaces the PlatformIO
+# `air-node` env (BTHome advert + OpenDisplay receiver).
+#
+# Needs ESPHome with nRF52 OpenThread support (2027.1.0-dev or newer at time of writing).
+# First flash: double-tap reset, drag the UF2 onto XIAO-SENSE. The Adafruit/OTAFIX
+# bootloader stays; after that, OTA goes over Thread (mcumgr SMP over UDP).
+#
+# Pins are the ones Seeed_GFX uses for EN05 on the XIAO nRF52840 Plus, translated from the
+# Arduino variant table to nRF port numbers:
+#   SCK D8=P1.13  MOSI D10=P1.15  CS D7=P1.12  DC D16=P0.31  BUSY D3=P0.29
+#   RST D11=P0.15  ENABLE D6=P1.11  |  SEN66: SDA D4=P0.04  SCL D5=P0.05
+
+substitutions:
+  name: air-node
+  friendly_name: Air Node
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+nrf52:
+  board: xiao_ble
+  bootloader: adafruit_nrf52_sd140_v7
+
+logger:
+
+network:
+  enable_ipv6: true
+
+# Mains/USB powered, so run as a full Thread device: it also routes for other nodes.
+# TLV = the active dataset from the HA OpenThread Border Router add-on (Thread integration ->
+# Configure -> "..." -> show dataset), as one hex string.
+openthread:
+  device_type: FTD
+  tlv: !secret openthread_tlv
+
+api:
+  encryption:
+    key: !secret air_node_api_key
+
+ota:
+  - platform: zephyr_mcumgr
+    transport:
+      udp: true
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+i2c:
+  id: i2c_bus
+  sda: P0.04
+  scl: P0.05
+
+spi:
+  id: spi_bus
+  clk_pin: P1.13
+  mosi_pin: P1.15
+
+sensor:
+  - platform: sen6x
+    type: SEN66
+    i2c_id: i2c_bus
+    update_interval: 30s
+    temperature:
+      id: air_temperature
+      name: Temperature
+      accuracy_decimals: 1
+    humidity:
+      id: air_humidity
+      name: Humidity
+      accuracy_decimals: 0
+    co2:
+      id: air_co2
+      name: CO2
+    pm_1_0:
+      name: PM1.0
+    pm_2_5:
+      id: air_pm_2_5
+      name: PM2.5
+    pm_4_0:
+      name: PM4.0
+    pm_10_0:
+      name: PM10
+    voc_index:
+      id: air_voc
+      name: VOC Index
+    nox_index:
+      id: air_nox
+      name: NOx Index
+
+font:
+  - file: "gfonts://Roboto"
+    id: font_small
+    size: 28
+  - file: "gfonts://Roboto"
+    id: font_label
+    size: 36
+  - file: "gfonts://Roboto@700"
+    id: font_big
+    size: 120
+
+# Partial refreshes every minute, a full refresh every 30 to clear ghosting.
+display:
+  - platform: epaper_spi
+    id: epaper
+    model: waveshare-4.26in
+    spi_id: spi_bus
+    data_rate: 8MHz  # nRF52 SPIM tops out at 8 MHz; the model default is 20 MHz
+    cs_pin: P1.12
+    dc_pin: P0.31
+    reset_pin: P0.15
+    enable_pin: P1.11
+    busy_pin:
+      number: P0.29
+      inverted: false
+    update_interval: 60s
+    full_update_every: 30
+    lambda: |-
+      // Formats one sensor value, or "--" until the SEN66 has produced a reading.
+      auto value = [](esphome::sensor::Sensor *sensor, const char *format, char *buffer, size_t size) {
+        if (sensor->has_state()) {
+          snprintf(buffer, size, format, sensor->state);
+        } else {
+          snprintf(buffer, size, "--");
+        }
+        return buffer;
+      };
+      char text[24];
+
+      it.print(20, 10, id(font_label), "CO2 ppm");
+      it.print(20, 50, id(font_big), value(id(air_co2), "%.0f", text, sizeof(text)));
+
+      it.printf(440, 20, id(font_label), "%s C", value(id(air_temperature), "%.1f", text, sizeof(text)));
+      it.printf(440, 70, id(font_label), "%s %%", value(id(air_humidity), "%.0f", text, sizeof(text)));
+
+      it.line(20, 220, 780, 220);
+
+      it.printf(20, 250, id(font_label), "PM2.5  %s", value(id(air_pm_2_5), "%.1f", text, sizeof(text)));
+      it.printf(20, 310, id(font_label), "VOC    %s", value(id(air_voc), "%.0f", text, sizeof(text)));
+      it.printf(20, 370, id(font_label), "NOx    %s", value(id(air_nox), "%.0f", text, sizeof(text)));
+
+      it.strftime(780, 460, id(font_small), TextAlign::BOTTOM_RIGHT, "%H:%M", id(ha_time).now());

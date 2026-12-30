@@ -10,8 +10,11 @@ This repo holds the **hardware/firmware** side of PlantPal. Current direction:
   Control logic lives in HA automations plus on-device ESPHome fallbacks.
 - **ESPHome (`hardware/esphome/config`) is the primary firmware** for anything that
   switches a relay (greenhouse fan, pump, cold frame).
-- **nRF52 BTHome nodes (`hardware/platformio`) are for battery-only sensors** (air node
-  with e-paper, tank/soil sensors). HA reads BTHome natively; no bridge code.
+- **nRF52 BTHome nodes (`hardware/platformio`) are for battery-only sensors** (tank/soil
+  sensors). HA reads BTHome natively; no bridge code.
+- **The air node (SEN66 + e-paper) is moving to ESPHome over Thread** on the same XIAO
+  nRF52840 (`hardware/esphome/config/air-node.yaml`, needs ESPHome 2027.1-dev+). The
+  PlatformIO `air-node` env stays until the yaml is proven on hardware.
 - **Parked, not in the critical path:** MeshCore/LoRa link, the C# bridge idea,
   the `plantpal.ie` telemetry/bridge API. Don't extend them without re-reading REFOCUS.md.
 

@@ -51,7 +51,8 @@ The one link that must work unattended (Bandon → Farnivane) runs through five 
 
 - Local control lives on the allotment HA plus on-device fallbacks in ESPHome. Nothing depends on the uplink.
 - Nodes that switch things (fan, pump) become ESPHome on ESP32-C3. The yamls already exist.
-- Nodes that only sense on battery stay nRF52 BTHome (tank level, soil, the air node). HA reads them natively.
+- Nodes that only sense on battery stay nRF52 BTHome (tank level, soil). HA reads them natively.
+- The air node (USB powered, home) moves to ESPHome on the same XIAO nRF52840, talking the native API over **Thread** (`hardware/esphome/config/air-node.yaml`, 15 Dec 2026). ESPHome 2027.1-dev supports OpenThread + mcumgr OTA over UDP on nRF52. Home border router is in place; a spare nRF52840 can be flashed as one if needed.
 - Victron MPPTs: HA core `victron_ble` integration, no extra hardware. Enable Instant Readout in VictronConnect, copy the key.
 - Remote access: Cloudflare Tunnel (`cloudflared` HA add-on) + Cloudflare Access, `allotment.plantpal.ie` and `home.plantpal.ie`. Free, outbound-only, you already live on Cloudflare. Tailscale is the fallback if Access annoys the companion app.
 - Phone: HA Companion app with two servers. No custom mobile app in v1. The BTHome nodes have nothing to configure over BLE, and DFU is covered by the nRF DFU app.
@@ -104,7 +105,7 @@ Each phase ends with something usable. Rule: no new repo, no new protocol, no ne
 **Phase 4, home (weekend)**
 1. `coldframe.yaml` on home HA: heater, fan, light, actuator open/close, three DS18B20, BH1750.
 2. Germination profiles as HA automations (day/night setpoints).
-3. `air-node` unchanged. Weather via the Met Éireann integration.
+3. `air-node` on ESPHome over Thread (`air-node.yaml`). Weather via the Met Éireann integration.
 
 **Phase 5, nice to have, never blocks 0-4**
 - dash0 via HA Prometheus endpoint + OTel collector.
@@ -115,7 +116,7 @@ Each phase ends with something usable. Rule: no new repo, no new protocol, no ne
 ## 6. What this repo becomes
 
 - `hardware/esphome/config`: the main firmware folder. Fan, pump, cold frame, Bluetooth proxy.
-- `hardware/platformio`: nRF52 BTHome sensors only (`air-node`, tank/battery sensors). `fan-node`, `always-node`, `irrigation-node` stay in git but are superseded by the ESPHome versions.
+- `hardware/platformio`: nRF52 BTHome sensors only (tank/battery sensors). The PlatformIO `air-node` env stays until `air-node.yaml` is proven on hardware, then it is superseded too. `fan-node`, `always-node`, `irrigation-node` stay in git but are superseded by the ESPHome versions.
 - `ha/`: exported HA automations/dashboards for both sites, so the config is in git.
 - `diagrams/`: this plan's draw.io.
 
