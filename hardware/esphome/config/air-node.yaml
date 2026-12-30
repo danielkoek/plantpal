@@ -42,6 +42,8 @@ xiao_thread_ota:
 logger:
   # Keep logs available over the ESPHome API without enabling USB CDC.
   baud_rate: 0
+  # WARN compiles out all INFO/DEBUG log strings, which saves flash. Raise it when debugging.
+  level: WARN
   logs:
     preferences: WARN
 network:
@@ -114,6 +116,8 @@ font:
   - file: "gfonts://Roboto@700"
     id: font_big
     size: 120
+    # Only the CO2 value uses this font, so skip the other ~85 glyphs (each is huge at 120 px).
+    glyphs: "0123456789-"
 
 # Partial refreshes every minute, a full refresh every 30 to clear ghosting.
 display:
