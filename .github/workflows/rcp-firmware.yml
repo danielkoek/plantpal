@@ -1,5 +1,7 @@
 # Builds the OpenThread RCP UF2 for the XIAO nRF52840.
-# Runs on demand, or when an rcp-v* tag is pushed, which also publishes a release.
+# Runs on demand, and on every push (any branch) that touches hardware/rcp/ or this
+# file. Pushing an rcp-v* tag also publishes a release; GitHub ignores the paths
+# filter for tag pushes, so a tag always builds.
 # NOT YET RUN: first run may need fixes. See hardware/rcp/README.md.
 name: rcp-firmware
 
