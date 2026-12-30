@@ -40,14 +40,17 @@ external_components:
 xiao_thread_ota:
 
 logger:
-
+  # Keep logs available over the ESPHome API without enabling USB CDC.
+  baud_rate: 0
+  logs:
+    preferences: WARN
 network:
   enable_ipv6: true
 
 openthread:
   device_type: FTD
-  tlv: !secret openthread_tlv
-
+  tlv: 0e080000000000010000000300000f35060004001fffe0020892bff1edb4dfc78d0708fd9cfb072f55e38305100c97b9c77cd73d745a75ca85f08e9323030e68612d7468726561642d3466666401024ffd0410fbc5d9289bedc531768e168f4be5c0550c0402a0f7f8
+  force_dataset: true
 api:
 
 ota:
