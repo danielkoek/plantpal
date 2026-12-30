@@ -42,15 +42,16 @@ xiao_thread_ota:
 logger:
   # Keep logs available over the ESPHome API without enabling USB CDC.
   baud_rate: 0
-  # WARN compiles out all INFO/DEBUG log strings, which saves flash. Raise it when debugging.
-  level: WARN
-  logs:
-    preferences: WARN
+  # NONE compiles out every log string, which saves flash. Raise it when debugging.
+  level: NONE
 network:
   enable_ipv6: true
 
 openthread:
-  device_type: FTD
+  # MTD, not FTD: the FTD stack did not fit the MCUboot slot. Mains powered, so poll often
+  # to keep API latency low. Switch back to FTD if the node must route for others.
+  device_type: MTD
+  poll_period: 1s
   tlv: 0e080000000000010000000300000f35060004001fffe0020892bff1edb4dfc78d0708fd9cfb072f55e38305100c97b9c77cd73d745a75ca85f08e9323030e68612d7468726561642d3466666401024ffd0410fbc5d9289bedc531768e168f4be5c0550c0402a0f7f8
   force_dataset: true
 api:
@@ -59,10 +60,6 @@ ota:
   - platform: zephyr_mcumgr
     transport:
       udp: true
-
-time:
-  - platform: homeassistant
-    id: ha_time
 
 i2c:
   id: i2c_bus
@@ -108,16 +105,8 @@ sensor:
 
 font:
   - file: "gfonts://Roboto"
-    id: font_small
-    size: 28
-  - file: "gfonts://Roboto"
-    id: font_label
-    size: 36
-  - file: "gfonts://Roboto@700"
-    id: font_big
-    size: 120
-    # Only the CO2 value uses this font, so skip the other ~85 glyphs (each is huge at 120 px).
-    glyphs: "0123456789-"
+    id: font_text
+    size: 32
 
 # Partial refreshes every minute, a full refresh every 30 to clear ghosting.
 display:
@@ -147,16 +136,13 @@ display:
       };
       char text[24];
 
-      it.print(20, 10, id(font_label), "CO2 ppm");
-      it.print(20, 50, id(font_big), value(id(air_co2), "%.0f", text, sizeof(text)));
+      it.printf(20, 20, id(font_text), "CO2   %s ppm", value(id(air_co2), "%.0f", text, sizeof(text)));
+      it.printf(20, 80, id(font_text), "Temp  %s C", value(id(air_temperature), "%.1f", text, sizeof(text)));
+      it.printf(20, 140, id(font_text), "Hum   %s %%", value(id(air_humidity), "%.0f", text, sizeof(text)));
 
-      it.printf(440, 20, id(font_label), "%s C", value(id(air_temperature), "%.1f", text, sizeof(text)));
-      it.printf(440, 70, id(font_label), "%s %%", value(id(air_humidity), "%.0f", text, sizeof(text)));
+      it.line(20, 210, 780, 210);
 
-      it.line(20, 220, 780, 220);
+      it.printf(20, 250, id(font_text), "PM2.5  %s", value(id(air_pm_2_5), "%.1f", text, sizeof(text)));
+      it.printf(20, 310, id(font_text), "VOC    %s", value(id(air_voc), "%.0f", text, sizeof(text)));
+      it.printf(20, 370, id(font_text), "NOx    %s", value(id(air_nox), "%.0f", text, sizeof(text)));
 
-      it.printf(20, 250, id(font_label), "PM2.5  %s", value(id(air_pm_2_5), "%.1f", text, sizeof(text)));
-      it.printf(20, 310, id(font_label), "VOC    %s", value(id(air_voc), "%.0f", text, sizeof(text)));
-      it.printf(20, 370, id(font_label), "NOx    %s", value(id(air_nox), "%.0f", text, sizeof(text)));
-
-      it.strftime(780, 460, id(font_small), TextAlign::BOTTOM_RIGHT, "%H:%M", id(ha_time).now());

@@ -10,11 +10,17 @@
 
 .EXAMPLE
   .\build.ps1
+  .\build.ps1 -Usb usb-legacy
 #>
 [CmdletBinding()]
 param(
     [string]$NcsRoot = 'C:\ncs',
-    [string]$Board = 'xiao_ble/nrf52840'
+    [string]$Board = 'xiao_ble/nrf52840',
+
+    # 'usb' = new Zephyr USB stack. 'usb-legacy' = deprecated stack, needed while
+    # the new one fails to start under Windows' usbser driver. See app\*.conf.
+    [ValidateSet('usb', 'usb-legacy')]
+    [string]$Usb = 'usb'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -53,7 +59,7 @@ foreach ($var in $envSpec.env_vars) {
 $workspace = Join-Path $NcsRoot $tag
 $sample = Join-Path $workspace 'nrf\samples\openthread\coprocessor'
 $buildDir = Join-Path $here 'build'
-$confFile = Join-Path $here 'app\usb.conf'
+$confFile = Join-Path $here "app\$Usb.conf"
 $overlay = Join-Path $here 'app\usb.overlay'
 
 Push-Location $workspace
@@ -81,6 +87,7 @@ $sha = (git -C $here rev-parse --short HEAD 2>$null)
 if (-not $sha) { $sha = 'nogit' }
 $distDir = Join-Path $here 'dist'
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
-$out = Join-Path $distDir ("plantpal-rcp-$tag-$sha.uf2")
+$suffix = if ($Usb -eq 'usb-legacy') { '-legacyusb' } else { '' }
+$out = Join-Path $distDir ("plantpal-rcp-$tag-$sha$suffix.uf2")
 Copy-Item $uf2 $out -Force
 Write-Host "UF2 ready: $out"
