@@ -52,14 +52,14 @@ jobs:
           cd "$HOME/ncs/$NCS_TAG"
           west build -p always -b xiao_ble/nrf52840 nrf/samples/openthread/coprocessor \
             -d "$GITHUB_WORKSPACE/hardware/rcp/build" -- \
-            "-DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/hardware/rcp/app/usb.conf" \
+            "-DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/hardware/rcp/app/usb-legacy.conf" \
             "-DEXTRA_DTC_OVERLAY_FILE=$GITHUB_WORKSPACE/hardware/rcp/app/usb.overlay"
 
       - name: Collect UF2
         run: |
           mkdir -p hardware/rcp/dist
           cp hardware/rcp/build/coprocessor/zephyr/zephyr.uf2 \
-             "hardware/rcp/dist/plantpal-rcp-${NCS_TAG}-${GITHUB_SHA::7}.uf2"
+             "hardware/rcp/dist/plantpal-rcp-${NCS_TAG}-${GITHUB_SHA::7}-legacyusb.uf2"
 
       - uses: actions/upload-artifact@v4
         with:
